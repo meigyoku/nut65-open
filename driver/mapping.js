@@ -124,12 +124,12 @@ function inspect() {
   if ($("macroAssign")) $("macroAssign").textContent=tr("分配到 ")+slotName(slot);
   $("matrixIndex").value=slot;
   $("coord").textContent=slot<90 ? Math.floor(slot/15)+" / "+slot%15 : "ENC 0";
-  $("keySource").textContent=legacy ? tr("单键只读") : "V"+baseline.version+" · "+(studioReady() ? tr("键盘配置") : tr("离线草稿"));
+  $("keySource").textContent=legacy ? tr("单键只读") : releaseLabel(baseline.version)+" · "+(studioReady() ? tr("键盘配置") : tr("离线草稿"));
   $("fnNote").hidden=legacy || (l!==3 && code!==0x7e06);
   if (!$("fnNote").hidden) {
     const state=studioReady() && saved.status;
     $("fnNote").textContent=baseline.version===4 ?
-      tr("V4 共用 Fn Lock。开启后 Mac 主层数字行输出系统功能，Mac Fn 层默认仍为 F1–F12。") :
+      tr("此设备共用 Fn Lock。开启后 Mac 主层数字行输出系统功能，Mac Fn 层默认仍为 F1–F12。") :
       (state ? tr("上次读取时 Mac Fn Lock 已")+(state.macLock?tr("开启"):tr("关闭"))+tr("。") : "") +
       tr("Fn + 右 Alt 分别记忆两套系统的锁定状态。Mac 主层默认保留数字，锁定后 Mac Fn 数字行中仍为默认值的键输出 F1–F12，自定义键优先。默认 Fn + 6 在无线下输出 F6。");
   }
@@ -144,7 +144,7 @@ function inspect() {
   $("binding").textContent=code===1 ? tr("继承 · ")+inherited(slot,l) :
     l===2 && [0xe2,0xe6,0xe3,0xe7].includes(code) ? faceLabel(code,l) : info.label;
   $("bindingDesc").textContent=baseline.version>=9 && [0x7e09,0x7e0e,0x7e0f,0x7e1d].includes(code)
-    ? tr("旧版工厂测试键，在 V9 中无操作。") : info.title;
+    ? tr("此工厂测试键在 Open 中无操作。") : info.title;
   if (baseline.version>=5 && l===3 && slot>=1 && slot<=12) {
     $("bindingDesc").textContent += code===stock().map[270+slot] ?
       tr("。锁定时输出 F")+slot+tr("。") : tr("。此键使用自定义映射，Fn Lock 不覆盖。");
@@ -343,7 +343,7 @@ function setupPicker() {
   $("disableKey").onclick=()=>assign(0);
   $("inherit").onclick=()=>assign(1);
   $("stockKeys").onclick=()=>{
-    if (confirm(tr("将五个键层和预留编码器恢复为 V")+baseline.version+tr(" 默认草稿？不会清除宏和其他设置。")))
+    if (confirm(tr("将五个键层和预留编码器恢复为 ")+releaseLabel(baseline.version)+tr(" 默认草稿？不会清除宏和其他设置。")))
       replaceKeys([...stock().map],[...stock().encoders]);
   };
   $("copyLayer").onclick=()=>{
@@ -396,7 +396,7 @@ function routePreview() {
   const warnings=new Set();
   const lines=[];
   if (positions.some(i=>i>=271 && i<=282))
-    warnings.add(tr("本次将覆盖列表中的 Mac Fn 数字行键位。V4 与后续版本的默认值不同，导入的键码会原样写入，请核对。"));
+    warnings.add(tr("本次将覆盖列表中的 Mac Fn 数字行键位。导入的键码会原样写入，请核对。"));
   for (const [l,c] of [[0,0x5221],[2,0x5223],[1,0x5224],[3,0x5224],[4,0x7c00]]) {
     const present=map=>[...physical.keys()].some(i=>map[l*90+i]===c);
     if (present(baseline.map) && !present(work.map))
@@ -421,7 +421,7 @@ function routePreview() {
   if (work.masterOff!==baseline.masterOff) lines.push(tr("全局 RGB · ")+(work.masterOff?tr("关闭"):tr("开启")));
   const count=fields.filter(k=>saved[k]!==draft[k]).length;
   if (count) lines.push(tr("另有 ")+count+tr(" 项驱动参数将一同保存。"));
-  $("reviewSummary").textContent=(selectedPID()===0xe545?"NUT65 CU":tr("NUT65 标准版"))+" V"+baseline.version+" · "+positions.length+tr(" 个键位，")+macros.length+tr(" 个宏");
+  $("reviewSummary").textContent=(selectedPID()===0xe545?"NUT65 CU":tr("NUT65 标准版"))+" "+releaseLabel(baseline.version)+" · "+positions.length+tr(" 个键位，")+macros.length+tr(" 个宏");
   $("reviewList").replaceChildren(...lines.map(line=>{const li=document.createElement("li");li.textContent=line;return li;}));
   $("reviewWarning").hidden=!warnings.size;
   $("reviewWarning").textContent=[...warnings].join(" ");

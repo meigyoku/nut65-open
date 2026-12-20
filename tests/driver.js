@@ -43,7 +43,7 @@ function keyboard(productId, revision = 4) {
       else if (cmd === 2 && a === 3) {
         this.rows.slice(b).forEach((row, i) => result.setUint16(3 + i * 2, row));
       }
-      else if (cmd === 2 && a === 4) result.setUint32(2, this.model ? 0x4e360000 + 256 * this.model + this.revision : 0);
+      else if (cmd === 2 && a === 4) result.setUint32(2, this.model ? (this.family ?? 0x4e360000) + 256 * this.model + this.revision : 0);
       else if (cmd === 3 && a === 2) this.layout = result.getUint32(2) & 255;
       else if (cmd === 3 && a === 5) {
         if (this.effect) this.previousEffect = this.effect;
@@ -258,7 +258,7 @@ async function testDriver(boards) {
     device.revision = 1;
     await run(() => transfer("read"));
     check(linked && !saved && !device.commands.length && $("apply").disabled &&
-      $("message").textContent.includes("V4"), "reject v1 before custom packets");
+      $("message").textContent.includes("NUT65 Open"), "reject v1 before custom packets");
     device.revision = 2;
     await run(() => transfer("read"));
     check(linked && !saved && !device.commands.length, "reject v2 before custom packets");

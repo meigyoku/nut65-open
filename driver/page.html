@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>NUT65 Open Studio</title>
+<title>NUT65 Open Studio · Nocturne v1.0</title>
 <style>{{studio.css}}
 {{mapping.css}}
 {{macros.css}}</style>
@@ -32,7 +32,7 @@
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
 </svg>
 <header><div class="wrap row">
-  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="32" aria-hidden="true"><path fill="currentColor" d="M0 33 11 3h10L10 33zm14 0L25 3h4l6 15L41 3h7L37 33h-6l-6-14-5 14z"/></svg><b>NUT65</b><span>OPEN STUDIO</span><small title="兼容 V4–V9 定制固件">V9 RC1</small></div>
+  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="32" aria-hidden="true"><path fill="currentColor" d="M0 33 11 3h10L10 33zm14 0L25 3h4l6 15L41 3h7L37 33h-6l-6-14-5 14z"/></svg><b>NUT65</b><span>OPEN STUDIO</span><small title="适用于 NUT65 Open">v1.0</small></div>
   <div class="tools"><button id="language" class="ghost" type="button" translate="no"></button><button class="ghost" id="downloads"><svg class="ico"><use href="#i-download"/></svg>下载中心</button>
   <i class="sep"></i><span id="status" role="status">未连接</span>
   <button id="connect" class="accent" disabled><svg class="ico"><use href="#i-usb"/></svg><span id="action">连接键盘</span></button></div>
@@ -94,7 +94,7 @@
       <div id="mainPane" class="panel">
         <h2><svg class="ico"><use href="#i-key"/></svg>主键区<span id="mainCount">71 LED</span></h2>
         <label class="master">全部 RGB 灯光<input type="checkbox" role="switch" id="master" checked></label>
-        <p class="note" id="allOff" hidden>全局 RGB 已关闭。V8 和 V9 在无状态提示和音乐律动时切断灯珠供电及升压。</p>
+        <p class="note" id="allOff" hidden>全局 RGB 已关闭。无状态提示和音乐律动时，Open 会关闭灯珠供电和升压。</p>
         <div class="fx"><i id="swatch"></i><select id="main" aria-label="主键区灯效"></select></div>
         <p id="cuNote" class="note" hidden>CU 仅有 8 颗状态灯。这里的 RGB 设置可用于联动灯带。</p>
         <div class="range"><label for="val">亮度 <output id="valOut"></output></label><input id="val" type="range" min="0" max="160"></div>
@@ -225,7 +225,7 @@
         <div><dt>电量</dt><dd id="batteryRead">—</dd></div><div><dt>采样距读取</dt><dd id="sampleAge">—</dd></div>
         <div><dt>供电</dt><dd id="chargeStatus">—</dd></div><div><dt>系统模式</dt><dd id="systemStatus">—</dd></div>
         <div><dt>Fn Lock</dt><dd id="lockStatus">—</dd></div></dl>
-        <p class="note">显示上次读取时的状态。V4 不提供采样时间、供电、系统模式和 Fn Lock。电量和充电指示仅供参考，无法据此确认充电电流。</p>
+        <p class="note">显示上次读取的状态。设备未提供的数据以横线表示。电量和充电指示无法反映充电电流。</p>
         <details><summary>维护</summary><p class="note">重置会清除键位、宏、录色和设备设置。请先备份，完整备份不含录色图案。</p><button id="resetDevice" class="danger" disabled>重置键盘设置</button></details>
       </div>
     </div>
@@ -250,14 +250,14 @@
   </section>
   <section>
     <div class="row"><h2>VIA 键盘定义</h2><a class="via text-btn" href="https://usevia.app/" target="_blank" rel="noopener noreferrer">打开 VIA<svg class="ico"><use href="#i-arrow"/></svg></a></div>
-    <p class="note">适用于 V4–V9。在 VIA 的 Design 中载入对应型号的 JSON。本页和 VIA 的 Save + Load 可互换布局文件。</p>
+    <p class="note">在 VIA 的 Design 中载入对应型号的 JSON。本页和 VIA 的 Save + Load 可互换布局文件。</p>
     <div class="file-line"><svg class="ico"><use href="#i-key"/></svg><div><b>NUT65 标准版</b><small>342D · E51A</small></div><button data-asset="nut65-custom.json"><svg class="ico"><use href="#i-download"/></svg>JSON</button></div>
     <div class="file-line"><svg class="ico"><use href="#i-key"/></svg><div><b>NUT65 CU 版</b><small>342D · E545</small></div><button data-asset="nut65cu-custom.json"><svg class="ico"><use href="#i-download"/></svg>JSON</button></div>
     <a class="text-btn" href="https://weikav.com/waikv-software/" target="_blank" rel="noopener noreferrer">原厂 VIA 定义下载 ↗</a>
   </section>
   <section>
-    <div class="file-line"><svg class="ico"><use href="#i-file"/></svg><div><b>V9 User guide</b><small>English</small></div><button id="manualEn" data-asset="NUT65-Open-en.pdf"><svg class="ico"><use href="#i-download"/></svg>PDF</button></div>
-    <div class="file-line" translate="no" lang="zh-CN"><svg class="ico"><use href="#i-file"/></svg><div><b>V9 使用说明书</b><small>简体中文</small></div><button id="manualZh" data-asset="NUT65-Open-zh.pdf"><svg class="ico"><use href="#i-download"/></svg>PDF</button></div>
+    <div class="file-line"><svg class="ico"><use href="#i-file"/></svg><div><b>v1.0 User guide</b><small>English</small></div><button id="manualEn" data-asset="NUT65-Open-en.pdf"><svg class="ico"><use href="#i-download"/></svg>PDF</button></div>
+    <div class="file-line" translate="no" lang="zh-CN"><svg class="ico"><use href="#i-file"/></svg><div><b>v1.0 使用说明书</b><small>简体中文</small></div><button id="manualZh" data-asset="NUT65-Open-zh.pdf"><svg class="ico"><use href="#i-download"/></svg>PDF</button></div>
   </section>
 </dialog>
 <dialog id="review" aria-labelledby="reviewTitle">

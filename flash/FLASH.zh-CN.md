@@ -1,14 +1,14 @@
-# 通过 USB 刷写 NUT65 Open V9 RC1
+# 通过 USB 刷写 NUT65 Open v1.0
 
 [English](FLASH.md)
 
-**当前为候选版。** 刷写工具已通过模拟 USB 测试。两个型号在两种操作系统上的 V9 实机刷写、恢复和使用都还需要验证。建议用恢复方法明确的备用键盘测试，另备一把键盘或打开屏幕键盘，以便输入确认内容。
+**刷写前请先准备恢复方案。** 刷写工具已通过模拟 USB 测试，两种型号在 macOS 和 Windows 上的实机刷写和恢复仍待验证。请使用恢复方式明确的键盘，备好同型号恢复镜像和备用输入设备。
 
-RC1.1 工具包使用原版 Open V9 RC1 镜像。可先按用户包中的 `docs/AI-GUIDE.zh-CN.md` 运行电脑环境诊断，再在本人手动进入 DFU 后按需检查接口。Agent 不能替你启动写入或确认。
+发布包提供 [AI 辅助指南](https://github.com/meigyoku/nut65-open/blob/v1.0/docs/AI-GUIDE.zh-CN.md)、电脑环境诊断和可选的 DFU 接口检查。由你本人启动并确认写入。
 
 ## 1. 确认型号并备份
 
-| PCB | 型号参数 | 应用 USB 标识 | `firmware/` 下的镜像 | 预期 V9 标识 |
+| PCB | 型号参数 | 应用 USB 标识 | `firmware/` 下的镜像 | 预期固件标识 |
 | --- | --- | --- | --- | --- |
 | 普通版 | `standard` | `342D:E51A` | `NUT65-Standard-E51A.bin` | `4E360109` |
 | CU 版 | `cu` | `342D:E545` | `NUT65-CU-E545.bin` | `4E360209` |
@@ -48,7 +48,7 @@ py -3 -I -B flash.py check standard
 
 Windows 的 DFU 接口需要 [342D:DFA0 对应的 WinUSB 驱动](https://github.com/qmk/qmk_firmware/blob/master/util/drivers.txt)。若缺少驱动，可关闭 [QMK Toolbox](https://github.com/qmk/qmk_toolbox) 的 Auto-Flash，用它安装驱动后退出。请勿更换键盘和接收器的 HID 驱动。
 
-`check` 命令不访问 USB。它会检查所选镜像的 SHA-256、大小、向量表、应用型号和固定 ARM 构建中的 V9 版本响应。看到 `Offline check passed` 后再继续。
+`check` 命令不访问 USB。它会检查所选镜像的 SHA-256、大小、向量表、应用型号和ARM 镜像中的 v1.0 设备标识。看到 `Offline check passed` 后再继续。
 
 ## 3. 进入 DFU 并刷写单把键盘
 

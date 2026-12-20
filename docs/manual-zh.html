@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>NUT65 Open · V9 RC1 · 固件使用手册</title>
+<title>NUT65 Open · Nocturne v1.0 · 固件使用手册</title>
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
 <section id="cover">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>使用手册</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>使用手册</span></header>
 <div class="hero">NUT65 <em>Open</em></div>
 <h1>固件使用手册</h1>
-<p>适用于 NUT65 普通版与 NUT65 CU 版　/　V9 RC1</p>
+<p>Nocturne（夜曲）v1.0　/　适用于 NUT65 普通版与 CU 版</p>
 <figure class="board" data-board="hero" aria-label="普通版键盘与前沿 RGB 灯带示意图"></figure>
 <h2>快速查阅</h2>
 <nav>
@@ -20,14 +20,14 @@
 <a href="#light"><b>05</b>灯光与电量<span>↗</span></a>
 <a href="#sleep"><b>06</b>输入与无线休眠<span>↗</span></a>
 <a href="#via"><b>07</b>改键、宏与 VIA<span>↗</span></a>
-<a href="#care"><b>08</b>固件升级与恢复<span>↗</span></a>
+<a href="#care"><b>08</b>固件安装与恢复<span>↗</span></a>
 </nav>
-<aside class="warn"><b>刷写前请先看第 8 页</b> 两版固件不能混刷。请先备份配置并准备好对应型号的恢复镜像。此版本为发布候选版，普通版与 CU 版均待实机验证。</aside>
+<aside class="warn"><b>刷写前请先看<a href="#care">第 8 页</a></b> 两版固件不能混刷。请先备份配置并准备好对应型号的恢复镜像。普通版与 CU 版均待实机验证。</aside>
 <footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span>简体中文<strong>01</strong> / 08</span></footer>
 </section>
 
 <section id="connect">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>连接与配对</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>连接与配对</span></header>
 <h1>连接与配对</h1>
 <p class="lead">按住 <kbd class="fn">Fn</kbd>，点按下方任意一键切换通道。首次无线配对时，同时按住两个键约 3 秒。进入配对前松开任意一键即可取消。</p>
 <div class="channels">
@@ -57,9 +57,9 @@
 </section>
 
 <section id="keys">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>FN 快捷键与功能行</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>FN 快捷键与功能行</span></header>
 <h1>Fn 快捷键与功能行</h1>
-<p class="lead">按住底行的 Fn，再按图中标出的键。单独按住 Fn 不再显示状态。灯光快捷键见<a href="#light">第 5 页</a>。长按 <b>Fn + Esc</b> 超过 5 秒会清除设置。</p>
+<p class="lead">按住底行的 Fn 切层。按住 Fn + 空格可查看电量。灯光快捷键见<a href="#light">第 5 页</a>。长按 <b>Fn + Esc</b> 超过 5 秒会清除设置。</p>
 <figure class="board" data-board="keys" aria-label="默认键位及快捷键分组"></figure>
 <div class="legend">
 <span><i style="background:#1551ea"></i>Fn 键</span>
@@ -109,9 +109,9 @@
 </section>
 
 <section id="driver">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>配置 STUDIO 与备份</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>配置 STUDIO 与备份</span></header>
 <h1>配置 Studio 与备份</h1>
-<p class="lead">用桌面版 Chrome 或 Edge 打开 <b>NUT65.html</b>。首次打开默认为英文，选择「简体中文」即可切换，浏览器在本地记住语言偏好。切换会断开连接并重新加载页面，请先导出草稿。</p>
+<p class="lead">用桌面版 Chrome 或 Edge <a href="https://meigyoku.github.io/nut65-open/#zh-CN"><b>打开中文在线驱动 ↗</b></a>，也可离线打开 <b>NUT65.html</b>。切换语言会断开连接并重新加载页面，请先导出草稿。</p>
 <div class="flow"><b>连接键盘</b><span>→</span><b>备份配置</b><span>→</span><b>编辑草稿</b><span>→</span><b>应用并核对</b></div>
 <ol class="steps">
 <li><h3>用 USB 数据线连接</h3><p>拔下接收器，关闭 VIA 和其他驱动，只接要调整的键盘。按 Fn + T，点「连接键盘」并授权。若已识别授权设备，点「读取 VIA」。</p></li>
@@ -126,14 +126,14 @@
 <tr><td>单独保存参数</td><td>仅含 8 项灯光、3 项输入、4 项休眠参数。</td></tr>
 <tr><td>VIA 键盘定义</td><td>供 VIA 识别键盘型号与布局，无法恢复你的配置。</td></tr>
 </table>
-<aside><b>恢复备份</b> 点「导入配置」，选择同型号的文件。导入只更新预览。旧版备份可能覆盖 Mac Fn 数字行，请先核对再应用。</aside>
+<aside><b>恢复备份</b> 点「导入配置」，选择同型号的备份。预览各键层，特别是 Mac Fn 数字行，核对无误后再应用。</aside>
 <h2>检查设备与按键</h2>
 <p>进入「测试」，在「设备信息」查看上次读取的电量、供电、系统模式和 Fn Lock。点「开始测试」逐一检查 67 个开关。切页或失去焦点时自动停止。此功能无法测量端到端延迟。</p>
 <footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>04</strong> / 08</span></footer>
 </section>
 
 <section id="light">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>灯光与电量</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>灯光与电量</span></header>
 <h1>灯光与电量</h1>
 <p class="lead">普通版主区有 71 颗灯，含空格补光。CU 版有 8 颗指示灯。两版均有 80 颗灯珠的灯带。按住 <b>Fn + 空格</b> 临时显示电量条，全局关灯时也可用。松开空格后恢复。</p>
 <figure>
@@ -162,12 +162,12 @@
 <div><h3>13 个独立选项</h3><p>可选向左或向右流动的彩虹、中心彩虹、霓虹呼吸，或红、橙、黄、绿、青、蓝、紫、白八种常亮颜色及关闭。</p></div>
 <div><h3>电量颜色</h3><p>低于 25% 时为红色，达到 25% 后为绿色。电量为零或尚未取得读数时，电量条全灭。</p></div>
 </div>
-<aside><b>关闭灯光供电</b> 在「灯光」中关闭「全部 RGB 灯光」并应用，确保已退出音乐律动。连接提示和临时电量条仍可短暂亮灯。V9 在联动且亮度为零时也可断电，但指示灯、音乐律动和录色可能需要继续供电。</aside>
+<aside><b>关闭灯光供电</b> 在「灯光」中关闭「全部 RGB 灯光」并应用，确保已退出音乐律动。连接提示和临时电量条仍可短暂亮灯。联动模式下亮度为零时也可断电，但指示灯、音乐律动和录色可能需要继续供电。</aside>
 <footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>05</strong> / 08</span></footer>
 </section>
 
 <section id="sleep">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>输入与无线休眠</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>输入与无线休眠</span></header>
 <h1>输入与无线休眠</h1>
 <p class="lead">浅睡与深睡都从最后一次输入开始计时。下图以 2.4 GHz 的默认设置为例。</p>
 <svg viewBox="0 0 684 114" aria-label="2.4 GHz 无线休眠时间线示意">
@@ -177,14 +177,14 @@
 <g fill="white" stroke-width="4"><circle cx="30" cy="54" r="6" stroke="#659ff7"/><circle cx="231" cy="54" r="6" stroke="#1457ef"/><circle cx="466" cy="54" r="6" stroke="#192f5d"/></g>
 <g fill="#415472" font-size="14"><text x="25" y="88">正常工作</text><text x="225" y="88">浅睡 · 熄灯</text><text x="461" y="88">深睡 · 减少定时检查</text></g>
 </svg>
-<h2>新装 V9 的默认值</h2>
+<h2>首次安装的默认值</h2>
 <table>
 <tr><th>连接方式</th><th>目标回报率</th><th>浅睡</th><th>深睡</th></tr>
 <tr><td>USB 有线</td><td>1,000 Hz</td><td>无</td><td>无</td></tr>
 <tr><td>2.4 GHz</td><td>1,000 Hz</td><td>30 秒</td><td>10 分钟</td></tr>
 <tr><td>蓝牙 1 / 2 / 3</td><td>125 Hz</td><td>15 秒</td><td>15 分钟</td></tr>
 </table>
-<p class="sub">表中回报率为配置目标。升级后可能沿用之前的休眠时间。三个蓝牙槽共用同一组时间。</p>
+<p class="sub">表中回报率为配置目标。三个蓝牙槽共用同一组休眠时间。</p>
 <h2>在「休眠」中选择两档时间</h2>
 <p>浅睡可选 5 至 240 秒的预设值，深睡可选 1 至 30 分钟的预设值，均可单独关闭。两档都开启时，深睡必须晚于浅睡。按住键、配对和待发输入等操作会推迟休眠。</p>
 <p>浅睡关闭灯光和拾音，深睡还会暂停灯光传输。两档均保留无线通道，正常待机时固件不主动断连。按键可触发唤醒并恢复扫描。主机休眠、接收器断电或无线干扰仍可能导致掉线。</p>
@@ -198,7 +198,7 @@
 </section>
 
 <section id="via">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>改键、宏与 VIA</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>改键、宏与 VIA</span></header>
 <h1>改键、宏与 VIA</h1>
 <p class="lead">在「键位」中选层，再点要修改的物理位置。默认显示 Windows Fn 层。选层只影响编辑视图。需要切换键盘系统时，按住 Fn + M 约 3 秒。</p>
 <div class="layers">
@@ -233,26 +233,26 @@
 </section>
 
 <section id="care">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>固件升级与恢复</span></header>
-<h1>固件升级与恢复</h1>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>固件安装与恢复</span></header>
+<h1>固件安装与恢复</h1>
 <p class="lead">选择 <code>firmware/</code> 中的文件前先核对实际 PCB 型号。USB 标识只能辅助识别当前运行的固件，两版的 DFU 标识均为 <code>342D:DFA0</code>，严禁混刷。</p>
 <table>
-<tr><th>型号</th><th>USB VID:PID</th><th>固件文件</th><th>V9 标识</th></tr>
+<tr><th>型号</th><th>USB VID:PID</th><th>固件文件</th><th>v1.0 标识</th></tr>
 <tr><td>普通版</td><td><code>342D:E51A</code></td><td><code>NUT65-Standard-E51A.bin</code></td><td><code>4E360109</code></td></tr>
 <tr><td>CU 版</td><td><code>342D:E545</code></td><td><code>NUT65-CU-E545.bin</code></td><td><code>4E360209</code></td></tr>
 </table>
-<aside class="warn"><b>进入 DFU 前先备份</b> 进入 DFU 就可能使设置失效。从原厂迁移会重置键位和宏，请先在 VIA 导出。V4 至 V8 用户请在 Studio 导出完整备份。备好对应型号的恢复镜像，确认可重新进入 DFU 再继续。</aside>
-<h2>通过 USB 在 macOS 或 Windows 上刷写</h2>
+<aside class="warn"><b>进入 DFU 前先备份</b> 进入 DFU 可能使设置失效。先用现有驱动导出键图、宏和设置。备好同型号恢复镜像、恢复工具和另一把键盘，确认可重新进入 DFU 再继续。</aside>
+<h2>在 macOS 或 Windows x64 上通过 USB 刷写</h2>
 <div class="dfu"><span><kbd class="fn">Fn</kbd> + <kbd>T</kbd></span> → <span>按住 <kbd class="fn">Fn</kbd> + <kbd>右 Shift</kbd></span> → <span>点按 <kbd>Esc</kbd></span> → WB32 DFU</div>
 <ol class="steps">
-<li><p>按 <code>FLASH.zh-CN.md</code> 选择 <code>standard</code> 或 <code>cu</code>，执行离线 <code>check</code>。关闭 Studio 和 VIA，拔下接收器，只用数据线连接一把键盘。</p></li>
-<li><p>V4 至 V9 默认键图下，按 Fn + T 选有线，按住 Fn，再按住右 Shift，最后点按 Esc。原厂固件或改过键的键盘需要单独确认入口。</p></li>
-<li><p>使用 <code>flash.py</code>，选同一型号执行 <code>flash</code>。核对无误后再确认。遇到保护提示请停止。写入与校验期间保持供电。</p></li>
-<li><p>校验成功并复位后，先测试 USB 打字，在 Studio 核对版本、键图和宏，再测试无线、休眠及唤醒。若校验失败，请按指南处理。</p></li>
+<li><p>按 <code>FLASH.zh-CN.md</code> 核对发布包，选 <code>standard</code> 或 <code>cu</code> 运行离线 <code>check</code>。关闭 Studio 和 VIA，拔下接收器，只用数据线连接一把键盘。</p></li>
+<li><p>上图仅适用于 NUT65 Open 的默认键图。原厂固件或改过键的键盘，请先核实当前固件的 DFU 入口。不确定时停止。</p></li>
+<li><p>运行 <code>flash.py</code>，选同一型号执行 <code>flash</code>。如遇保护提示或型号不符，立即停止。核对 PCB 后再确认，写入和校验期间保持供电。</p></li>
+<li><p>校验失败时保持供电和 DFU 状态，按指南恢复。两次回读一致并复位后，在 Studio 核对固件标识、键图和宏，再测试输入。</p></li>
 </ol>
 <p class="sub">单独长按 Fn + Esc 超过 5 秒会清除设置，无法进入 DFU 或恢复原厂固件。</p>
-<h2>升级后检查</h2>
-<p>从 V4 升级后请核对 Mac Fn 数字行。V9 禁用四项旧厂测功能，包括频率、测试配对、移动指针和灯色测试。原来用到这些功能的位置可重新分配。</p>
+<h2>AI 辅助安装</h2>
+<p>参照<a href="https://github.com/meigyoku/nut65-open/blob/v1.0/docs/AI-GUIDE.zh-CN.md"><b>中文引导 ↗</b></a>，让助手先读 <code>AGENTS.md</code>，协助检查环境。请勿分享备份。实际写入与最终确认由你本人操作。</p>
 <h2>常见问题</h2>
 <div class="qa">
 <b>驱动搜不到设备</b><p>检查数据线、Fn + T 和浏览器授权，关闭其他驱动再试。</p>

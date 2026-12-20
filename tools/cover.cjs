@@ -64,9 +64,9 @@ const assert = require('node:assert/strict');
         <text x="66" font-size="26" font-weight="650" letter-spacing="5" fill="#c6dcff">NUT65 OPEN</text>
       </g>
       <text x="66" y="291" font-family="Baskerville,Georgia,serif" font-style="italic" font-size="150" letter-spacing="-5" fill="#fff5de">Nocturne</text>
-      <text x="79" y="367" fill="#efc389" font-family="Menlo,monospace" letter-spacing="2" font-size="26">V9 RC1</text>
-      <path d="M223 359h48" stroke="#7885b4" stroke-width="2"/>
-      <text x="296" y="367" font-size="25" fill="#c8d4f7" letter-spacing="2.5">STANDARD + CU</text>
+      <text x="79" y="367" fill="#efc389" font-family="Menlo,monospace" letter-spacing="2" font-size="26">v1.0</text>
+      <path d="M184 359h48" stroke="#7885b4" stroke-width="2"/>
+      <text x="257" y="367" font-size="25" fill="#c8d4f7" letter-spacing="2.5">STANDARD + CU</text>
       <g transform="matrix(.835 -.124 .158 .787 655 152)">
         <rect y="58" width="1004" height="355" rx="30" fill="#030817" opacity=".63" filter="url(#soft)"/>
         <rect y="10" width="1004" height="375" rx="24" fill="url(#case)" stroke="#7a88a7" stroke-width="2"/>

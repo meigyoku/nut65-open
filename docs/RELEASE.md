@@ -1,30 +1,36 @@
-![Nocturne · NUT65 Open V9 RC1](https://raw.githubusercontent.com/meigyoku/nut65-open/v9-rc1/docs/nocturne.png)
+![Nocturne · NUT65 Open v1.0](https://raw.githubusercontent.com/meigyoku/nut65-open/v1.0/docs/nocturne.png)
 
-**[Launch Studio](https://meigyoku.github.io/nut65-open/#en)** · **[打开中文驱动](https://meigyoku.github.io/nut65-open/#zh-CN)** · [Download RC1.1 / 下载完整包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1.zip)
+**[Launch Studio](https://meigyoku.github.io/nut65-open/#en)**　·　**[打开中文驱动](https://meigyoku.github.io/nut65-open/#zh-CN)**　·　**[Download v1.0 / 下载完整包](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0.zip)**
 
-## Nocturne · Guided setup
+## Nocturne · NUT65 Open v1.0
 
-**Already running NUT65 Open V9 RC1? No reflash needed.** This update keeps both firmware images, the updater, Studio and the PDFs byte-for-byte identical. Open the online Studio in desktop Chrome or Edge, or keep the [offline HTML](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65.html).
+The first official release of NUT65 Open brings a bilingual configurator and QMK firmware to the **Weikav NUT65 Standard and NUT65 CU**. Open Studio in desktop Chrome or Edge to try the 67-key editor without connecting a keyboard.
 
-- **Assistant support** includes a short AGENTS.md in the package and the source archive. Open the extracted folder and use the [starter prompt](https://github.com/meigyoku/nut65-open/blob/v9-rc1.1/docs/AI-GUIDE.md).
-- **Read-only checks** cover the host environment and, separately, the DFU interface. The source downloader verifies a fixed version before extraction. It never runs the updater.
-- **You control the write.** Confirm the physical PCB, make a private backup and prepare a matching recovery image before DFU. Read the [USB guide](https://github.com/meigyoku/nut65-open/blob/v9-rc1.1/flash/FLASH.md) before updating. The online configurator cannot flash firmware.
+- **Input** · Each switch has its own debounce timer. Adjust press and release thresholds separately from 0 to 8 ms in 0.1 ms steps. Optional SOCD gives the last input priority for A/D and W/S.
+- **Wireless** · Set two sleep timers for Bluetooth and another pair for 2.4 GHz. Compatible receivers expose the configuration interface. Use wired USB for flashing.
+- **Layout and lighting** · Edit five layers and 32 macro slots, keep separate Windows and Mac Fn Lock settings, and hold **Fn + Space** to see battery level even with RGB off.
 
-| Physical board / 实物 | Application USB | Open V9 ID |
-| --- | --- | --- |
-| Standard / 普通版 | `342D:E51A` | `4E360109` |
-| CU | `342D:E545` | `4E360209` |
+[USB installation for macOS and Windows x64](https://github.com/meigyoku/nut65-open/blob/v1.0/flash/FLASH.md) · [Guided setup](https://github.com/meigyoku/nut65-open/blob/v1.0/docs/AI-GUIDE.md) · [English manual](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-en.pdf)
 
-Both models share `342D:DFA0` in DFU. Never cross-flash. Both Open builds remain release candidates pending physical update, recovery, wireless and power testing.
+| Board / 型号 | Image inside the package / 包内镜像 | USB | Firmware ID |
+| --- | --- | --- | --- |
+| Standard / 普通版 | `NUT65-Standard-E51A.bin` | `342D:E51A` | `4E360109` |
+| CU | `NUT65-CU-E545.bin` | `342D:E545` | `4E360209` |
 
-## 夜曲 · 在线驱动和 AI 辅助指南
+**Before flashing**, verify the physical PCB, save your settings and prepare a matching recovery image. Both bootloaders show `342D:DFA0`. Never cross-flash. Host tests pass. Physical installation, recovery, wireless performance and power draw still need verification on both models.
 
-**已安装 Open V9 RC1 的用户无需重刷。** 本次只更新辅助工具与引导。两份固件、刷写器、Studio 和 PDF 均保留原字节。桌面 Chrome 和 Edge 可直接打开中文驱动，仍支持离线版。
+## 夜曲 · NUT65 Open v1.0
 
-- 用户包和源码包均提供 AGENTS.md。在助手中打开解压后的文件夹，使用[中文引导词](https://github.com/meigyoku/nut65-open/blob/v9-rc1.1/docs/AI-GUIDE.zh-CN.md)。
-- 诊断工具分开检查电脑环境与 DFU 接口。源码中的下载助手只获取锁定版本，先校验再解压，不会执行刷写。
-- 刷写前请先核实实际 PCB、私下备份设置、备好同型号恢复镜像。由你本人按[有线刷写指南](https://github.com/meigyoku/nut65-open/blob/v9-rc1.1/flash/FLASH.zh-CN.md)操作，并完成最终确认。网页不能刷机。
+这是为**维咖 NUT65 普通版与 CU 版**制作的首个正式版本，包含 QMK 固件和中英双语驱动。用桌面 Chrome 或 Edge 打开在线驱动，无需连接键盘就能预览 67 键布局。
 
-两版 DFU 标识相同，禁止混刷。两款 Open 固件均为候选版，实机升级、恢复、无线和功耗仍待验证。
+- **输入** · 逐键独立计时。按下与松开去抖分别可调，范围 0–8 ms，步进 0.1 ms。可选 SOCD，A/D 和 W/S 两组分别后按优先。
+- **无线** · 蓝牙和 2.4 GHz 可分别设置浅睡与深睡。兼容的接收器可用于无线调参，刷机须用 USB 数据线。
+- **键位与灯光** · 五层键图、32 个宏槽，Windows 与 Mac 独立记忆 Fn Lock。全局关灯后仍可按住 **Fn + 空格** 查看电量。
 
-[English PDF](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-en.pdf) · [中文 PDF](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-zh.pdf) · [Checksums / 校验清单](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/SHA256SUMS) · [Source / 完整源码](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1-source.zip)
+**进入 DFU 前**，按上表确认实际 PCB，备份配置并准备同型号恢复镜像。两款键盘的 DFU 标识相同，禁止混刷。主机测试已通过，两版的实机安装、恢复、无线表现和功耗仍待验证。
+
+[macOS 与 Windows x64 刷写指南](https://github.com/meigyoku/nut65-open/blob/v1.0/flash/FLASH.zh-CN.md) · [AI 辅助使用](https://github.com/meigyoku/nut65-open/blob/v1.0/docs/AI-GUIDE.zh-CN.md) · [中文手册](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-zh.pdf)
+
+---
+
+[Offline Studio / 离线驱动](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65.html) · [Source with dependencies / 完整源码](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0-source.zip) · [SHA-256](https://github.com/meigyoku/nut65-open/releases/download/v1.0/SHA256SUMS) · [Test data / 测试数据](https://github.com/meigyoku/nut65-open/blob/v1.0/docs/COMPARISON.md)

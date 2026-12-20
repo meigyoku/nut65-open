@@ -13,8 +13,8 @@ jobs:
     steps:
       - name: Download only the approved offline Studio
         env:
-          STUDIO_URL: https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65.html
-          STUDIO_SHA256: ce9e257bff2030f7d174fa4da8d6dc1d0a40cf20e759a629d799e4009523c198
+          STUDIO_URL: https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65.html
+          STUDIO_SHA256: 1bb3a81df49792f504435515f0e4de039eb0453baf8f787b8a941969e61521ef
         run: |
           set -eu
           mkdir site

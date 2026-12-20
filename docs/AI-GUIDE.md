@@ -10,7 +10,7 @@ Choose **Downloads → Keyboard snapshot → Full backup** before changing setti
 
 ## I want help installing firmware
 
-Use the [official RC1.1 package](https://github.com/meigyoku/nut65-open/releases/tag/v9-rc1.1) or a trusted copy of the project. The firmware is unchanged from V9 RC1. If you already use Open V9 RC1, you do not need to reflash for these tools.
+Use the [official v1.0 package](https://github.com/meigyoku/nut65-open/releases/tag/v1.0) or a trusted copy of the project.
 
 Verify any manually downloaded release ZIP (including a source ZIP) against the matching published checksum before extraction. Already in DFU or interrupted during an update? Keep power and the cable connected and read the stop conditions first.
 
@@ -22,11 +22,11 @@ Open the **extracted folder** containing AGENTS.md as the assistant's workspace.
 
 | What you see | What to do |
 | --- | --- |
-| Repository ZIP or source archive with `tools/get_release.py` | Run the host check in AGENTS.md. The download helper fetches a fixed release over HTTPS, checks a pinned SHA-256, verifies all files and leaves a new folder named `NUT65-Open-V9-rc1.1`. It never executes the downloaded files. Change to that folder. |
+| Repository ZIP or source archive with `tools/get_release.py` | Run the host check in AGENTS.md. The download helper fetches a fixed release over HTTPS, checks a pinned SHA-256, verifies all files and leaves a new folder named `NUT65-Open-v1.0`. It never executes the downloaded files. Change to that folder. |
 | Release ZIP with `flash.py` beside `NUT65.html` | Check the ZIP against SHA256SUMS from the same release before extraction. Use this folder directly. Skip the download helper. |
-| Only Studio, loose BIN files or an older package | Use Studio for configuration. For guided installation, get the complete RC1.1 package. Do not combine folders. |
+| Only Studio, loose BIN files or an older package | Use Studio for configuration. For guided installation, get the complete v1.0 package. Do not combine folders. |
 
-For a manual download, compare all 64 hex digits for **NUT65-Open-V9-rc1.1.zip** with the [published checksums](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/SHA256SUMS). On macOS use `shasum -a 256 NUT65-Open-V9-rc1.1.zip`. In Windows PowerShell use `Get-FileHash .\NUT65-Open-V9-rc1.1.zip -Algorithm SHA256`. If the helper cannot get online, place that exact ZIP beside AGENTS.md in the source folder and rerun the source-only check. It checks the ZIP before extracting and refuses to replace a mismatched directory.
+For a manual download, compare all 64 hex digits for **NUT65-Open-v1.0.zip** with the [published checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.0/SHA256SUMS). On macOS use `shasum -a 256 NUT65-Open-v1.0.zip`. In Windows PowerShell use `Get-FileHash .\NUT65-Open-v1.0.zip -Algorithm SHA256`. If the helper cannot get online, place that exact ZIP beside AGENTS.md in the source folder and rerun the source-only check. It checks the ZIP before extracting and refuses to replace a mismatched directory.
 
 ### What the checks mean
 

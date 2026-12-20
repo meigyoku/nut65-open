@@ -323,7 +323,7 @@ const KC = (() => {
   board(3, "KC_2G4 2.4G", "2.4G", tr("切到 2.4 GHz 接收器，按住 3 秒配对"));
   board(4, "KC_USB USB", "USB", tr("手动选择有线连接"));
   board(5, "HS_BATQ IM_BATQ BATQ", tr("电量"), tr("按住查询电池电量"));
-  board(6, "KC_FTOG L_TOG", "Fn Lock", tr("切换功能锁。Windows 锁定后数字行输出 F1–F12。从 V5 起，Mac 和 Windows 分别记忆，V4 共用"));
+  board(6, "KC_FTOG L_TOG", "Fn Lock", tr("切换功能锁。Windows 锁定后数字行输出 F1–F12。Open 分别记忆 Mac 和 Windows 的设置。"));
   board(7, "LED_TOG", "LED", tr("切换左 Ctrl 充电指示灯"), tr("灯效"));
   board(8, "BAR_FX", tr("灯带+"), tr("切到独立灯带，再按切换效果"), tr("灯效"));
   board(9, "KC_TEST KC_TESTW", tr("测灯"), tr("厂测灯色，空格换色，按其他键退出"), tr("系统"), true);

@@ -1,8 +1,8 @@
 # Source and notices
 
-NUT65 Open V9 RC1 is an independent modification for two Weikav keyboards. It is unaffiliated with Weikav, LEKU, Hangsheng, Westberry, QMK, VIA and the upstream maintainers. Product names identify hardware compatibility. No warranty is provided.
+NUT65 Open v1.0 is an independent modification for two Weikav keyboards. It is unaffiliated with Weikav, LEKU, Hangsheng, Westberry, QMK, VIA and the upstream maintainers. Product names identify hardware compatibility. No warranty is provided.
 
-The NUT65 Open additions are licensed under GPL-2.0-or-later. See [LICENSE](LICENSE). The combined ARM builds are distributed under [GPL version 3](LICENSE-GPL-3.0) with the original notices and any applicable exceptions retained. The upstream files in the source archive retain their own licenses. Distribute the matching **NUT65-Open-V9-rc1.1-source.zip** alongside the release zip. It includes the original source files used by the build, patches, build scripts, Studio, tests, manual sources and USB updater. No proprietary receiver firmware or retail recovery image is supplied.
+The NUT65 Open additions are licensed under GPL-2.0-or-later. See [LICENSE](LICENSE). The combined ARM builds are distributed under [GPL version 3](LICENSE-GPL-3.0) with the original notices and any applicable exceptions retained. The upstream files in the source archive retain their own licenses. Distribute the matching **NUT65-Open-v1.0-source.zip** alongside the release zip. It includes the original source files used by the build, patches, build scripts, Studio, tests, manual sources and USB updater. No proprietary receiver firmware or retail recovery image is supplied.
 
 ## Attribution
 
@@ -11,4 +11,4 @@ The NUT65 Open additions are licensed under GPL-2.0-or-later. See [LICENSE](LICE
 - The configurator implements VIA protocol 12. Names and layout exchange follow the [VIA application](https://github.com/the-via/app/tree/3f1ddca4ebf6b37033f001529787269798a4fa9d/src/utils/key-to-byte). The two custom definitions are generated from the public board definition. Retail definitions are available from [Weikav](https://weikav.com/waikv-software/).
 - The Python updater implements the [Westberry USB boot protocol](https://github.com/WestberryTech/wb32-dfu-updater/tree/1.0.0/docs) using a separately installed [libusb](https://libusb.info/). It ships without a vendor executable or driver.
 
-V9 changes the board defaults, disables factory actions, makes battery display explicit, changes LED power management, adds bilingual Studio and guides, and batches keymap updates. See the source archive for the complete changes relative to the two upstream commits and instructions for reproducing the build.
+NUT65 Open provides its own board defaults, disables factory test actions, controls LED power and includes a bilingual configurator with batched keymap writes. The source archive contains the relevant patches and build instructions.

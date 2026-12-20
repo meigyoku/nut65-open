@@ -48,6 +48,7 @@ async function checkPage(browser, url, fragment, lang, model) {
       hid===navigator.hid && hid===window.rig?.mock), 'Unsafe or unmocked WebHID context');
     assert.equal(await p.locator('html').getAttribute('lang'), lang);
     assert.equal(await p.locator('.key').count(), 67);
+    assert.equal(await p.locator('.brand small').textContent(), 'v1.0');
     if (!model) {
       assert(await p.locator('#connect').isDisabled());
       assert(await p.locator('#apply').isDisabled());
@@ -64,6 +65,7 @@ async function checkPage(browser, url, fragment, lang, model) {
       await p.locator('#connect').click();
       await p.waitForFunction(()=>!busy && studioReady());
       assert.equal(await p.locator('#identity').textContent(),model===1?'4E360109':'4E360209');
+      assert.match(await p.locator('#status').textContent(), /v1\.0/);
       await p.locator('[aria-controls="inputPane"]').click();
       await p.locator('#down').fill('3');
       assert.deepEqual(await p.evaluate(()=>rig.device.commands),[0]);
@@ -82,7 +84,7 @@ async function checkPage(browser, url, fragment, lang, model) {
       }
     }
     assert.deepEqual(errors,[]);
-    console.log(fragment || 'default',lang,'67 keys',model ? 'mock V9 read, write, verify and PDF/VIA downloads OK' : 'WebHID fallback OK');
+    console.log(fragment || 'default',lang,'67 keys',model ? 'mock v1.0 read, write, verify and PDF/VIA downloads OK' : 'WebHID fallback OK');
   } finally { await ctx.close(); }
 }
 

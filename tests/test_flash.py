@@ -171,7 +171,8 @@ class FlashTest(unittest.TestCase):
         self.loader.assert_not_called()
 
     def test_release_rejected_before_usb(self):
-        for data in (image("cu"), image(version=8), image(size=131073), b"X" * 200,
+        other_family = image().replace(bytes.fromhex("3623e370"), bytes.fromhex("5023e370"))
+        for data in (other_family, image("cu"), image(version=8), image(size=131073), b"X" * 200,
                      b"\0" * 8 + image()[8:], image() + image("cu")):
             self.release(data)
             self.assertEqual(flash.main(["flash", "standard"]), 1)

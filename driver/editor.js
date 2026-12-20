@@ -82,7 +82,7 @@ function hint(message, error = false) {
 function refresh() {
   const model = current && modelOf(current);
   $("usb").textContent = model ? hex(model.vendorId) + ":" + hex(model.productId) : "—";
-  $("status").textContent = model ? model.label + (studioReady() ? " · V"+firmwareVersion : "") +
+  $("status").textContent = model ? model.label + (studioReady() ? " · "+releaseLabel(firmwareVersion) : "") +
     (linked ? tr(" · 已连接") : tr(" · 已识别")) : tr("未连接");
   $("status").dataset.state = linked ? "ready" : "idle";
   $("action").textContent = busy ? tr("请稍候") : linked ? tr("断开连接") : model ? tr("读取 VIA") : tr("连接键盘");

@@ -1,14 +1,14 @@
-# Flash NUT65 Open V9 RC1 over USB
+# Flash NUT65 Open v1.0 over USB
 
 [简体中文](FLASH.zh-CN.md)
 
-**Release candidate.** The updater has passed simulated USB tests. A physical V9 update, recovery and subsequent operation still need verification on both models and both operating systems. Use a spare board with a known recovery path. Keep another keyboard or the on-screen keyboard available for confirmation.
+**Before you begin** · The updater has passed simulated USB tests. Physical flashing and recovery on both models and host platforms still need verification. Prepare a matching recovery image and use a board with a known recovery path. Keep another keyboard or the on-screen keyboard available for confirmation.
 
-The RC1.1 tools package contains the original Open V9 RC1 images. See `docs/AI-GUIDE.md` in the package for an offline host check and a separate optional interface check after manual DFU entry. Only you should start and confirm the write.
+The package includes an [AI setup guide](https://github.com/meigyoku/nut65-open/blob/v1.0/docs/AI-GUIDE.md), an offline host diagnostic and an optional DFU interface check. Only you should start and confirm the write.
 
 ## 1. Identify the board and back up
 
-| PCB | Argument | Application USB ID | Image in `firmware/` | Expected V9 ID |
+| PCB | Argument | Application USB ID | Image in `firmware/` | Expected firmware ID |
 | --- | --- | --- | --- | --- |
 | Standard | `standard` | `342D:E51A` | `NUT65-Standard-E51A.bin` | `4E360109` |
 | CU | `cu` | `342D:E545` | `NUT65-CU-E545.bin` | `4E360209` |
@@ -48,7 +48,7 @@ py -3 -I -B flash.py check standard
 
 For DFU, Windows needs [WinUSB for 342D:DFA0](https://github.com/qmk/qmk_firmware/blob/master/util/drivers.txt). If missing, use the [QMK Toolbox](https://github.com/qmk/qmk_toolbox) driver installer with Auto-Flash off, then close Toolbox. Leave keyboard and receiver HID drivers untouched.
 
-The `check` command never opens USB. It verifies the chosen file's SHA-256, size, vector table, application model and V9 version response in the pinned ARM build. Continue only after `Offline check passed`.
+The `check` command never opens USB. It verifies the chosen file's SHA-256, size, vector table, application model and v1.0 device ID in the pinned ARM build. Continue only after `Offline check passed`.
 
 ## 3. Enter DFU and flash one board
 
@@ -65,7 +65,7 @@ The `check` command never opens USB. It verifies the chosen file's SHA-256, size
 
 4. Review the image, PCB and reported USB ID. The tool requires a single WB32 DFU device, validates the chip and compares two full reads of the installed application. Type **`FLASH E51A`** for Standard or **`FLASH E545`** for CU only if all checks agree. Any other input cancels before writing.
 5. Keep the cable connected. The tool updates only changed 256-byte pages starting at `0x08000000`, preserves the final page's unused bytes and verifies each write. It checks two complete flash readbacks including untouched bytes before requesting reset. It never disables protection, erases the entire chip or updates the receiver or radio.
-6. After `Reset accepted`, wait for USB to reconnect. Open `NUT65.html` in desktop Chrome or Edge. Connect and check the version in device information against the table, then check keys and settings before restoring compatible data.
+6. After `Reset accepted`, wait for USB to reconnect. Open `NUT65.html` in desktop Chrome or Edge. Connect and check the firmware ID in device information against the table, then check keys and settings before restoring compatible data.
 
 ## If something goes wrong
 

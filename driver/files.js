@@ -46,7 +46,7 @@ function saveProfile(fromDevice) {
   if (busy || (fromDevice && (!saved || settingsDevice !== current || !linked))) return;
   const prefix = selectedPID() === 0xe545 ? "NUT65CU" : "NUT65";
   const file = profile(fromDevice ? saved : draft);
-  download(prefix + "-V" + baseline.version + "-" + (fromDevice ? "device" : "profile") + ".json",
+  download(prefix + "-" + releaseLabel(baseline.version) + "-" + (fromDevice ? "device" : "profile") + ".json",
     new Blob([JSON.stringify(file,null,2)+"\n"], {type:"application/json"}));
 }
 function fileNotice(text, error) {
@@ -75,7 +75,7 @@ function exportLayout(full, fromDevice=false) {
           !confirm(tr("包含 VIA 字典外的键码。官方 VIA 可能无法载入这些位置，建议同时保存完整备份。继续导出布局？"))) return;
       result={name:name+" Custom",vendorProductId:productKey(),macros,layers,encoders};
     }
-    download(name+(fromDevice?"-device":"")+(full?"-V"+baseline.version+".studio.json":".layout.json"),new Blob([JSON.stringify(result,null,2)+"\n"],{type:"application/json"}));
+    download(name+(fromDevice?"-device":"")+(full?"-"+releaseLabel(baseline.version)+".studio.json":".layout.json"),new Blob([JSON.stringify(result,null,2)+"\n"],{type:"application/json"}));
   } catch(e) { fileNotice(e.message,true); }
 }
 function parseBundle(text) {

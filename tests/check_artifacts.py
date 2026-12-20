@@ -156,4 +156,4 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
         assert key(fn,0,13) == 0x7E0B and key(fn,3,6) == 0x7E08
         assert key(fn,2,3) == 1  # transparent Fn+D
         assert [key(fn,1,i) for i in range(1,6)] == list(range(0x7E00,0x7E05))
-    print(f"{board}: {len(data)} bytes, 342D:{pid:04X}, {leds} LEDs, V9 VIA, Fn + right Shift + Esc DFU, Mac Fn, startup, Apple HID, 1 ms USB, TIM2 tickless, IRQ vectors, WFI, LED SPI and radio FIFO OK")
+    print(f"{board}: {len(data)} bytes, 342D:{pid:04X}, {leds} LEDs, v1.0 VIA, Fn + right Shift + Esc DFU, Mac Fn, startup, Apple HID, 1 ms USB, TIM2 tickless, IRQ vectors, WFI, LED SPI and radio FIFO OK")

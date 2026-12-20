@@ -20,6 +20,8 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
     assert.deepEqual(errors,[]);
     assert.equal(await p.locator("html").getAttribute("lang"),"en");
     assert.equal(await p.locator("#action").textContent(),"Connect");
+    assert.equal(await p.locator(".brand small").textContent(),"v1.0");
+    assert.match(await p.locator("#keySource").textContent(),/^v1\.0 /);
     const dir=path.join(root,"build/driver");
     fs.mkdirSync(dir,{recursive:true});
     for (const width of [1440,1024,850,768,390,320]) {
@@ -44,11 +46,18 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
       const counts=await p.evaluate(async ({pid,model})=>{
         const {keyboard,check,mock}=rig;
         const counts=[];
+        // Same PID and low byte alone cannot authorize an incompatible device.
+        const other=keyboard(pid,9);
+        other.model=model; other.family=0x4e500000; mock.choice=[other];
+        await run(connectBoard);
+        check(!studioReady() && !other.commands.length && !other.viaWrites.length && $("apply").disabled, "wrong firmware family");
+        await run(connectBoard); forgetSettings();
         for (const version of [8,9]) {
           const dev=keyboard(pid,version);
           dev.model=model; mock.choice=[dev];
           await run(connectBoard);
           check(studioReady() && !dirty,$("message").textContent);
+          check($("keySource").textContent.startsWith(version===9?"v1.0 ":"V8 "), "release label");
           const apply=async()=>{
             dev.viaWrites.length=0;
             edit();
@@ -79,7 +88,7 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
         return counts;
       },{pid,model});
       assert.deepEqual(counts,[450,33]);
-      console.log(pid.toString(16),"450 changes, V8 / V9 keymap writes",counts);
+      console.log(pid.toString(16),"450 changes, single-key / batched writes",counts);
     }
     await p.goto(url+"?clean");
     await p.locator("#language").click();

@@ -197,7 +197,7 @@ const Via = (() => {
     if ((await readEffect(device))!==before) throw Error(tr("灯光状态有变化，请重新读取。"));
   }
   async function matrix(device) {
-    if (!studioReady()) throw Error(tr("连接 V4 至 V9 后才能读取矩阵。"));
+    if (!studioReady()) throw Error(tr("请先连接兼容的键盘再读取矩阵。"));
     const reply = await packet(device,[2,3,0]);
     return Array.from({length:6},(_,i)=>reply.getUint16(3+2*i));
   }

@@ -11,5 +11,5 @@ __pycache__/
 *.layout.json
 *.bin
 
-/NUT65-Open-V9-rc1.1/
-/NUT65-Open-V9-rc1.1.zip
+/NUT65-Open-*/
+/NUT65-Open-*.zip
