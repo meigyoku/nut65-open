@@ -1,21 +1,29 @@
 ![夜曲 · NUT65 Open V9 RC1，适用于普通版与 CU 版](docs/nocturne.png)
 
 <p align="center">
-  <a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v9-rc1">发布说明</a>　·　<a href="docs/COMPARISON.md">测试结果</a>　·　<a href="docs/BUILD.md">源码构建</a>
+  <a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v9-rc1.1">发布说明</a>　·　<a href="docs/COMPARISON.md">测试结果</a>　·　<a href="docs/BUILD.md">源码构建</a>
 </p>
 
 # NUT65 Open
 
 **Nocturne（夜曲）** 是为**维咖 NUT65 普通版与 CU 版**制作的第三方 QMK 开源固件。打开一个离线 HTML 文件，就能分别调节按下与松开的去抖时间、设置两种无线连接的休眠时间，或编辑五层键图。
 
-**[下载 V9 RC1 完整包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1.zip)**　·　[单独下载 Studio](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65.html)　·　[中文手册（PDF）](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-zh.pdf)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-en.pdf)
+**[打开在线驱动](https://meigyoku.github.io/nut65-open/#zh-CN)**　·　[AI 辅助使用与刷机](docs/AI-GUIDE.zh-CN.md)　·　[有线刷写指南](flash/FLASH.zh-CN.md)
+
+**[下载 RC1.1 完整包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1.zip)**　·　[离线驱动](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65.html)　·　[中文手册（PDF）](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-zh.pdf)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-en.pdf)
 
 > [!IMPORTANT]
 > **当前为候选测试版。** 本机模拟通过。两款 PCB 的 Open V9 刷写、恢复、无线体验和功耗仍待实机验证。请先确认实际型号、准备同型号恢复镜像，再阅读 [USB 刷写指南](flash/FLASH.zh-CN.md)。
 
 ## 先试用 Studio
 
-下载 **NUT65.html**，用桌面版 Chrome 或 Edge 直接打开。无需连接键盘就能预览 67 键布局。首次打开为英文，点击右上角「简体中文」切换。切换时页面会重新加载，请先导出草稿。
+用桌面 Chrome 或 Edge [直接打开中文驱动](https://meigyoku.github.io/nut65-open/#zh-CN)。不用连接就能预览 67 键布局。连接时由你选择并授权设备，支持的键盘会向页面提供键图、宏和配置。当前驱动在浏览器内处理这些数据，无需登录。也可下载同一份 HTML 离线使用。切换语言会重载页面，请先导出草稿。
+
+## 让 AI 帮忙
+
+**RC1.1 只更新辅助工具，已安装 Open V9 RC1 无需重刷。** 解压完整包或下载整个仓库，在 WorkBuddy 等助手中打开含有 [AGENTS.md](AGENTS.md) 的文件夹。源码目录中的助手可获取并校验固定发布包。详见[分步指南与故障排查](docs/AI-GUIDE.zh-CN.md)。
+
+> 先读根目录 AGENTS.md 和中文引导。一次只做一步，先判断我需要调参还是升级。若需要升级，先检查电脑环境。未经同意不要访问 USB。不要替我启动刷写或输入确认。
 
 ![Studio 中文界面，展示 Windows Fn 层、蓝牙槽位和按键库](docs/studio-zh.png)
 
@@ -42,7 +50,7 @@
 **两版严禁混刷。** 两款键盘的 DFU 标识均为 `342D:DFA0`，请在进入 DFU 前确认实际 PCB。刷写工具仅更新键盘主控。
 
 1. **进入 DFU 前**，用当前固件对应的驱动备份键图、宏和设置。首次迁移可能初始化存储，请妥善保管备份。
-2. 完整解压[发布包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1.zip)，按 [macOS 或 Windows x64 刷写指南](flash/FLASH.zh-CN.md)离线核对镜像。确认已备好恢复文件，并且可以重新进入 DFU，再通过 USB 刷写。
+2. 完整解压[发布包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1.zip)，按 [macOS 或 Windows x64 刷写指南](flash/FLASH.zh-CN.md)离线核对镜像。确认已备好恢复文件，并且可以重新进入 DFU，再通过 USB 刷写。
 3. 升级后用数据线重连，在「测试」中核对固件标识、键图和参数。Studio 支持本项目的 V4 至 V9 定制固件，其他固件可能仅可查询单键。
 
 ## 接收器支持范围
@@ -69,4 +77,4 @@
 
 以上数据衡量去抖表现和写入指令数量。整机延迟与续航仍需实测。V9 还停用了工厂测试动作，同步灯带亮度为零且无其他用灯需求时可以断电。
 
-[构建与测试](docs/BUILD.md) · [配套源码包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1-source.zip) · [校验清单](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/SHA256SUMS) · [许可和致谢](NOTICE.md) · [反馈问题](https://github.com/meigyoku/nut65-open/issues)
+[构建与测试](docs/BUILD.md) · [配套源码包](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1-source.zip) · [校验清单](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/SHA256SUMS) · [许可和致谢](NOTICE.md) · [反馈问题](https://github.com/meigyoku/nut65-open/issues)

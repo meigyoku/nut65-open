@@ -10,3 +10,6 @@ __pycache__/
 *.studio.json
 *.layout.json
 *.bin
+
+/NUT65-Open-V9-rc1.1/
+/NUT65-Open-V9-rc1.1.zip

@@ -9,6 +9,8 @@ sh tests/run.sh --sanitize
 python3 -B tests/compare.py
 cmp docs/debounce.csv build/debounce.csv
 python3 -B tests/test_flash.py
+python3 -I -B tests/test_doctor.py
+python3 -I -B tests/test_release.py
 node tests/keycodes.cjs
 node tests/macros.cjs
 node tools/print_manual.cjs
@@ -19,3 +21,4 @@ node tests/via-studio.cjs
 node tests/studio.cjs
 node tests/open-studio.cjs
 python3 -B tools/package.py
+node tests/pages.cjs

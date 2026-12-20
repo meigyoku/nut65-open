@@ -4,6 +4,8 @@
 
 **Release candidate.** The updater has passed simulated USB tests. A physical V9 update, recovery and subsequent operation still need verification on both models and both operating systems. Use a spare board with a known recovery path. Keep another keyboard or the on-screen keyboard available for confirmation.
 
+The RC1.1 tools package contains the original Open V9 RC1 images. See `docs/AI-GUIDE.md` in the package for an offline host check and a separate optional interface check after manual DFU entry. Only you should start and confirm the write.
+
 ## 1. Identify the board and back up
 
 | PCB | Argument | Application USB ID | Image in `firmware/` | Expected V9 ID |
@@ -27,7 +29,7 @@ Use a native [Python](https://www.python.org/downloads/macos/) and [Homebrew lib
 
 ```sh
 brew install libusb
-python3 flash.py check standard
+python3 -I -B flash.py check standard
 ```
 
 ### Windows x64
@@ -41,7 +43,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-libusb
 The updater looks for `C:\msys64\ucrt64\bin\libusb-1.0.dll`. In **PowerShell** in the extracted release folder run the offline check.
 
 ```powershell
-py -3 .\flash.py check standard
+py -3 -I -B flash.py check standard
 ```
 
 For DFU, Windows needs [WinUSB for 342D:DFA0](https://github.com/qmk/qmk_firmware/blob/master/util/drivers.txt). If missing, use the [QMK Toolbox](https://github.com/qmk/qmk_toolbox) driver installer with Auto-Flash off, then close Toolbox. Leave keyboard and receiver HID drivers untouched.
@@ -54,10 +56,12 @@ The `check` command never opens USB. It verifies the chosen file's SHA-256, size
 2. On a supported custom default keymap, select USB with **Fn + T**. Hold **Fn**, then hold **right Shift**, tap **Esc**, then release. **Holding Fn + Esc alone resets settings.** With retail or remapped firmware, follow the installed firmware's documented DFU procedure. Do not assume holding Esc while connecting works.
 3. Run the appropriate command in the same terminal.
 
-| Host | Standard | CU |
+| Host | Physical model | User-run command only |
 | --- | --- | --- |
-| macOS | `python3 flash.py flash standard` | `python3 flash.py flash cu` |
-| Windows PowerShell | `py -3 .\flash.py flash standard` | `py -3 .\flash.py flash cu` |
+| macOS | Standard | `python3 -I -B flash.py flash standard` |
+| macOS | CU | `python3 -I -B flash.py flash cu` |
+| Windows PowerShell | Standard | `py -3 -I -B flash.py flash standard` |
+| Windows PowerShell | CU | `py -3 -I -B flash.py flash cu` |
 
 4. Review the image, PCB and reported USB ID. The tool requires a single WB32 DFU device, validates the chip and compares two full reads of the installed application. Type **`FLASH E51A`** for Standard or **`FLASH E545`** for CU only if all checks agree. Any other input cancels before writing.
 5. Keep the cable connected. The tool updates only changed 256-byte pages starting at `0x08000000`, preserves the final page's unused bytes and verifies each write. It checks two complete flash readbacks including untouched bytes before requesting reset. It never disables protection, erases the entire chip or updates the receiver or radio.

@@ -1,0 +1,39 @@
+name: Publish verified Studio
+on: workflow_dispatch
+
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  studio:
+    if: github.repository == 'meigyoku/nut65-open' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download only the approved offline Studio
+        env:
+          STUDIO_URL: https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65.html
+          STUDIO_SHA256: ce9e257bff2030f7d174fa4da8d6dc1d0a40cf20e759a629d799e4009523c198
+        run: |
+          set -eu
+          mkdir site
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --retry 2 "$STUDIO_URL" -o site/index.html
+          printf '%s  site/index.html\n' "$STUDIO_SHA256" | sha256sum --check --strict
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+
+  deploy:
+    needs: studio
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish Studio
+        id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

@@ -2,7 +2,7 @@
 
 ## Source layout
 
-The small Git repository contains custom source, ordered patches, Studio, two manual sources, the flasher and tests. Generated files belong in `build/` and `output/`. Keep local checkouts, toolchains and user backups out of commits. Use **NUT65-Open-V9-rc1-source.zip** for an offline source snapshot. Extract the whole archive including the hidden `.upstream/` directory. It includes the selected WB32 source trees and individual licenses. Compilers and Python/Node runtimes are external.
+The small Git repository contains custom source, ordered patches, Studio, two manual sources, the flasher and tests. Generated files belong in `build/` and `output/`. Keep local checkouts, toolchains and user backups out of commits. Use **NUT65-Open-V9-rc1.1-source.zip** for an offline source snapshot. Extract the whole archive including the hidden `.upstream/` directory. It includes the selected WB32 source trees and individual licenses. Compilers and Python/Node runtimes are external.
 
 The build host used for this candidate is macOS arm64 with Git, Xcode command line tools, GNU Make 3.81, Python 3.12, QMK CLI 1.2.0, milc 2.1.0 and [Arm GNU Toolchain 13.3.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads/13-3-rel1). Put the bare-metal `arm-none-eabi` executables on PATH. Use a checkout path without spaces. Windows users can flash the same prebuilt images from [PowerShell](../flash/FLASH.md). The firmware build scripts target a POSIX host.
 
@@ -28,6 +28,8 @@ sh tests/run.sh --sanitize
 python3 -B tests/compare.py
 cmp docs/debounce.csv build/debounce.csv
 python3 -B tests/test_flash.py
+python3 -I -B tests/test_doctor.py
+python3 -I -B tests/test_release.py
 node tests/keycodes.cjs
 node tests/macros.cjs
 ```
@@ -47,6 +49,7 @@ node tests/via-studio.cjs
 node tests/studio.cjs
 node tests/open-studio.cjs
 python3 -B tools/package.py
+node tests/pages.cjs
 (cd output && shasum -a 256 -c SHA256SUMS)
 ```
 
@@ -54,4 +57,16 @@ After setup, `sh tools/verify.sh` runs the full build and release sequence. Pack
 
 The [Nocturne artwork](nocturne.png) uses the same physical layout as the English manual. Run `node tools/cover.cjs` to render it. The Studio screenshots come from `build/driver/en-1440.png` and `build/driver/desktop.png` after browser tests.
 
-Publish the user and source ZIPs, standalone Studio, both PDF guides and SHA256SUMS from the top level of `output/`. The standalone files match the contents of the user ZIP. Use the [bilingual release notes](RELEASE.md). Keep the RC label until the [hardware acceptance tests](COMPARISON.md) have been run. The GitHub workflow runs host checks and flasher mocks only. It does not build or publish releases or flash a device.
+Publish the user and source ZIPs, standalone Studio, both PDF guides and SHA256SUMS from the top level of `output/`. The standalone files match the contents of the user ZIP. Use the [bilingual release notes](RELEASE.md). Keep the RC label until the [hardware acceptance tests](COMPARISON.md) have been run. The Host checks workflow runs tests and mocks on pushes and pull requests. It never publishes or flashes hardware.
+
+## Guided setup and release pins
+
+V9 RC1.1 is a packaging revision. Its firmware, USB updater, Studio, VIA files and manuals match the original V9 RC1 bytes. Use the original Studio and PDF artifacts when reproducing this revision. Reprinting a PDF can change its metadata and therefore the embedded HTML and archive hashes.
+
+Both ZIPs include the root instructions, doctor and English and Chinese setup guides. Only the source tree carries the downloader. It contains the reviewed user ZIP digest and its inner SHA256SUMS digest. For a new release, update the tag, file list, links and package names. Review the user ZIP first. Set both pins from that exact final ZIP, then generate the corresponding source archive. Never infer the pins from a network response at download time. Keep the release assets and tags immutable. A local rebuild with different bytes must fail the public downloader’s check.
+
+## Studio on GitHub Pages
+
+[Publish verified Studio](../.github/workflows/pages.yml) is a manual workflow restricted to this repository’s main branch. It fetches the public RC1 HTML directly, compares its embedded workflow SHA-256 and uploads only site/index.html. It does not publish the repository or run a build from a pull request. Only the deployment job gets Pages write access. Keep HTTPS enabled and review any other content served on the same origin.
+
+For an update, review the intended HTML and its checksum, change both constants in the workflow and run the local tests. Dispatch from main after CI passes. Compare the HTTPS response byte for byte and run `node tests/pages.cjs --live` with matching release assets under output/. To roll back, restore the previous approved URL and digest, review and dispatch again. Never point Pages at a moving latest release.

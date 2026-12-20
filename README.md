@@ -1,21 +1,29 @@
 ![Nocturne · NUT65 Open V9 RC1 for Standard and CU](docs/nocturne.png)
 
 <p align="center">
-  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v9-rc1">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
+  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v9-rc1.1">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
 </p>
 
 # NUT65 Open
 
 **Nocturne** is an independent QMK firmware release for the **Weikav NUT65 Standard and NUT65 CU**. Tune how your switches register, set separate wireless sleep timers and remap all five layers from a single offline HTML file.
 
-**[Download V9 RC1](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1.zip)**　·　[Studio only](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-zh.pdf)
+**[Launch Studio](https://meigyoku.github.io/nut65-open/#en)**　·　[AI-assisted setup](docs/AI-GUIDE.md)　·　[USB installation](flash/FLASH.md)
+
+**[Download RC1.1 package](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1.zip)**　·　[Offline Studio](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-zh.pdf)
 
 > [!IMPORTANT]
 > **Release candidate.** Host tests pass. Both Open V9 builds still need physical flashing, recovery, radio and power tests. Confirm the PCB and prepare a recovery image before [flashing over USB](flash/FLASH.md).
 
 ## Try Studio first
 
-Download **NUT65.html** and open it locally in desktop Chrome or Edge. Preview the 67-key layout without connecting a keyboard. The page starts in English. Select **简体中文** to switch languages. Export your draft before the page reloads.
+[Open Studio in desktop Chrome or Edge](https://meigyoku.github.io/nut65-open/#en). Preview all 67 keys without connecting. When you choose and authorize a supported keyboard, Studio reads its keymap, macros and settings into the browser. This build processes those locally. No sign-in is needed. The offline HTML is identical. Export drafts before switching languages, which reloads the page.
+
+## AI-assisted setup
+
+**RC1.1 updates the setup tools only. No reflash is needed if you already use Open V9 RC1.** Unzip the release or download the repository and open the folder containing [AGENTS.md](AGENTS.md) in your assistant. From source, the helper can fetch and verify the pinned user package. See the [walkthrough and troubleshooting guide](docs/AI-GUIDE.md).
+
+> Read AGENTS.md and the English guide. Take one step at a time. First decide whether I need configuration or a firmware upgrade. For an upgrade, check the host first. Do not access USB without consent. Never start the write or type the confirmation for me.
 
 ![Studio in English showing the Windows Fn layer, Bluetooth slots and key library](docs/studio.png)
 
@@ -42,7 +50,7 @@ Download **NUT65.html** and open it locally in desktop Chrome or Edge. Preview t
 **Never cross-flash.** Both bootloaders identify as `342D:DFA0`. Check the physical board before entering DFU. The updater writes only the keyboard’s main controller.
 
 1. Save your existing keymap, macros and settings using the matching configurator **before entering DFU**. First installation can initialize storage. Keep backups private.
-2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
+2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
 3. Reconnect by cable. Check the V9 ID in Studio’s **Test** tab, then verify key assignments and settings. Studio supports this project’s V4–V9 firmware family. Other firmware may allow only limited key inspection.
 
 ## Receiver support
@@ -69,4 +77,4 @@ Light and deep sleep count from the last input. Defaults are 30 seconds and 10 m
 
 These checks measure debounce behavior and packet counts. End-to-end latency and battery life need physical measurements. V9 also disables factory test actions and allows a synchronized strip at zero brightness to power down when no indicator needs it.
 
-[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)
+[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/NUT65-Open-V9-rc1.1-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1.1/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)

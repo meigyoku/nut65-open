@@ -4,6 +4,8 @@
 
 **当前为候选版。** 刷写工具已通过模拟 USB 测试。两个型号在两种操作系统上的 V9 实机刷写、恢复和使用都还需要验证。建议用恢复方法明确的备用键盘测试，另备一把键盘或打开屏幕键盘，以便输入确认内容。
 
+RC1.1 工具包使用原版 Open V9 RC1 镜像。可先按用户包中的 `docs/AI-GUIDE.zh-CN.md` 运行电脑环境诊断，再在本人手动进入 DFU 后按需检查接口。Agent 不能替你启动写入或确认。
+
 ## 1. 确认型号并备份
 
 | PCB | 型号参数 | 应用 USB 标识 | `firmware/` 下的镜像 | 预期 V9 标识 |
@@ -27,7 +29,7 @@
 
 ```sh
 brew install libusb
-python3 flash.py check standard
+python3 -I -B flash.py check standard
 ```
 
 ### Windows x64
@@ -41,7 +43,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-libusb
 刷写工具会查找 `C:\msys64\ucrt64\bin\libusb-1.0.dll`。在解压后的发布包文件夹中打开 **PowerShell**，运行离线检查。
 
 ```powershell
-py -3 .\flash.py check standard
+py -3 -I -B flash.py check standard
 ```
 
 Windows 的 DFU 接口需要 [342D:DFA0 对应的 WinUSB 驱动](https://github.com/qmk/qmk_firmware/blob/master/util/drivers.txt)。若缺少驱动，可关闭 [QMK Toolbox](https://github.com/qmk/qmk_toolbox) 的 Auto-Flash，用它安装驱动后退出。请勿更换键盘和接收器的 HID 驱动。
@@ -54,10 +56,12 @@ Windows 的 DFU 接口需要 [342D:DFA0 对应的 WinUSB 驱动](https://github.
 2. 使用支持此操作的定制默认键图时，先按 **Fn + T** 选有线。按住 **Fn**，再按住**右 Shift**，点按 **Esc** 后全部松开。**单独长按 Fn + Esc 会重置设置。** 对于零售固件或改过键的键盘，按现有固件的说明进入 DFU。不要假定按住 Esc 插线一定有效。
 3. 在同一终端中运行对应命令。
 
-| 系统 | 普通版 | CU 版 |
+| 系统 | 实物型号 | 仅用户本人执行 |
 | --- | --- | --- |
-| macOS | `python3 flash.py flash standard` | `python3 flash.py flash cu` |
-| Windows PowerShell | `py -3 .\flash.py flash standard` | `py -3 .\flash.py flash cu` |
+| macOS | 普通版 | `python3 -I -B flash.py flash standard` |
+| macOS | CU 版 | `python3 -I -B flash.py flash cu` |
+| Windows PowerShell | 普通版 | `py -3 -I -B flash.py flash standard` |
+| Windows PowerShell | CU 版 | `py -3 -I -B flash.py flash cu` |
 
 4. 核对镜像、PCB 及读到的 USB 标识。工具要求只连接一台 WB32 DFU 设备，会校验芯片信息并对比两次完整的原应用读数。全部一致时，普通版输入 **`FLASH E51A`**，CU 版输入 **`FLASH E545`**。输入其他内容会在写入前取消操作。
 5. 保持线缆连接。工具从 `0x08000000` 开始，只更新有变化的 256 字节页，保留最后一页中超出镜像范围的数据，并逐页回读核对。随后完整回读两次，连同未改写的区域一起核验，通过后才请求复位。全程不会解除保护、整片擦除或更新接收器和无线模块。

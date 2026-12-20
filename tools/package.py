@@ -8,12 +8,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import upstream
 
 root = Path(__file__).resolve().parents[1]
 out = root / "output"
-tag = "NUT65-Open-V9-rc1"
+tag = "NUT65-Open-V9-rc1.1"
 
 
 def sums(items):
@@ -26,7 +26,11 @@ def archive(name, files):
     contents["SHA256SUMS"] = sums(files)
     with ZipFile(path, "w", compression=ZIP_DEFLATED) as z:
         for file, data in sorted(contents.items()):
-            z.writestr(name + "/" + file, data)
+            # Keep packaging time out of the downloadable ZIP checksum.
+            entry = ZipInfo(name + "/" + file)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            z.writestr(entry, data, compress_type=ZIP_DEFLATED)
     with ZipFile(path) as z:
         assert z.testzip() is None and len(z.namelist()) == len(contents)
         for file, data in contents.items():
@@ -81,13 +85,15 @@ def source_zip():
             if path.suffix in {".h",".c",".inc",".patch",".js",".cjs",".html",".css",".py",".txt",".sh",".json",".md",".yml",".csv",".png"}:
                 assert path.is_file() and not path.is_symlink() and not path.name.endswith((".studio.json",".layout.json"))
                 data[folder+"/"+path.name] = path.read_bytes()
-    for name in (".gitignore",".gitattributes","LICENSE","LICENSE-GPL-3.0","NOTICE.md","README.md","README.zh-CN.md"):
+    for name in (".gitignore",".gitattributes","AGENTS.md","doctor.py","LICENSE","LICENSE-GPL-3.0","NOTICE.md","README.md","README.zh-CN.md"):
         data[name] = (root/name).read_bytes()
     return archive(tag+"-source",data)
 
 
 def release():
     data = {name:(root/name).read_bytes() for name in ("LICENSE","LICENSE-GPL-3.0","NOTICE.md","NUT65.html")}
+    for name in ("AGENTS.md","doctor.py","docs/AI-GUIDE.md","docs/AI-GUIDE.zh-CN.md"):
+        data[name] = (root/name).read_bytes()
     for name in ("flash.py","FLASH.md","FLASH.zh-CN.md"):
         data[name] = (root/"flash"/name).read_bytes()
     for lang in ("en","zh"):

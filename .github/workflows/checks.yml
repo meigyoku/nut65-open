@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B tests/test_flash.py
+      - run: python -I -B tests/test_doctor.py
+      - run: python -I -B tests/test_release.py
       - run: node tests/keycodes.cjs
       - run: node tests/macros.cjs
   firmware:
