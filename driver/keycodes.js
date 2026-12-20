@@ -233,9 +233,11 @@ const KC = (() => {
   item(0x700e, "BS_SWAP QK_MAGIC_SWAP_BACKSLASH_BACKSPACE", "BS_SWAP", tr("交换反斜杠和退格"), tr("系统"));
   item(0x700f, "BS_NORM QK_MAGIC_UNSWAP_BACKSLASH_BACKSPACE", "BS_NORM", tr("恢复反斜杠和退格"), tr("系统"));
   item(0x7010, "BS_TOGG QK_MAGIC_TOGGLE_BACKSLASH_BACKSPACE", "BS_TOGG", tr("切换反斜杠和退格互换"), tr("系统"));
-  item(0x7011, "NK_ON QK_MAGIC_NKRO_ON", "NKRO On", tr("启用全键无冲 NKRO"), tr("系统"));
-  item(0x7012, "NK_OFF QK_MAGIC_NKRO_OFF", "NKRO Off", tr("禁用全键无冲 NKRO"), tr("系统"));
-  item(0x7013, "NK_TOGG MAGIC_TOGGLE_NKRO QK_MAGIC_TOGGLE_NKRO", "NKRO", tr("切换全键无冲 NKRO"), tr("系统"));
+  // Decode existing VIA layouts without offering the retired actions.
+  const retiredNKRO = code => code >= 0x7011 && code <= 0x7013;
+  register(0x7011, "NK_ON QK_MAGIC_NKRO_ON MAGIC_NKRO_ON");
+  register(0x7012, "NK_OFF QK_MAGIC_NKRO_OFF MAGIC_NKRO_OFF");
+  register(0x7013, "NK_TOGG MAGIC_TOGGLE_NKRO QK_MAGIC_TOGGLE_NKRO");
   via.set(0x7013, "MAGIC_TOGGLE_NKRO");
   item(0x7014, "AG_SWAP MAGIC_SWAP_ALT_GUI QK_MAGIC_SWAP_ALT_GUI", "AG_SWAP", tr("交换 Alt 和 Win"), tr("系统"));
   via.set(0x7014, "MAGIC_SWAP_ALT_GUI");
@@ -538,5 +540,5 @@ const KC = (() => {
   function fromEvent(event) {
     return events.get(event?.code) ?? null;
   }
-  return {items, info, parse, format, fromEvent};
+  return {items, info, parse, format, fromEvent, retiredNKRO};
 })();

@@ -418,6 +418,7 @@ function acceptRead(device,received,result,preserve) {
       else for (const i of deltaIndices(baseline[prop],work[prop])) fresh[prop][i]=work[prop][i];
     }
     if (keepMaster || work.masterOff!==baseline.masterOff) fresh.masterOff=work.masterOff;
+    normalizeRollover(fresh,result.version);
   }
   baseline=result;work=fresh;macroFault=result.fault;macroError="";
   pendingProfile=boardDraftPID=null;
@@ -443,7 +444,7 @@ async function transfer(action) {
         {actual:await nutRead(device), result:await Via.read(device)};
       if (current!==device || !linked) return;
       acceptRead(device,actual,result,preserve);
-      message(macroFault || (action==="apply" ? tr("已写入，键图、宏和设置回读一致。") :
+      message(macroFault || (work.retiredNKRO && tr("旧版全键无冲控制键已在草稿中设为禁用。")) || (action==="apply" ? tr("已写入，键图、宏和设置回读一致。") :
         dirty ? tr("已读取键盘原值，保留离线草稿。请核对后再应用。") : tr("已读取 5 个键层、32 个宏和设备配置。")),!!macroFault);
     } else {
       const result=await nutMusic(device,action);

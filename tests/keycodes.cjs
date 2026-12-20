@@ -11,7 +11,7 @@ assert.equal(new Set(KC.items.map(k => k.code)).size, KC.items.length);
 for(const [key,label] of Object.entries({
   KC_ENT:"Enter", KC_CAPS:"Caps Lock", KC_LCAP:"Locking Caps", KC_SYSREQ:"SysRq",
   KC_INT6:"Intl6", KC_LANG6:"Lang6", KC_EXSEL:"ExSel", KC_PCMM:"KP ,",
-  MAC_SPOT:"Spotlight", MAC_MCTL:"Mission Control", NK_TOGG:"NKRO"
+  MAC_SPOT:"Spotlight", MAC_MCTL:"Mission Control"
 })) assert.equal(KC.info(KC.parse(key)).label,label);
 for (const item of KC.items) {
   assert.equal(KC.info(item.code), item);
@@ -58,6 +58,14 @@ for (const [code, expected] of Object.entries({
   ControlLeft:224, MetaRight:231, OSLeft:227, ShiftRight:229, AltRight:230, Unidentified:null, Fn:null
 })) assert.equal(KC.fromEvent({code, key:"!"}), expected, code);
 
+const newest=JSON.parse(read("driver/defaults-v10.json"));
+for (const k of ["NK_ON","NK_OFF","NK_TOGG","MAGIC_TOGGLE_NKRO","QK_MAGIC_NKRO_OFF","0x7012"]) {
+  assert(KC.retiredNKRO(KC.parse(k)));
+}
+assert(!KC.items.some(k=>KC.retiredNKRO(k.code)));
+assert(![...newest.map,...newest.encoders].some(KC.retiredNKRO));
+assert.deepEqual([newest.map[142],newest.map[322],newest.map[52],newest.map[232]],[0,0,17,17]);
+
 const defaults = JSON.parse(read("driver/defaults.json"));
 const previous = JSON.parse(read("driver/defaults-v4.json"));
 const fnRow = names => names.split(" ").map(name => KC.parse(name));
@@ -69,7 +77,7 @@ assert.deepEqual(previous.map.slice(271,283),oldRow);
 assert.deepEqual(defaults,{...previous,map:[...previous.map.slice(0,271),...macRow,...previous.map.slice(283)]});
 for (const code of [...previous.map, ...defaults.map, ...defaults.encoders]) {
   assert(!KC.format(code).startsWith("0x"), "Default key should have a VIA name " + code);
-  assert(KC.items.includes(KC.info(code)), "Missing default key " + code);
+  assert(KC.retiredNKRO(code) || KC.items.includes(KC.info(code)), "Missing default key " + code);
 }
 
 for (const model of ["nut65", "nut65cu"]) {

@@ -117,6 +117,8 @@ function parseBundle(text) {
     Macros.encode(obj.macros,MACRO_CAPACITY);
     result.macros=obj.macros;
   }
+  // Preserve the original bytes offline, until we know the actual target.
+  if (mapDevice) normalizeRollover(result,baseline.version);
   return result;
 }
 async function importProfile(file) {
@@ -143,7 +145,7 @@ async function importProfile(file) {
     }
     updateAccess();redraw();
     if ($("center").open) $("center").close();
-    fileNotice((data.map ? tr("键图") : tr("配置"))+tr("已载入预览，尚未写入键盘。"));
+    fileNotice((data.map ? tr("键图") : tr("配置"))+tr("已载入预览，尚未写入键盘。")+(data.retiredNKRO?" "+tr("旧版全键无冲控制键已在草稿中设为禁用。"):""));
   } catch (e) { fileNotice(e.message,true); }
 }
 $("fullExport").onclick=()=>exportLayout(true,$("useSnapshot").checked);

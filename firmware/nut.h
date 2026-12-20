@@ -7,7 +7,7 @@ enum { NUT_SYNC, NUT_STRIP, NUT_BATTERY, NUT_MODES };
 enum { NUT_READ, NUT_WRITE, NUT_NEXT, NUT_CALIBRATE, NUT_OFF };
 enum { NUT_OK, NUT_INVALID, NUT_BUSY };
 enum { NUT_FN_V5 = 0xA4 };
-enum { NUT_LED_COUNT = 80, NUT_LIMIT = 80, NUT_VERSION = 9, NUT_DEEP_OFF = 254 };
+enum { NUT_LED_COUNT = 80, NUT_LIMIT = 80, NUT_VERSION = 10, NUT_DEEP_OFF = 254 };
 
 typedef struct {
     uint8_t light_s, deep_min;

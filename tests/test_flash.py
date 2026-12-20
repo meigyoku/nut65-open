@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "flash"))
 import flash
 
 
-def image(model="standard", size=764, version=9):
+def image(model="standard", size=764, version=10):
     target = flash.TARGETS[model]
     raw = bytearray([0x70 + version] * size)
     raw[:8] = pack("<II", 0x20000400, 0x080001B9)
@@ -172,7 +172,7 @@ class FlashTest(unittest.TestCase):
 
     def test_release_rejected_before_usb(self):
         other_family = image().replace(bytes.fromhex("3623e370"), bytes.fromhex("5023e370"))
-        for data in (other_family, image("cu"), image(version=8), image(size=131073), b"X" * 200,
+        for data in (other_family, image("cu"), image(version=8), image(version=9), image(size=131073), b"X" * 200,
                      b"\0" * 8 + image()[8:], image() + image("cu")):
             self.release(data)
             self.assertEqual(flash.main(["flash", "standard"]), 1)

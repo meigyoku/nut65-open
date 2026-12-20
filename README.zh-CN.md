@@ -1,16 +1,16 @@
-![夜曲 · NUT65 Open v1.0，适用于普通版与 CU 版](docs/nocturne.png)
+![夜曲 · NUT65 Open v1.1，适用于普通版与 CU 版](docs/nocturne.png)
 
 <p align="center">
-  <a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.0">发布说明</a>　·　<a href="docs/COMPARISON.md">测试结果</a>　·　<a href="docs/BUILD.md">源码构建</a>
+  <a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.1">发布说明</a>　·　<a href="docs/COMPARISON.md">测试结果</a>　·　<a href="docs/BUILD.md">源码构建</a>
 </p>
 
-# NUT65 Open · 夜曲 v1.0
+# NUT65 Open · 夜曲 v1.1
 
 **Nocturne（夜曲）** 是为**维咖 NUT65 普通版与 CU 版**制作的第三方 QMK 开源固件。打开在线驱动或离线 HTML，就能分别调节按下与松开的去抖时间、设置两种无线连接的休眠时间，或编辑五层键图。
 
 **[打开在线驱动](https://meigyoku.github.io/nut65-open/#zh-CN)**　·　[AI 辅助使用与刷机](docs/AI-GUIDE.zh-CN.md)　·　[有线刷写指南](flash/FLASH.zh-CN.md)
 
-**[下载 v1.0 完整包](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0.zip)**　·　[离线驱动](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65.html)　·　[中文手册（PDF）](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-zh.pdf)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-en.pdf)
+**[下载 v1.1 完整包](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-v1.1.zip)**　·　[离线驱动](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65.html)　·　[中文手册（PDF）](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-zh.pdf)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-en.pdf)
 
 > [!IMPORTANT]
 > **刷写前**，请先核对实际 PCB，备份配置并准备同型号恢复镜像。两款键盘已通过主机模拟，实机刷写、恢复、无线体验与功耗仍待验证。[USB 刷写指南](flash/FLASH.zh-CN.md)
@@ -31,6 +31,7 @@
 
 | 功能 | 使用体验 |
 | --- | --- |
+| **全键无冲** | NKRO 固定开启。主机请求 USB Boot 协议时，临时使用 6 个普通键槽，修饰键另计。无线同时按键上限待实测。 |
 | **逐键计时，按下与松开分开调** | 连按时，第二个键不会让第一个键重新等待。全键盘共用一组按下和松开阈值，均可在 **0–8 ms** 内按 **0.1 ms** 调节，默认各 4 ms。 |
 | **SOCD 后按优先** | A/D、W/S 两组独立处理。按住 A 再按 D 时输出 D，松开 D 后恢复 A。默认关闭。 |
 | **2.4 GHz 无线调参** | 通过兼容接收器读取键图、调整设置，键盘无需插线。详见[接收器支持范围](#接收器支持范围)。 |
@@ -44,13 +45,13 @@
 
 | 型号 | 灯珠 | 应用 USB 标识 | 固件标识 | 包内镜像 |
 | --- | --- | --- | --- | --- |
-| 普通版 | 71 颗主区灯 + 80 颗灯带 | `342D:E51A` | `4E360109` | `NUT65-Standard-E51A.bin` |
-| CU 版 | 8 颗指示灯 + 80 颗灯带 | `342D:E545` | `4E360209` | `NUT65-CU-E545.bin` |
+| 普通版 | 71 颗主区灯 + 80 颗灯带 | `342D:E51A` | `4E36010A` | `NUT65-Standard-E51A.bin` |
+| CU 版 | 8 颗指示灯 + 80 颗灯带 | `342D:E545` | `4E36020A` | `NUT65-CU-E545.bin` |
 
 **两版严禁混刷。** 两款键盘的 DFU 标识均为 `342D:DFA0`，请在进入 DFU 前确认实际 PCB。刷写工具仅更新键盘主控。
 
 1. **进入 DFU 前**，用当前固件对应的驱动备份键图、宏和设置。首次迁移可能初始化存储，请妥善保管备份。
-2. 完整解压[发布包](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0.zip)，按 [macOS 或 Windows x64 刷写指南](flash/FLASH.zh-CN.md)离线核对镜像。确认已备好恢复文件，并且可以重新进入 DFU，再通过 USB 刷写。
+2. 完整解压[发布包](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-v1.1.zip)，按 [macOS 或 Windows x64 刷写指南](flash/FLASH.zh-CN.md)离线核对镜像。确认已备好恢复文件，并且可以重新进入 DFU，再通过 USB 刷写。
 3. 刷写完成后用数据线重连，在 Studio 的「测试」中对照上表核对固件标识，再检查键图和参数。未适配的固件可能仅支持查询单键。
 
 ## 接收器支持范围
@@ -61,11 +62,13 @@
 
 ## 常用快捷键
 
+Windows 和 Mac 的 **Fn + N** 默认留空，可自行改键。原有自定义映射继续生效，旧版三个无冲控制键码按禁用处理。Studio 在连接 v1.1 键盘时适配导入的草稿，原始备份不变。只打开新版 Studio 不会改变键盘上的固件。
+
 | 快捷键 | 作用 |
 | --- | --- |
 | **Fn + Q / W / E** · **Fn + R** · **Fn + T** | 依次选择蓝牙 1–3、2.4 GHz 和 USB。长按无线组合键 3 秒配对。 |
 | **Fn + M** · **Fn + 右 Alt 所在键** | 长按 Fn + M 3 秒切换系统。按 Fn + 右 Alt 所在键切换当前系统的 Fn Lock。 |
-| **Fn + 空格** · **Fn + N** | 按住 Fn + 空格查看电量，按 Fn + N 切换全键无冲。单独按住 Fn 只切层。 |
+| **Fn + 空格** | 按住查看电量。单独按住 Fn 只切层。 |
 | **Fn + Esc** | **按住超过 5 秒会清除设置。** 安装前请核对[正确的 DFU 组合键](flash/FLASH.zh-CN.md)。 |
 
 浅睡和深睡都从最后一次输入开始计时。2.4 GHz 默认 30 秒浅睡、10 分钟深睡，三个蓝牙槽共用 15 秒浅睡、15 分钟深睡。
@@ -77,4 +80,4 @@
 
 以上数据衡量去抖表现和写入指令数量，整机延迟与续航仍需实测。
 
-[构建与测试](docs/BUILD.md) · [配套源码包](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0-source.zip) · [校验清单](https://github.com/meigyoku/nut65-open/releases/download/v1.0/SHA256SUMS) · [许可和致谢](NOTICE.md) · [反馈问题](https://github.com/meigyoku/nut65-open/issues)
+[构建与测试](docs/BUILD.md) · [配套源码包](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-v1.1-source.zip) · [校验清单](https://github.com/meigyoku/nut65-open/releases/download/v1.1/SHA256SUMS) · [许可和致谢](NOTICE.md) · [反馈问题](https://github.com/meigyoku/nut65-open/issues)

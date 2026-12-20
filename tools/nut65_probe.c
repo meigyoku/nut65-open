@@ -50,7 +50,7 @@ static bool probe(void) {
     if (!query((uint8_t[]){1},1) || answer[1]!=0 || answer[2]!=12 ||
         !query((uint8_t[]){2,4},2) || memcmp(answer+2,(uint8_t[]){0x4e,0x36,NUT_MODEL,NUT_VERSION},4) ||
         !query((uint8_t[]){0x11},1) || answer[1]!=5) {
-        fprintf(stderr,"VIA, v1.0 model identity or 5-layer check failed.\n"); return false;
+        fprintf(stderr,"VIA, v1.1 model identity or 5-layer check failed.\n"); return false;
     }
     printf("NUT65 342D:%04X, VIA 000C, firmware 4E36%02X%02X, 5 layers\n",NUT_PID,NUT_MODEL,NUT_VERSION);
     const uint8_t positions[][3]={{0,0,14},{0,1,14},{0,2,14},{0,3,14},{0,4,11},{1,3,12},
@@ -62,20 +62,20 @@ static bool probe(void) {
         if (!query((uint8_t[]){4,pos[0],pos[1],pos[2]},4)) return false;
         if ((answer[4]*256u+answer[5])!=defaults[i]) ++changed;
     }
-    printf("13 VIA key positions queried, %u different from v1.0 defaults\n",changed);
+    printf("13 VIA key positions queried, %u different from v1.1 defaults\n",changed);
     const uint16_t mac_fn[12]={0xbe,0xbd,0x7e1f,0x7e16,0x7e18,0x7e19,0xac,0xae,0xab,0xa8,0xaa,0xa9};
     unsigned hits=0;
     for (int i=0;i<12;i++) {
         if (!query((uint8_t[]){4,3,0,i+1},4)) return false;
         if ((answer[4]*256u+answer[5])==mac_fn[i]) ++hits;
     }
-    printf("Mac Fn row: %u/12 matching v1.0 defaults\n",hits);
+    printf("Mac Fn row: %u/12 matching v1.1 defaults\n",hits);
     if (!query((uint8_t[]){0xda,'N','6','5',NUT_VERSION,NUT_MODEL,0,1},8) || !config_valid(answer)) {
-        fprintf(stderr,"v1.0 settings reply invalid.\n"); return false;
+        fprintf(stderr,"v1.1 settings reply invalid.\n"); return false;
     }
-    printf("v1.0 signals: cable=%u full_pin=%u fresh=%u mac_lock=%u win_lock=%u mac_mode=%u battery=%u age_s=%u (255=unknown)\n",
+    printf("v1.1 signals: cable=%u full_pin=%u fresh=%u mac_lock=%u win_lock=%u mac_mode=%u battery=%u age_s=%u (255=unknown)\n",
         !!(answer[27]&1),!!(answer[27]&2),!!(answer[27]&4),!!(answer[27]&8),!!(answer[27]&16),!!(answer[27]&32),answer[21],answer[28]);
-    printf("Valid v1.0 settings: debounce %.1f/%.1f ms, SOCD %u, RGB %u, strip %u, RF %us/%umin, BT %us/%umin (254=off)\n",
+    printf("Valid v1.1 settings: debounce %.1f/%.1f ms, SOCD %u, RGB %u, strip %u, RF %us/%umin, BT %us/%umin (254=off)\n",
         answer[10]/10.,answer[11]/10.,answer[12],answer[16],answer[13],answer[23],answer[24],answer[25],answer[26]);
     return true;
 }
@@ -130,7 +130,7 @@ int main(int argc,char **argv) {
         if (config_valid(data)) return 1;
         data[10]=40; data[24]=4;
         if (config_valid(data)) return 1;
-        puts("v1.0 mock replies: target accepted, wrong model, debounce and sleep errors rejected");
+        puts("v1.1 mock replies: target accepted, wrong model, debounce and sleep errors rejected");
         return 0;
     }
     uint8_t keymap[5*6*15*2];

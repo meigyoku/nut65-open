@@ -83,7 +83,7 @@ def make_target(name, model):
                             "EECONFIG_RGBREC_USE_SIZE + EECONFIG_CONFINFO_USE_SIZE + 4)")
     config += f"""
 #define NUT_MODEL {model}
-#define VIA_FIRMWARE_VERSION (0x4E360009u | (NUT_MODEL << 8))
+#define VIA_FIRMWARE_VERSION (0x4E36000Au | (NUT_MODEL << 8))
 #define VIA_EEPROM_MAGIC_FIXED 0xD6, {model}, 0x01
 #define NUT_SETTINGS_ADDR (EECONFIG_USER_DATABLOCK + EECONFIG_USER_DATA_SIZE - 4)
 #define NUT_FN_ADDR ((uint8_t *)(NUT_SETTINGS_ADDR - 1))
@@ -156,5 +156,6 @@ patch(fw / "v7-clock.patch")
 patch(fw / "v7-usb.patch")
 patch(fw / "v8-led-power.patch")
 patch(fw / "open.patch")
+patch(fw / "fixed-nkro.patch")
 make_target("nut65cu", 2)
 make_target("nut65", 1)

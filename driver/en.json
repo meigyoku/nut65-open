@@ -492,9 +492,6 @@
   "交换反斜杠和退格": "Swap backslash and Backspace",
   "恢复反斜杠和退格": "Restore backslash and Backspace",
   "切换反斜杠和退格互换": "Toggle backslash and Backspace swap",
-  "启用全键无冲 NKRO": "Enable N-key rollover (NKRO)",
-  "禁用全键无冲 NKRO": "Disable N-key rollover (NKRO)",
-  "切换全键无冲 NKRO": "Toggle N-key rollover (NKRO)",
   "交换 Alt 和 Win": "Swap Alt and Win",
   "恢复 Alt 和 Win": "Restore Alt and Win",
   "切换 Alt 和 Win 互换": "Toggle Alt and Win swap",
@@ -632,5 +629,7 @@
   "请勾选至少一个与目标键不同的修饰键。": "Select at least one modifier other than the target key.",
   "清空 M": "Clear M",
   " 的内容？已分配的键位将保留。": "? Assigned keys will stay mapped.",
-  "清空全部宏的内容？已分配的键位将保留。": "Clear all macros? Assigned keys will stay mapped."
+  "清空全部宏的内容？已分配的键位将保留。": "Clear all macros? Assigned keys will stay mapped.",
+  "此旧键码已停用，请选择其他按键。": "This legacy keycode is disabled. Choose a different key.",
+  "旧版全键无冲控制键已在草稿中设为禁用。": "Legacy NKRO controls have been disabled in the draft."
 }

@@ -1,0 +1,170 @@
+--- a/keyboards/leku/nut65/keymaps/default/keymap.c
++++ b/keyboards/leku/nut65/keymaps/default/keymap.c
+@@ -28,5 +28,5 @@
+         KC_GRV,   KC_BT1,     KC_BT2,     KC_BT3,   KC_2G4,   KC_USB,   _______,  _______,  _______,  _______,  _______,    _______,  _______,  RGB_MOD,   MUS_CUT,
+         _______,  _______,    _______,    _______,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
+-        _______,              _______,    _______,  _______,  _______,  BAR_FX,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
++        _______,              _______,    _______,  _______,  _______,  BAR_FX,  KC_NO,    SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
+         LED_TOG,  GU_TOGG,    KC_NO  ,                        HS_BATQ,                                          KC_FTOG,    _______,  RGB_SPD,  RGB_VAD,   RGB_SPI,
+         KC_NO,    KC_NO,      KC_NO,      KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,      KC_NO,    KC_NO,    KC_NO,     KC_NO
+@@ -46,5 +46,5 @@
+         KC_GRV,   KC_BT1,     KC_BT2,     KC_BT3,   KC_2G4,   KC_USB,   _______,  _______,  _______,  _______,  _______,    _______,  _______,  RGB_MOD,   MUS_CUT,
+         _______,  _______,    _______,    _______,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
+-        _______,              _______,    _______,  _______,  _______,  BAR_FX,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
++        _______,              _______,    _______,  _______,  _______,  BAR_FX,  KC_NO,    SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
+         LED_TOG,  _______,    KC_NO  ,                        HS_BATQ,                                          KC_FTOG,    _______,  RGB_SPD,  RGB_VAD,   RGB_SPI,
+         KC_NO,    KC_NO,      KC_NO,      KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,      KC_NO,    KC_NO,    KC_NO,     KC_NO
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -598,11 +598,4 @@
+             break;
+         }
+-        case NK_TOGG: {
+-            if (record->event.pressed) {
+-                rgb_matrix_blink_set_color(RGB_MATRIX_BLINK_INDEX_ALL, WIITE_B, 0x00, 0x00);
+-                rgb_matrix_blink_set_times(RGB_MATRIX_BLINK_INDEX_ALL, 1);
+-                rgb_matrix_blink_set(RGB_MATRIX_BLINK_INDEX_ALL);
+-            }
+-        } break;
+         case KC_CUT: { 
+             if(record->event.pressed){
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -254,15 +254,4 @@
+             hs_reset_settings();
+         } break;
+-        case 0x21: { 
+-            if (data[1]){ 
+-                if(data[2]){  
+-                    keymap_config.nkro = true;
+-                }else{ 
+-                    keymap_config.nkro = false;
+-                }
+-            } else { 
+-                data[2] = keymap_config.nkro;
+-            }
+-        } break;
+         default:{ 
+             *command_id = id_unhandled;
+--- a/quantum/eeconfig.c
++++ b/quantum/eeconfig.c
+@@ -5,4 +5,5 @@
+ #include "eeconfig.h"
+ #include "action_layer.h"
++#include "keycode_config.h"
+ 
+ #if defined(EEPROM_DRIVER)
+@@ -177,5 +178,8 @@
+  */
+ uint16_t eeconfig_read_keymap(void) {
+-    return eeprom_read_word(EECONFIG_KEYMAP);
++    // Preserve other Magic flags even if an older image stored NKRO off.
++    keymap_config_t config = {.raw = eeprom_read_word(EECONFIG_KEYMAP)};
++    config.nkro = true;
++    return config.raw;
+ }
+ /** \brief eeconfig update keymap
+--- a/quantum/process_keycode/process_magic.c
++++ b/quantum/process_keycode/process_magic.c
+@@ -44,5 +44,6 @@
+  */
+ bool process_magic(uint16_t keycode, keyrecord_t *record) {
+-    // skip anything that isn't a keyup
++    // Ignore retired actions before reading settings or releasing held keys.
++    if (keycode >= QK_MAGIC_NKRO_ON && keycode <= QK_MAGIC_TOGGLE_NKRO) return false;
+     if (record->event.pressed) {
+         if (IS_MAGIC_KEYCODE(keycode)) {
+@@ -79,8 +80,4 @@
+                 case QK_MAGIC_SWAP_BACKSLASH_BACKSPACE:
+                     keymap_config.swap_backslash_backspace = true;
+-                    break;
+-                case QK_MAGIC_NKRO_ON:
+-                    clear_keyboard(); // clear first buffer to prevent stuck keys
+-                    keymap_config.nkro = true;
+                     break;
+                 case QK_MAGIC_SWAP_ALT_GUI:
+@@ -126,8 +123,4 @@
+                     keymap_config.swap_backslash_backspace = false;
+                     break;
+-                case QK_MAGIC_NKRO_OFF:
+-                    clear_keyboard(); // clear first buffer to prevent stuck keys
+-                    keymap_config.nkro = false;
+-                    break;
+                 case QK_MAGIC_UNSWAP_ALT_GUI:
+                     keymap_config.swap_lalt_lgui = keymap_config.swap_ralt_rgui = false;
+@@ -167,8 +160,4 @@
+                     keymap_config.swap_backslash_backspace = !keymap_config.swap_backslash_backspace;
+                     break;
+-                case QK_MAGIC_TOGGLE_NKRO:
+-                    clear_keyboard(); // clear first buffer to prevent stuck keys
+-                    keymap_config.nkro = !keymap_config.nkro;
+-                    break;
+                 case QK_MAGIC_EE_HANDS_LEFT:
+                     eeconfig_update_handedness(true);
+--- a/quantum/dynamic_keymap.c
++++ b/quantum/dynamic_keymap.c
+@@ -16,3 +16,4 @@
+ #include "dynamic_keymap.h"
++#include <string.h>
+ #include "keymap_introspection.h"
+ #include "action.h"
+@@ -132,11 +132,16 @@
+ }
+ 
++// Interpret only the three obsolete actions as disabled. Leave EEPROM intact
++// for rollback and use the same big-endian value for single and bulk reads.
++static uint16_t nut_read_mapping(const uint8_t *address) {
++    uint16_t code = (uint16_t)eeprom_read_byte(address) << 8;
++    code |= eeprom_read_byte(address + 1);
++    return code >= QK_MAGIC_NKRO_ON && code <= QK_MAGIC_TOGGLE_NKRO ? KC_NO : code;
++}
++
+ uint16_t dynamic_keymap_get_keycode(uint8_t layer, uint8_t row, uint8_t column) {
+     if (layer >= DYNAMIC_KEYMAP_LAYER_COUNT || row >= MATRIX_ROWS || column >= MATRIX_COLS) return KC_NO;
+     void *address = dynamic_keymap_key_to_eeprom_address(layer, row, column);
+-    // Big endian, so we can read/write EEPROM directly from host if we want
+-    uint16_t keycode = eeprom_read_byte(address) << 8;
+-    keycode |= eeprom_read_byte(address + 1);
+-    return keycode;
++    return nut_read_mapping(address);
+ }
+ 
+@@ -157,8 +162,5 @@
+     if (layer >= DYNAMIC_KEYMAP_LAYER_COUNT || encoder_id >= NUM_ENCODERS) return KC_NO;
+     void *address = dynamic_keymap_encoder_to_eeprom_address(layer, encoder_id);
+-    // Big endian, so we can read/write EEPROM directly from host if we want
+-    uint16_t keycode = ((uint16_t)eeprom_read_byte(address + (clockwise ? 0 : 2))) << 8;
+-    keycode |= eeprom_read_byte(address + (clockwise ? 0 : 2) + 1);
+-    return keycode;
++    return nut_read_mapping((const uint8_t *)address + (clockwise ? 0 : 2));
+ }
+ 
+@@ -190,15 +192,17 @@
+ 
+ void dynamic_keymap_get_buffer(uint16_t offset, uint16_t size, uint8_t *data) {
+-    uint16_t dynamic_keymap_eeprom_size = DYNAMIC_KEYMAP_LAYER_COUNT * MATRIX_ROWS * MATRIX_COLS * 2;
+-    void *   source                     = (void *)(DYNAMIC_KEYMAP_EEPROM_ADDR + offset);
+-    uint8_t *target                     = data;
+-    for (uint16_t i = 0; i < size; i++) {
+-        if (offset + i < dynamic_keymap_eeprom_size) {
+-            *target = eeprom_read_byte(source);
+-        } else {
+-            *target = 0x00;
+-        }
+-        source++;
+-        target++;
++    const uint16_t limit = DYNAMIC_KEYMAP_LAYER_COUNT * MATRIX_ROWS * MATRIX_COLS * 2;
++    memset(data, 0, size);
++    for (uint16_t i = 0; i < size && offset < limit;) {
++        const uint8_t *address = (const uint8_t *)DYNAMIC_KEYMAP_EEPROM_ADDR + (offset & ~1u);
++        uint16_t code = nut_read_mapping(address);
++        if (!(offset & 1)) {
++            data[i++] = code >> 8;
++            ++offset;
++        }
++        if (i < size) {
++            data[i++] = (uint8_t)code;
++            ++offset;
++        }
+     }
+ }

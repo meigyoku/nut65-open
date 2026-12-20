@@ -21,12 +21,12 @@ for path in files:
 
 page = (source / 'page.html').read_text()
 for name in ['studio.css', 'mapping.css', 'macros.css', 'language.js', 'en', 'en-page', 'protocol.js', 'keycodes.js', 'macros.js',
-             'editor.js', 'via.js', 'mapping.js', 'files.js', 'lights.js', 'assets', 'defaults', 'defaults-v4', 'defaults-v9']:
+             'editor.js', 'via.js', 'mapping.js', 'files.js', 'lights.js', 'assets', 'defaults', 'defaults-v4', 'defaults-v10', 'defaults-v9']:
     marker = '{{' + name + '}}'
     assert page.count(marker) == 1
     if name == 'assets':
         content = json.dumps(assets)
-    elif name in ('en', 'en-page', 'defaults', 'defaults-v4', 'defaults-v9'):
+    elif name in ('en', 'en-page', 'defaults', 'defaults-v4', 'defaults-v10', 'defaults-v9'):
         content = (source / (name + '.json')).read_text().strip()
     else:
         content = (source / name).read_text()

@@ -29,7 +29,7 @@ function slotGroup(code) {
   const {danger,group}=KC.info(code);
   if (danger) return "warning";
   if (group===tr("灯效") || [5,7,8,11,12,13,16,17,18,19,20,21].includes(code-0x7e00)) return "shine";
-  if ([tr("层"),tr("宏"),"Apple",tr("键盘"),tr("系统")].includes(group) || code===0x7013 || code===0x700b) return "sys";
+  if ([tr("层"),tr("宏"),"Apple",tr("键盘"),tr("系统")].includes(group) || code===0x700b) return "sys";
   return "plain";
 }
 // Use short legends on the layout while keeping full names in the picker.
@@ -42,6 +42,7 @@ const compactLegends = {
   0x7e16:"Spot",0x7e18:"Dict",0x7e19:"Focus",0x7e1f:"MCTL"
 };
 function faceLabel(code,l) {
+  if (KC.retiredNKRO(code)) return baseline.version>=10 ? "×" : "NKRO";
   if (code===0x5221 || code===0x5223) return "Fn";
   if (code===0x5224) return tr("维护");
   if (l===2 || l===3) {
@@ -201,7 +202,7 @@ function travel(from,to) {
   updateAccess();redraw();
 }
 function assign(code) {
-  if (!validWord(code) || busy || (linked&&!mapDevice)) return;
+  if (!validWord(code) || KC.retiredNKRO(code) || busy || (linked&&!mapDevice)) return;
   const l=currentLayer();
   if (slot>=90) {
     const next=[...work.encoders];
@@ -221,7 +222,7 @@ function assignMacro(index) {
   if (Number.isInteger(index) && index>=0 && index<32) assign(0x7700+index);
 }
 const favorites = [0x7e00,0x7e01,0x7e02,0x7e03,0x7e04,0x7e05,0x7e0a,0x7e0b,
-  0x7e08,0x7e0c,0x7e0d,0x7e07,0x7013,0x700b,0x7e06,0x5221,0x5223,0x5224,
+  0x7e08,0x7e0c,0x7e0d,0x7e07,0x700b,0x7e06,0x5221,0x5223,0x5224,
   0x7e16,0x7e17,0x7e18,0x7e19,0x7e1e,0x7e1f];
 function chooseGroup(name) {
   $("keySearch").value="";
@@ -279,7 +280,9 @@ function previewAny() {
   try {
     if (!val) { $("anyHelp").textContent=tr("输入 QMK 表达式或 16 位十六进制键码。"); return null; }
     if (val.length>180) throw Error(tr("表达式过长。"));
-    code=KC.parse(val);
+    const parsed=KC.parse(val);
+    if (KC.retiredNKRO(parsed)) throw Error(tr("此旧键码已停用，请选择其他按键。"));
+    code=parsed;
     const info=KC.info(code);
     $("anyHelp").textContent="0x"+hex(code)+" · "+info.title;
   } catch(e) { $("anyHelp").textContent=e.message; }

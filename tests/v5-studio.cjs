@@ -31,13 +31,13 @@ const mock = readFileSync(path.join(__dirname, 'driver.js'), 'utf8');
           mock.choice=[dev];
           await run(connectBoard);
           check(studioReady() && saved && !busy, text('message'));
-          check(text('identity')==='4E360'+model+'0'+dev.revision, 'model-specific identity');
+          check(text('identity')==='4E360'+model+dev.revision.toString(16).toUpperCase().padStart(2,'0'), 'model-specific identity');
         };
         const writes = dev => dev.viaWrites.length + dev.commands.filter(op=>op!==0).length;
         const macKey = i => { layer.value=3; visit(i); };
-        for (const version of [4,5,6,7,8,9]) {
+        for (const version of [4,5,6,7,8,9,10]) {
           const row = version===4 ? legacy : apple;
-          check(!linked && sameArray(macRow(),apple), 'offline V9 defaults');
+          check(!linked && sameArray(macRow(),apple), 'offline defaults');
           const dev=keyboard(pid,version);
           dev.values[11]=0;
           dev.flags=0x2f;
@@ -199,7 +199,7 @@ const mock = readFileSync(path.join(__dirname, 'driver.js'), 'utf8');
           }
         }
       },{pid,model});
-      console.log(pid.toString(16), 'V4/V5/V6/V7/V8/V9 busy retry, independent lighting, keymaps, status, imports and generation changes OK');
+      console.log(pid.toString(16), 'V4/V5/V6/V7/V8/V9/V10 busy retry, independent lighting, keymaps, status, imports and generation changes OK');
     }
     assert.deepEqual(errors,[]);
   } finally {

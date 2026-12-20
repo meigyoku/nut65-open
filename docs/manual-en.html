@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>NUT65 Open · Nocturne v1.0 · Firmware User Guide</title>
+<title>NUT65 Open · Nocturne v1.1 · Firmware User Guide</title>
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
 <section id="cover">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>USER GUIDE</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>USER GUIDE</span></header>
 <div class="hero">NUT65 <em>Open</em></div>
 <h1>Firmware user guide</h1>
-<p>Nocturne v1.0 &nbsp; / &nbsp; Standard and CU</p>
+<p>Nocturne v1.1 &nbsp; / &nbsp; Standard and CU</p>
 <figure class="board" data-board="hero" aria-label="NUT65 Standard with the front RGB strip"></figure>
 <h2>Contents</h2>
 <nav>
@@ -27,7 +27,7 @@
 </section>
 
 <section id="connect">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>CONNECT AND PAIR</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>CONNECT AND PAIR</span></header>
 <h1>Connect and pair</h1>
 <p class="lead">Hold <kbd class="fn">Fn</kbd> and tap a key below to select a channel. To pair a wireless device, hold both keys for about 3 seconds. Release either key early to cancel pairing.</p>
 <div class="channels">
@@ -57,7 +57,7 @@
 </section>
 
 <section id="keys">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>FN SHORTCUTS AND FN LOCK</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>FN SHORTCUTS AND FN LOCK</span></header>
 <h1>Fn shortcuts and Fn Lock</h1>
 <p class="lead">Hold Fn on the bottom row to change layers. Hold Fn + Space to see the battery level. See <a href="#light">page 5</a> for lighting. Holding <b>Fn + Esc</b> for over 5 seconds clears your settings.</p>
 <figure class="board" data-board="keys" aria-label="Default layout with color-coded Fn shortcuts"></figure>
@@ -72,7 +72,7 @@
 <div><b>Fn + Q / W / E</b>Bluetooth 1 / 2 / 3</div>
 <div><b>Fn + R / T</b>2.4 GHz / USB</div>
 <div><b>Fn + M (3 s)</b>Switch Windows / Mac</div>
-<div><b>Fn + N</b>Toggle N-key rollover</div>
+<div><b>Fn + B</b>Cycle strip effects</div>
 <div><b>Fn + Left Win</b>Lock Win key in Windows</div>
 <div><b>Fn + Left Ctrl</b>Toggle charge indicator</div>
 <div><b>Fn + H / J</b>Scroll Lock / Pause</div>
@@ -109,7 +109,7 @@
 </section>
 
 <section id="driver">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>STUDIO AND BACKUPS</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>STUDIO AND BACKUPS</span></header>
 <h1>Studio and backups</h1>
 <p class="lead">Use desktop Chrome or Edge to <a href="https://meigyoku.github.io/nut65-open/#en"><b>launch Studio online ↗</b></a> or open <b>NUT65.html</b> offline. Export drafts before switching languages. The page reloads and disconnects.</p>
 <div class="flow"><b>Connect</b><span>→</span><b>Back up</b><span>→</span><b>Edit draft</b><span>→</span><b>Apply and verify</b></div>
@@ -133,7 +133,7 @@
 </section>
 
 <section id="light">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>LIGHTING AND BATTERY</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>LIGHTING AND BATTERY</span></header>
 <h1>Lighting and battery</h1>
 <p class="lead">Standard has 71 key LEDs including extra lights under the spacebar. CU has 8 indicators. Both models have an 80-LED strip. Hold <b>Fn + Space</b> to check the battery, even with RGB off. Release Space to restore the strip.</p>
 <figure>
@@ -167,7 +167,7 @@
 </section>
 
 <section id="sleep">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>INPUT AND WIRELESS SLEEP</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>INPUT AND WIRELESS SLEEP</span></header>
 <h1>Input and wireless sleep</h1>
 <p class="lead">Both timers count from your last input. The example below uses the default 2.4 GHz settings.</p>
 <svg viewBox="0 0 684 114" aria-label="2.4 GHz sleep timeline">
@@ -184,9 +184,9 @@
 <tr><td>2.4 GHz</td><td>1,000 Hz</td><td>30 seconds</td><td>10 minutes</td></tr>
 <tr><td>Bluetooth 1 / 2 / 3</td><td>125 Hz</td><td>15 seconds</td><td>15 minutes</td></tr>
 </table>
-<p class="sub">Report rates are targets. The three Bluetooth slots share one pair of timers.</p>
+<p class="sub">Report rates are targets. Bluetooth slots share timers. <b>N-key rollover (NKRO)</b> stays enabled. When the host requests USB Boot protocol, reports are limited to six non-modifier keys. Wireless rollover is unverified.</p>
 <h2>Set the timers in Sleep</h2>
-<p>Choose a light sleep preset from 5 to 240 seconds and a deep sleep preset from 1 to 30 minutes. You can disable either. When both are on, deep sleep must start later. Held keys, pending input and pairing can delay sleep.</p>
+<p>Set light sleep to 5–240 seconds and deep sleep to 1–30 minutes, or disable either. Deep sleep must start later. Held keys, pending input and pairing can delay sleep.</p>
 <p>Light sleep turns off the lights and microphone. Deep sleep also pauses LED transfers. Both keep the wireless channel selected. Press a key to wake the keyboard. The host, receiver or radio environment may still interrupt the link.</p>
 <h2>Tune key response in Input</h2>
 <div class="split">
@@ -198,7 +198,7 @@
 </section>
 
 <section id="via">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>REMAPPING, MACROS AND VIA</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>REMAPPING, MACROS AND VIA</span></header>
 <h1>Remapping, macros and VIA</h1>
 <p class="lead">In <b>Keys</b>, select a layer and a physical key. The editor starts on Windows Fn. Changing the editor view leaves the keyboard’s OS mode alone. Hold Fn + M for about 3 seconds to change modes.</p>
 <div class="layers">
@@ -210,7 +210,7 @@
 </div>
 <p>Keep <code>MO(1)</code> and <code>MO(3)</code> on the two base layers and <code>MO(4)</code> on Right Shift in both Fn layers. Preserve <code>QK_BOOT</code> on Service Esc so you can still enter the bootloader.</p>
 <h2>Example remap</h2>
-<p>To send Delete with Fn + H on Windows, select <b>Windows Fn</b>, click H, search for <code>KC_DEL</code>, select Del, then review and apply. The base H and Mac Fn assignments stay unchanged.</p>
+<p>N is unassigned on both Fn layers by default. In <b>Windows Fn</b>, select N, search for <code>KC_DEL</code> and choose Del. Review and apply. The base N key and Mac Fn layer stay unchanged.</p>
 <p class="sub">A transparent key inherits the next active layer. A disabled key blocks it. Use Any to enter a QMK expression.</p>
 <h2>Record and assign a macro</h2>
 <div class="split">
@@ -233,13 +233,13 @@
 </section>
 
 <section id="care">
-<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.0</b></a><span>INSTALLATION AND RECOVERY</span></header>
+<header><a href="#cover"><i></i>NUT65 Open <b>/ v1.1</b></a><span>INSTALLATION AND RECOVERY</span></header>
 <h1>Installation and recovery</h1>
 <p class="lead">Verify the PCB first. The USB ID reflects the current firmware. Both boards use DFU ID <code>342D:DFA0</code>. Choose the matching file in <code>firmware/</code>. Never cross-flash.</p>
 <table>
-<tr><th>Model</th><th>USB VID:PID</th><th>Image</th><th>v1.0 ID</th></tr>
-<tr><td>Standard</td><td><code>342D:E51A</code></td><td><code>NUT65-Standard-E51A.bin</code></td><td><code>4E360109</code></td></tr>
-<tr><td>CU</td><td><code>342D:E545</code></td><td><code>NUT65-CU-E545.bin</code></td><td><code>4E360209</code></td></tr>
+<tr><th>Model</th><th>USB VID:PID</th><th>Image</th><th>v1.1 ID</th></tr>
+<tr><td>Standard</td><td><code>342D:E51A</code></td><td><code>NUT65-Standard-E51A.bin</code></td><td><code>4E36010A</code></td></tr>
+<tr><td>CU</td><td><code>342D:E545</code></td><td><code>NUT65-CU-E545.bin</code></td><td><code>4E36020A</code></td></tr>
 </table>
 <aside class="warn"><b>Back up before entering DFU</b> Entering DFU can erase settings. Export your layout and macros with the current configurator. Prepare a matching recovery image and tool, a way back into DFU and a second keyboard.</aside>
 <h2>USB installation on macOS or Windows x64</h2>
@@ -252,7 +252,7 @@
 </ol>
 <p class="sub">Holding Fn + Esc for over 5 seconds erases settings. It does not enter DFU or restore firmware.</p>
 <h2>AI-assisted setup</h2>
-<p>Use the <a href="https://github.com/meigyoku/nut65-open/blob/v1.0/docs/AI-GUIDE.md"><b>setup guide ↗</b></a> and ask your assistant to read <code>AGENTS.md</code> for diagnostics. Keep backups private. Start and confirm the write yourself.</p>
+<p>Use the <a href="https://github.com/meigyoku/nut65-open/blob/v1.1/docs/AI-GUIDE.md"><b>setup guide ↗</b></a> and ask your assistant to read <code>AGENTS.md</code> for diagnostics. Keep backups private. Start and confirm the write yourself.</p>
 <h2>Troubleshooting</h2>
 <div class="qa">
 <b>No device</b><p>Try another data cable, Fn + T and browser authorization. Close other keyboard tools.</p>
@@ -284,7 +284,7 @@ function colorGroup(key,row,n) {
   if(key === "Fn") return "#1551ea";
   if("Q W E R T M".split(" ").includes(key)) return "#97c9ff";
   if("Backspace Home End \\ Enter PgUp PgDn B ↑ ← ↓ → Ctrl Space".split(" ").includes(key)) return "#82dbc9";
-  if((row === 0 && n > 0) || "Tab H J K L N Win".split(" ").includes(key) || row === 4 && n === 4) return "#c4adff";
+  if((row === 0 && n > 0) || "Tab H J K L Win".split(" ").includes(key) || row === 4 && n === 4) return "#c4adff";
   if(key === "Esc" || key === "Shift" && n>0) return "#ffccac";
   return "#f8fbff";
 }

@@ -20,8 +20,8 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
     assert.deepEqual(errors,[]);
     assert.equal(await p.locator("html").getAttribute("lang"),"en");
     assert.equal(await p.locator("#action").textContent(),"Connect");
-    assert.equal(await p.locator(".brand small").textContent(),"v1.0");
-    assert.match(await p.locator("#keySource").textContent(),/^v1\.0 /);
+    assert.equal(await p.locator(".brand small").textContent(),"v1.1");
+    assert.match(await p.locator("#keySource").textContent(),/^v1\.1 /);
     const dir=path.join(root,"build/driver");
     fs.mkdirSync(dir,{recursive:true});
     for (const width of [1440,1024,850,768,390,320]) {
@@ -42,22 +42,56 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
     await p.locator('[aria-controls="keyPane"]').click();
     await p.locator("#keySearch").fill("Spotlight");
     assert(await p.locator('[data-code="32278"]').count());
+    await p.evaluate(()=>{
+      const {check}=rig;
+      check(baseline.version===10 && [142,322].every(i=>work.map[i]===0), "Fn+N blank on both layers");
+      check(!favorites.some(KC.retiredNKRO) && !KC.items.some(k=>KC.retiredNKRO(k.code)), "no picker entries");
+      for(const name of ["NK_ON","NK_OFF","NK_TOGG","MAGIC_TOGGLE_NKRO","0x7012","28691"]) {
+        $("any").value=name;
+        check(previewAny()===null && $("useAny").disabled,"blocked Any "+name);
+      }
+      $("any").value="";
+      const before=currentCode();
+      assign(0x7013);
+      check(currentCode()===before && !dirty,"no direct assignment");
+      const oldMap=stocks[9].map.slice();
+      oldMap[0]=0x7011; oldMap[1]=0x7012; oldMap[322]=0x7e16;
+      const oldEncoders=stocks[9].encoders.slice();
+      oldEncoders[3]=0x7013;
+      const backup={...profile(draft),format:fullType,map:oldMap,encoders:oldEncoders,macros:[...work.macros],masterOff:false};
+      backup.macros[1]="test";
+      const full=parseBundle(JSON.stringify(backup));
+      const viaLayout={vendorProductId:productKey(),layers:Array.from({length:5},(_,i)=>oldMap.slice(i*90,i*90+90).map(v=>KC.format(v)))};
+      viaLayout.layers[0][0]="NK_ON";viaLayout.layers[0][1]="NK_OFF";
+      const layout=parseBundle(JSON.stringify(viaLayout));
+      for (const file of [full,layout]) {
+        check(file.map[142]===0x7013 && file.map[322]===0x7e16,"offline import preserves original codes");
+        normalizeRollover(file,10);
+        check(file.retiredNKRO && file.map.every((v,i)=>v===([0,1,142].includes(i)?0:oldMap[i])), "only obsolete codes retired");
+        check(file.map[322]===0x7e16,"preserve custom Fn+N");
+      }
+      check(full.encoders[3]===0 && full.macros[1]==="test" && !dirty,"backup draft and macro isolation");
+      layer.value=1; visit(52); assign(0x7e16);
+      check(work.map[142]===0x7e16 && work.map[52]===17,"Fn+N is reusable");
+      forgetSettings();
+    });
+    console.log("Fixed NKRO: hidden actions, blocked Any, legacy imports, custom Fn+N OK");
     for(const [pid,model] of [[0xe51a,1],[0xe545,2]]) {
       const counts=await p.evaluate(async ({pid,model})=>{
         const {keyboard,check,mock}=rig;
         const counts=[];
         // Same PID and low byte alone cannot authorize an incompatible device.
-        const other=keyboard(pid,9);
+        const other=keyboard(pid,10);
         other.model=model; other.family=0x4e500000; mock.choice=[other];
         await run(connectBoard);
         check(!studioReady() && !other.commands.length && !other.viaWrites.length && $("apply").disabled, "wrong firmware family");
         await run(connectBoard); forgetSettings();
-        for (const version of [8,9]) {
+        for (const version of [8,9,10]) {
           const dev=keyboard(pid,version);
           dev.model=model; mock.choice=[dev];
           await run(connectBoard);
           check(studioReady() && !dirty,$("message").textContent);
-          check($("keySource").textContent.startsWith(version===9?"v1.0 ":"V8 "), "release label");
+          check($("keySource").textContent.startsWith(version===10?"v1.1 ":version===9?"v1.0 ":"V8 "), "release label");
           const apply=async()=>{
             dev.viaWrites.length=0;
             edit();
@@ -68,7 +102,7 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
           work.map=work.map.map(x=>x===4?5:4);
           const writes=await apply();
           counts.push(writes.length);
-          if(version===9) {
+          if(version>=9) {
             check(writes.every((w,i)=>w[0]===0x13 && w[1]*256+w[2]===i*28 && w[3]===(i===32?4:28)), "dense offsets");
             for(const n of [1,2,13,14,15,28,29]) {
               for(let i=450-n;i<450;i++) work.map[i]^=1;
@@ -87,8 +121,8 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
         }
         return counts;
       },{pid,model});
-      assert.deepEqual(counts,[450,33]);
-      console.log(pid.toString(16),"450 changes, single-key / batched writes",counts);
+      assert.deepEqual(counts,[450,33,33]);
+      console.log(pid.toString(16),"450 changes, single-key / batched writes (two revisions)",counts);
     }
     await p.goto(url+"?clean");
     await p.locator("#language").click();

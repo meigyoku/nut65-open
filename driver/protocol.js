@@ -98,7 +98,7 @@ function checkFields(values, fromDevice = false) {
 }
 
 // The product release label is independent of the byte used by VIA and N65.
-const releaseLabel = revision => revision === 9 ? "v1.0" : "V" + revision;
+const releaseLabel = revision => revision === 10 ? "v1.1" : revision === 9 ? "v1.0" : "V" + revision;
 
 function firmwareID(pid, version) {
   return (pid === 0xe545 ? 0x4e360200 : 0x4e360100) + version;
@@ -109,7 +109,7 @@ async function checkFirmware(device) {
   const id = (await query(device, [2, 4])).getUint32(2);
   requireLive(device);
   const version = id & 255;
-  if (device.productId !== selectedPID() || ![4,5,6,7,8,9].includes(version) || id !== firmwareID(device.productId, version))
+  if (device.productId !== selectedPID() || ![4,5,6,7,8,9,10].includes(version) || id !== firmwareID(device.productId, version))
     throw new Error(tr("请确认型号和 NUT65 Open 固件。当前仅支持 VIA 键位检查。"));
   if (firmwareVersion !== null && firmwareVersion !== version)
     throw new Error(tr("固件版本已变化，已停止操作。请先备份草稿，再断开并重新连接。"));

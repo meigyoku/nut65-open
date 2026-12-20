@@ -1,15 +1,23 @@
 // Each generation shares one keymap across the two boards. Use the last
 // successful read as the reset template, even if a draft survives unplugging.
-const stocks = {4:{{defaults-v4}}, 5:{{defaults}}, 9:{{defaults-v9}}};
+const stocks = {10:{{defaults-v10}}, 4:{{defaults-v4}}, 5:{{defaults}}, 9:{{defaults-v9}}};
 stocks[8] = stocks[7] = stocks[6] = stocks[5]; // Same persisted layout and factory assignments.
 const stock = () => stocks[baseline.version];
+function normalizeRollover(draft,revision) {
+  if (revision<10) return;
+  for (const field of ["map","encoders"]) {
+    if (!draft[field]?.some(KC.retiredNKRO)) continue;
+    draft[field]=draft[field].map(code=>KC.retiredNKRO(code)?0:code);
+    draft.retiredNKRO=true;
+  }
+}
 const SLOT_COUNT = 32, MACRO_CAPACITY = 2382;
 const sameArray = (a,b) => a.length===b.length && a.every((v,i)=>v===b[i]);
 const deltaIndices = (before,after) => after.flatMap((v,i)=>before[i]===v ? [] : [i]);
 const word = n => [n>>8, n&255];
 const validWord = n => Number.isInteger(n) && n>=0 && n<=65535;
 const blankStore = () => ({
-  version:9, map:[...stocks[9].map], macros:Array(SLOT_COUNT).fill(""), encoders:[...stocks[9].encoders],
+  version:10, map:[...stocks[10].map], macros:Array(SLOT_COUNT).fill(""), encoders:[...stocks[10].encoders],
   masterOff:false, layout:0, uptime:0
 });
 const copyStore = v => ({...v,map:[...v.map],macros:[...v.macros],encoders:[...v.encoders]});

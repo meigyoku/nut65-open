@@ -82,7 +82,7 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
     assert all(f"<{f}>" in house for f in ("chEvtWaitAnyTimeout", "irqInit", "md_rx_pending"))
     # VIA response stores the board-specific version in bytes 2..5 (Thumb).
     model = 1 if board == "nut65" else 2
-    assert bytes.fromhex(f"4e23 a370 3623 e370 {model:02x}23 2371 0923 6371") in block("raw_hid_receive")
+    assert bytes.fromhex(f"4e23 a370 3623 e370 {model:02x}23 2371 0a23 6371") in block("raw_hid_receive")
     assert "<usbWakeupHost>" in asm("pre_process_record_kb")
     assert "#2382" in asm("dynamic_keymap_macro_get_buffer_size")
     assert "#32" in asm("dynamic_keymap_macro_get_count")
@@ -128,10 +128,14 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
             len(layout) == 8 and layout[7]["matrix"] == [4,1])
     origin, length = symbols["keymaps"]
     assert length == 5*6*15*2
-    stock = json.loads((root / "driver/defaults-v9.json").read_bytes())
+    stock = json.loads((root / "driver/defaults-v10.json").read_bytes())
     assert list(struct.unpack("<450H", block("keymaps"))) == stock["map"]
-    previous = json.loads((root / "driver/defaults.json").read_bytes())
-    assert [n for n in range(450) if previous['map'][n]!=stock['map'][n]]==[152,332,377,399]
+    previous = json.loads((root / "driver/defaults-v9.json").read_bytes())
+    assert [n for n in range(450) if previous["map"][n] != stock["map"][n]] == [142, 322]
+    assert not set(stock["map"] + stock["encoders"]) & {0x7011,0x7012,0x7013}
+    assert info["features"]["nkro"] and info["usb"]["force_nkro"]
+    assert "COMMAND_ENABLE" not in (stem.parent / ("obj_" + stem.name) / "cflags.txt").read_text()
+    assert "<host_nkro_send>" in asm("send_keyboard_report") + asm("send_nkro_report")
     assert not set(stock["map"]) & {0x7e09,0x7e0e,0x7e0f,0x7e1d}
     assert not {"usb_mode_test_report_task","hs_matrix_loop","hs_color_test","hs_frequency_test"} & symbols.keys()
     assert stock['map'][271:283] == [0xbe,0xbd,0x7e1f,0x7e16,0x7e18,0x7e19,0xac,0xae,0xab,0xa8,0xaa,0xa9]
@@ -147,6 +151,7 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
     for base in (0, 2):
         assert [key(base, row, 14) for row in range(4)] == [0x4A,0x4D,0x4B,0x4E]
         fn = base + 1
+        assert key(base,3,7) == 0x11 and key(fn,3,7) == 0
         assert key(base,4,11) == 0x5220 + fn and key(fn,3,8) == 0x7E0A
         # Fn -> right Shift -> Esc enters maintenance layer 4 and QK_BOOT.
         # Fn+Esc alone is EE_CLR, an entirely different operation.
@@ -156,4 +161,4 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
         assert key(fn,0,13) == 0x7E0B and key(fn,3,6) == 0x7E08
         assert key(fn,2,3) == 1  # transparent Fn+D
         assert [key(fn,1,i) for i in range(1,6)] == list(range(0x7E00,0x7E05))
-    print(f"{board}: {len(data)} bytes, 342D:{pid:04X}, {leds} LEDs, v1.0 VIA, Fn + right Shift + Esc DFU, Mac Fn, startup, Apple HID, 1 ms USB, TIM2 tickless, IRQ vectors, WFI, LED SPI and radio FIFO OK")
+    print(f"{board}: {len(data)} bytes, 342D:{pid:04X}, {leds} LEDs, v1.1 VIA, Fn + right Shift + Esc DFU, Mac Fn, startup, Apple HID, 1 ms USB, TIM2 tickless, IRQ vectors, WFI, LED SPI and radio FIFO OK")

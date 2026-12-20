@@ -1,16 +1,16 @@
-![Nocturne · NUT65 Open v1.0 for Standard and CU](docs/nocturne.png)
+![Nocturne · NUT65 Open v1.1 for Standard and CU](docs/nocturne.png)
 
 <p align="center">
-  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.0">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
+  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.1">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
 </p>
 
-# NUT65 Open · Nocturne v1.0
+# NUT65 Open · Nocturne v1.1
 
 **Nocturne** is open-source QMK firmware for the **Weikav NUT65 Standard and NUT65 CU**. Tune how your switches register, set separate wireless sleep timers and remap all five layers in your browser or one offline HTML file.
 
 **[Launch Studio](https://meigyoku.github.io/nut65-open/#en)**　·　[AI-assisted setup](docs/AI-GUIDE.md)　·　[USB installation](flash/FLASH.md)
 
-**[Download v1.0 package](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0.zip)**　·　[Offline Studio](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-zh.pdf)
+**[Download v1.1 package](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-v1.1.zip)**　·　[Offline Studio](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-zh.pdf)
 
 > [!IMPORTANT]
 > **Before flashing** · Check the physical PCB, back up your settings and prepare a recovery image. Both models have passed host simulations. Physical flashing, recovery, radio and power checks are still pending. [USB installation guide](flash/FLASH.md)
@@ -31,6 +31,7 @@ Unzip the release or download the repository and open the folder containing [AGE
 
 | Feature | How it works |
 | --- | --- |
+| **N-key rollover** | NKRO stays on. If a USB host requests Boot protocol, reports temporarily use six ordinary key slots plus modifiers. Wireless rollover still needs hardware testing. |
 | **Per-key debounce** | A second key never restarts the first key’s timer. Choose separate press and release thresholds for the whole keyboard from **0 to 8 ms in 0.1 ms steps**. Both default to 4 ms. |
 | **Optional SOCD** | The last input wins independently for A/D and W/S. Hold A, press D, then release D to resume A. Off by default. |
 | **2.4 GHz configuration** | Read the keymap and adjust settings through a compatible receiver. See [receiver support and test status](#receiver-support). |
@@ -44,13 +45,13 @@ Unzip the release or download the repository and open the folder containing [AGE
 
 | Model | LEDs | Application USB ID | Firmware ID | Image inside the package |
 | --- | --- | --- | --- | --- |
-| Standard | 71 key LEDs + 80 strip LEDs | `342D:E51A` | `4E360109` | `NUT65-Standard-E51A.bin` |
-| CU | 8 indicators + 80 strip LEDs | `342D:E545` | `4E360209` | `NUT65-CU-E545.bin` |
+| Standard | 71 key LEDs + 80 strip LEDs | `342D:E51A` | `4E36010A` | `NUT65-Standard-E51A.bin` |
+| CU | 8 indicators + 80 strip LEDs | `342D:E545` | `4E36020A` | `NUT65-CU-E545.bin` |
 
 **Never cross-flash.** Both bootloaders identify as `342D:DFA0`. Check the physical board before entering DFU. The updater writes only the keyboard’s main controller.
 
 1. Save your existing keymap, macros and settings using the matching configurator **before entering DFU**. First installation can initialize storage. Keep backups private.
-2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
+2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-v1.1.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
 3. Reconnect by cable. In Studio’s **Test** tab, check the firmware ID against the table. Verify key assignments and settings. Unsupported firmware may allow only limited key inspection.
 
 ## Receiver support
@@ -61,11 +62,13 @@ Receiver configuration depends on the receiver’s VIA interface. **Hardware ver
 
 ## Everyday shortcuts
 
+**Fn + N** is available for your own shortcut on both Windows and Mac. Existing custom assignments still work. The three retired rollover actions act as disabled keys. Studio preserves original backup files and adapts the draft when you connect a v1.1 keyboard. Installing Studio alone does not change the firmware on a keyboard.
+
 | Shortcut | Action |
 | --- | --- |
 | **Fn + Q / W / E** · **Fn + R** · **Fn + T** | Bluetooth 1–3, 2.4 GHz, USB. Hold a wireless shortcut for three seconds to pair. |
 | **Fn + M** · **Fn + right Alt position** | Hold M with Fn for three seconds to switch OS. Use the right Alt position with Fn to toggle Fn Lock. |
-| **Fn + Space** · **Fn + N** | Hold Fn + Space to check the battery. Fn + N toggles NKRO. Holding Fn alone changes layers. |
+| **Fn + Space** | Hold to check the battery. Holding Fn alone changes layers. |
 | **Fn + Esc** | **Holding for over five seconds erases settings.** Read the [DFU instructions](flash/FLASH.md) before installation. |
 
 Light and deep sleep count from the last input. Defaults are 30 seconds and 10 minutes for 2.4 GHz, and 15 seconds and 15 minutes shared by all three Bluetooth slots.
@@ -77,4 +80,4 @@ Light and deep sleep count from the last input. Defaults are 30 seconds and 10 m
 
 These checks measure debounce behavior and packet counts. End-to-end latency and battery life need physical measurements.
 
-[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v1.0/NUT65-Open-v1.0-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.0/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)
+[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v1.1/NUT65-Open-v1.1-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.1/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)
