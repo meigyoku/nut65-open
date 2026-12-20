@@ -1,0 +1,335 @@
+--- a/keyboards/linker/wireless/module.h
++++ b/keyboards/linker/wireless/module.h
+@@ -111,6 +111,8 @@
+ 
+ void md_init(void);
+ void md_main_task(void);
++void md_poll(void);
++void md_start_tx(void);
+ bool md_rx_pending(void);
+ uint32_t md_battery_time(void);
+ void md_send_kb(uint8_t *data);
+@@ -149,5 +151,7 @@
+     uint16_t tx_retries; // protocol 7: UART retries, wraps at 65536
+     uint16_t tx_dropped; // packets dropped after the retry budget
+     uint16_t queue_full; // enqueue rejected; not a radio loss counter
++    uint16_t key_dropped; // A1/A2 only: queries must not force keyboard replay
++    uint16_t aux_dropped; // A3/A4/A8 only
+ } md_diag_t;
+ extern md_diag_t md_diag;
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -173,11 +173,13 @@
+             case 2: {
+                 // ACK
+                 if ((md_rev_payload[0] == 0x61) && (md_rev_payload[1] == 0x0D) && (data == 0x0A)) {
+-                    if (smsg_get_state() == smsg_state_busy) {
++                    // RETRY still refers to the same unpopped packet. Consume
++                    // any remaining RX bytes before starting a new command.
++                    smsg_states_t state = smsg_get_state();
++                    if (state == smsg_state_busy || state == smsg_state_retry)
+                         smsg_set_state(smsg_state_replied);
+-                    }
+                     data_count = 0;
+-                    return;
++                    continue;
+                 }
+ 
+                 // raw data
+@@ -206,7 +208,7 @@
+         }
+ 
+         if (!md_check_sum(md_rev_payload, data_count)) md_diag.bad_sum++;
+-        if (md_check_sum(md_rev_payload, data_count)) {
++        else {
+             md_send_ack();
+             md_diag.frames++;
+             if (md_rev_payload[0] != MD_REV_CMD_BATVOL) {
+@@ -277,56 +279,78 @@
+     }
+ }
+ 
+-static void md_send_pkt_task(void) {
+-    static uint32_t smsg_timer = 0x00;
+-    static uint8_t smsg_retry  = 0;
+-
++static uint32_t smsg_timer;
++static uint8_t smsg_retry;
++
++// Retire the current packet before choosing which HID page to send next.
++// Keep at most one unacknowledged command on the wire (ACKs have no ID).
++void md_poll(void) {
++    md_receive_msg_task();
+     switch (smsg_get_state()) {
+-        case smsg_state_busy: {
+-            if (sync_timer_elapsed32(smsg_timer) > (MD_SNED_PKT_TIMEOUT)) {
++        case smsg_state_busy:
++            if (sync_timer_elapsed32(smsg_timer) > MD_SNED_PKT_TIMEOUT)
+                 smsg_set_state(smsg_state_retry);
+-            }
+-        } break;
++            break;
+         case smsg_state_retry: {
+-            if (++smsg_retry > MD_SEND_PKT_RETRY) {
++            // Finish an ACK already in progress. A truncated prefix expires
++            // in md_receive_msg_task() after the usual 10 ms gap.
++            if (data_count && md_rev_payload[0] == 0x61) return;
++            uint8_t cmd = md_pkt_payload[0];
++            bool query = cmd == MD_SND_CMD_DEVCTRL && md_pkt_payload[1] == MD_SND_CMD_DEVCTRL_INQVOL;
++            // The board polls again. Do not hold a key behind 40 retries
++            // of this read-only request. Setup and all releases keep their budget.
++            if (query || ++smsg_retry > MD_SEND_PKT_RETRY) {
++                if (cmd == MD_SND_CMD_SEND_KB || cmd == MD_SND_CMD_SEND_NKRO) md_diag.key_dropped++;
++                if (cmd == MD_SND_CMD_SEND_CONSUMER || cmd == MD_SND_CMD_SEND_SYSTEM ||
++                    cmd == MD_SND_CMD_SEND_MOUSE) md_diag.aux_dropped++;
++                md_diag.tx_dropped++;
+                 smsg_retry = 0;
+                 smsg_pop();
+-                md_diag.tx_dropped++;
+             } else {
+                 md_diag.tx_retries++;
+             }
+             smsg_set_state(smsg_state_free);
+-        } break;
+-        case smsg_state_replied: {
++            break;
++        }
++        case smsg_state_replied:
+             smsg_retry = 0;
+             smsg_pop();
+             smsg_set_state(smsg_state_free);
+-        } // break;
+-        case smsg_state_free: {
+-            uint32_t size = smsg_peek(md_pkt_payload);
+-            if (size) {
+-                md_send_pkt(md_pkt_payload, size);
+-                smsg_timer = sync_timer_read32();
+-                smsg_set_state(smsg_state_busy);
+-            }
+-        } break;
++            break;
+         default:
+             break;
+     }
+ }
+ 
++void md_start_tx(void) {
++    if (smsg_get_state() != smsg_state_free) return;
++    if (data_count && md_rev_payload[0] == 0x61) return;
++    uint32_t size = smsg_peek(md_pkt_payload);
++    if (!size) return;
++    // Repeating a relative move or wheel delta would apply it twice if
++    // only the ACK was lost. Retry the button state with zero motion.
++    if (smsg_retry && md_pkt_payload[0] == MD_SND_CMD_SEND_MOUSE && size == MD_SND_CMD_MOUSE_LEN + 2) {
++        memset(&md_pkt_payload[2], 0, MD_SND_CMD_MOUSE_LEN - 1);
++        md_calc_check_sum(md_pkt_payload, size - 1);
++    }
++    md_send_pkt(md_pkt_payload, size);
++    smsg_timer = sync_timer_read32();
++    smsg_set_state(smsg_state_busy);
++}
++
+ void md_init(void) {
+ 
+     uart_init(MD_BAUD_RATE);
+     smsg_init();
++    smsg_retry = 0;
+ 
+     memset(md_pkt_payload, 0, sizeof(md_pkt_payload));
+ }
+ 
+ void md_main_task(void) {
+ 
+-    md_receive_msg_task();
+-    md_send_pkt_task();
++    md_poll();
++    md_start_tx();
+ }
+ 
+ uint8_t *md_getp_state(void) {
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -44,35 +44,86 @@
+ 
+ #include "nut_radio.inc"
+ 
+-enum { AUX_SYSTEM = 1, AUX_CONSUMER = 2, AUX_MOUSE = 4 };
+-static uint8_t pending_releases, sent_buttons;
+-
+-// Never replay wheel motion or media presses. A missed release must still
+-// reach the same slot when the UART has room or the radio reconnects.
+-static bool nut_aux_ready(uint8_t page, bool active) {
+-    if (wls_devs == DEVS_USB || lpwr_get_state() != LPWR_NORMAL) return false;
++_Static_assert(MD_SND_CMD_MOUSE_LEN == sizeof(aux_fifo[0].data), "Check radio mouse payload");
++static uint16_t aux_drops;
++static uint8_t repair_buttons;
++
++static void nut_aux_send(uint8_t page, uint8_t *data) {
++    switch (page) {
++        case AUX_SYSTEM:   md_send_system(data); break;
++        case AUX_CONSUMER: md_send_consumer(data); break;
++        case AUX_MOUSE:    md_send_mouse(data); break;
++    }
++}
++
++static void nut_aux_append(uint8_t page, const uint8_t *data, uint8_t after) {
++    nut_aux_report_t *r = &aux_fifo[(aux_head + aux_count) % NUT_AUX_REPORTS];
++    r->after = after;
++    r->page = page;
++    memcpy(r->data, data, sizeof(r->data));
++    ++aux_count;
++}
++
++// Only recover releases on saturation or reconnect. Earlier auxiliary
++// reports must precede their release, and a repeated press must follow it.
++static void nut_aux_flush(void) {
++    if (!pending_releases || !smsg_can_push()) return;
++    uint8_t zero[MD_SND_CMD_MOUSE_LEN] = {0};
++    uint8_t after = aux_count ? aux_fifo[(aux_head + aux_count - 1) % NUT_AUX_REPORTS].after : key_seq;
++    for (uint8_t page = AUX_SYSTEM; page <= AUX_MOUSE && aux_count < NUT_AUX_REPORTS; page <<= 1) {
++        if (!(pending_releases & page)) continue;
++        if (page == AUX_MOUSE) zero[0] = sent_buttons;
++        nut_aux_append(page, zero, after);
++        pending_releases &= ~page;
++    }
++}
++
++static void nut_aux_task(void) {
++    if (lpwr_get_state() != LPWR_NORMAL || *md_getp_state() != MD_STATE_CONNECTED) return;
++    nut_aux_flush();
++    if (smsg_is_busy() || (sleep_target && md_rx_pending())) return;
++    if (aux_inflight) {
++        uint8_t page = aux_inflight;
++        aux_inflight = 0;
++        if (aux_drops != md_diag.aux_dropped) {
++            // A single recovery report on the original page, never an
++            // unbounded retry loop, a new press or relative mouse motion.
++            uint8_t zero[MD_SND_CMD_MOUSE_LEN] = {0};
++            if (page == AUX_MOUSE) zero[0] = tx_buttons = repair_buttons;
++            nut_aux_send(page, zero);
++            return;
++        }
++    }
++    if (!nut_aux_due()) return;
++    nut_aux_report_t *r = &aux_fifo[aux_head];
++    if (r->page == AUX_MOUSE) {
++        repair_buttons = tx_buttons & r->data[0];
++        tx_buttons = r->data[0];
++    }
++    aux_inflight = r->page;
++    aux_drops = md_diag.aux_dropped;
++    nut_aux_send(r->page, r->data);
++    aux_head = (aux_head + 1) % NUT_AUX_REPORTS;
++    --aux_count;
++}
++
++static void nut_aux_submit(uint8_t page, uint8_t *data, bool active) {
++    if (wls_devs == DEVS_USB || lpwr_get_state() != LPWR_NORMAL) return;
+     uint8_t link = *md_getp_state();
+-    if (link == MD_STATE_CONNECTED && smsg_can_push()) {
+-        pending_releases &= ~page;
+-        return true;
++    if (link == MD_STATE_CONNECTED) {
++        // Resolve reconnect or expiry before recording an ordering marker.
++        nut_radio_link();
++        nut_aux_task();
++        if (!pending_releases && aux_count < NUT_AUX_REPORTS && smsg_can_push()) {
++            nut_aux_append(page, data, key_seq + count);
++            if (page == AUX_MOUSE) sent_buttons = data[0];
++            nut_aux_task();
++            return;
++        }
+     }
+     if (link == MD_STATE_DISCONNECTED && active) retry_requested = true;
+     if (!active || page == AUX_MOUSE) pending_releases |= page;
+-    return false;
+-}
+-
+-static void nut_aux_task(void) {
+-    if (*md_getp_state() != MD_STATE_CONNECTED) {
+-        sent_buttons = 0;
+-        return;
+-    }
+-    uint8_t data[MD_SND_CMD_MOUSE_LEN] = {0};
+-    if ((pending_releases & AUX_SYSTEM) && nut_aux_ready(AUX_SYSTEM, false)) md_send_system(data);
+-    if ((pending_releases & AUX_CONSUMER) && nut_aux_ready(AUX_CONSUMER, false)) md_send_consumer(data);
+-    if ((pending_releases & AUX_MOUSE) && nut_aux_ready(AUX_MOUSE, false)) {
+-        data[0] = sent_buttons;
+-        md_send_mouse(data);
+-    }
++    if (page == AUX_MOUSE) sent_buttons &= data[0];
+ }
+ 
+ void wireless_send_mouse(report_mouse_t *report) {
+@@ -84,29 +135,21 @@
+         data[3] = report->h;
+         data[4] = report->v;
+     }
+-    bool active = data[0] || data[1] || data[2] || data[3] || data[4];
+-    if (active && pending_releases) nut_aux_task();
+-    if (!nut_aux_ready(AUX_MOUSE, active)) {
+-        // Preserve only buttons already held, never a new unreported click.
+-        sent_buttons &= data[0];
+-        return;
+-    }
+-    sent_buttons = data[0];
+-    md_send_mouse(data);
++    nut_aux_submit(AUX_MOUSE, data, data[0] || data[1] || data[2] || data[3] || data[4]);
+ }
+ 
+ void wireless_send_extra(report_extra_t *report) {
+     if (!report) return;
+     uint16_t usage = report->usage;
+-    // An ACK may have freed a slot since an earlier release was deferred.
+-    if (usage && pending_releases) nut_aux_task();
++    uint8_t data[MD_SND_CMD_MOUSE_LEN] = {0};
+     if (report->report_id == REPORT_ID_SYSTEM) {
+-        // A4 only supports Power, Sleep and Wake. Release on the same page.
+         if (usage && (usage < 0x81 || usage > 0x83)) return;
+-        uint8_t bitmap = usage ? 1u << (usage - 0x81) : 0;
+-        if (nut_aux_ready(AUX_SYSTEM, bitmap)) md_send_system(&bitmap);
+-    } else if (report->report_id == REPORT_ID_CONSUMER && nut_aux_ready(AUX_CONSUMER, usage)) {
+-        md_send_consumer((uint8_t *)&usage);
++        data[0] = usage ? 1u << (usage - 0x81) : 0;
++        nut_aux_submit(AUX_SYSTEM, data, usage);
++    } else if (report->report_id == REPORT_ID_CONSUMER) {
++        data[0] = usage;
++        data[1] = usage >> 8;
++        nut_aux_submit(AUX_CONSUMER, data, usage);
+     }
+ }
+ 
+@@ -114,7 +157,6 @@
+     // Reserve space before explicit releases, even if clear_keyboard() had
+     // only queued the key-up in the MCU FIFO. The caller changes slots next.
+     nut_radio_leave();
+-    pending_releases = sent_buttons = 0;
+     if (wls_devs != DEVS_USB && *md_getp_state() == MD_STATE_CONNECTED) {
+         uint8_t zero[MD_SND_CMD_MOUSE_LEN] = {0};
+         md_send_mouse(zero);
+@@ -136,6 +178,8 @@
+     bool changed = (old_devs == DEVS_USB) ? (new_devs != DEVS_USB) : (new_devs == DEVS_USB);
+ 
+     if (wls_devs != new_devs || reset) {
++        extern void nut_macro_cancel(void);
++        nut_macro_cancel();
+         nut_apple_release();
+         clear_keyboard();
+         nut_radio_prepare_cutoff();
+@@ -212,12 +256,13 @@
+ void wireless_task(void) {
+ 
+     wireless_pre_task();
++    md_poll();
+     lpwr_task();
+     if (wls_devs != DEVS_USB) {
++        nut_aux_task();
+         nut_radio_task();
+-        nut_aux_task();
+-    }
+-    md_main_task();
++    }
++    md_start_tx();
+     wireless_post_task();
+ 
+     /* usb_remote_wakeup() should be invoked last so that we have chance

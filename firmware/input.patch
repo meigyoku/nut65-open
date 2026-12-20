@@ -1,0 +1,600 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -130,18 +130,15 @@
+ }
+ 
+ void bat_indicators_hook(uint8_t index) {
+-    static uint32_t battery_process_time = 0;
+     static bool bat_flip = true;
+ 
+     if (charging_state && ( (bat_full_flag))) { // power full
+         hs_rgb_blink_flag = false;
+-        battery_process_time = 0;
+         bat_flip = true;
+         rgb_matrix_blink_set_color(index, 0x00, 0xFF, 0x00);
+         rgb_matrix_blink_set_interval_times(index, 10, 0xFF); // led off
+     } else if (charging_state) { // charing...
+         hs_rgb_blink_flag = false;
+-        battery_process_time = 0;
+         bat_flip = true;
+         rgb_matrix_blink_set_color(index, 0xFF, 0x00, 0x00);
+         rgb_matrix_blink_set_interval_times(index, 10, 0xFF); 
+@@ -156,25 +153,8 @@
+         }
+         // bat_flip = !bat_flip;
+ 
+-        if (*md_getp_bat() <= BATTERY_CAPACITY_STOP) {
+-            if (!battery_process_time) {
+-                battery_process_time = timer_read32();
+-            }
+-
+-            if (battery_process_time && timer_elapsed32(battery_process_time) > 25000) { 
+-                clear_keyboard();
+-                if (battery_process_time && timer_elapsed32(battery_process_time) > 26000) {
+-                    clear_keyboard();
+-                    battery_process_time = 0;
+-                    lower_sleep          = true;
+-                    md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
+-                    lpwr_set_timeout_manual(true);
+-                } 
+-            }
+-        }
+     } else {
+         hs_rgb_blink_flag = true;
+-        battery_process_time = 0;
+         bat_flip = true;
+         rgb_matrix_blink_set_color(index, 0x00, 0x00, 0x00);
+         rgb_matrix_blink_set_interval_times(index, 300, 0xFF); 
+@@ -330,6 +310,7 @@
+ 
+ 
+ #include "nut_controls.inc"
++#include "nut_power.inc"
+ 
+ void eeconfig_confinfo_default(void) {
+ 
+@@ -519,10 +500,6 @@
+     wireless_devs_change(wireless_get_current_devs(), wireless_get_current_devs(), false);
+     suspend_wakeup_init_user();
+     hs_rgb_blink_set_timer(timer_read32());
+-}
+-
+-bool lpwr_is_allow_timeout_hook(void) {
+-    return !usb_auto_pending();
+ }
+ 
+ void wireless_post_task(void) {
+@@ -840,12 +817,6 @@
+         rgb_matrix_set_color_all(0x00, 0x00, 0x00);
+     }
+ 
+-    if ((confinfo.devs != DEVS_USB && *md_getp_state() == MD_STATE_DISCONNECTED)){
+-        if(IS_BASIC_KEYCODE(keycode) || IS_MODIFIER_KEYCODE(keycode)){
+-            return false;
+-        }
+-    }
+-
+     if (nut_direction(keycode, record->event.pressed)) return false;
+ 
+     switch (keycode) {
+@@ -1440,7 +1411,6 @@
+ 
+ void housekeeping_task_user(void) { // loop
+     uint8_t hs_now_mode;
+-    static uint32_t hs_current_time;
+     
+     charging_state = readPin(HS_BAT_CABLE_PIN);
+     if (!post_init_timer) usb_auto_task(charging_state);
+@@ -1456,11 +1426,8 @@
+         hs_now_mode = MD_SND_CMD_DEVCTRL_CHARGING_STOP;
+     }
+ 
+-    if (!hs_current_time || timer_elapsed32(hs_current_time) > 1000) {
+-        hs_current_time = timer_read32();
+-        md_send_devctrl(hs_now_mode);
+-        md_send_devctrl(MD_SND_CMD_DEVCTRL_INQVOL);
+-    }
++    nut_check_battery();
++    nut_poll_battery(hs_now_mode);
+ 
+     hs_matrix_loop();
+ 
+@@ -1481,7 +1448,7 @@
+         bat_once_flag = true;
+     }
+ 
+-    /* Set the sleep state of wireless mode */
++    /* Notify the module once on transport changes. */
+     static uint8_t last_devs_mode = 0xFF; 
+     if (wireless_get_current_devs() != last_devs_mode) {
+         last_devs_mode = wireless_get_current_devs(); 
+@@ -1493,28 +1460,23 @@
+         }
+     }
+ 
++    nut_idle();
++}
++
++bool rgb_matrix_indicators_kb(void) {
++    // Only run full-board overlays once after the last batch of a frame.
+     if (rgb_matrix_get_mode() == 29 || rgb_matrix_get_mode() == 32) {
+-        if (!(ind_status != ind_state_none || test_white_light_flag == true || !confinfo.hs_led_tog_flag)) {
+-            if (charging_state && ( (bat_full_flag))) { // power full
+-                rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, 0x00, 0xff, 0x00);
++        if (ind_status == ind_state_none && !test_white_light_flag && confinfo.hs_led_tog_flag) {
++            if (charging_state) {
++                if (bat_full_flag) rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, RGB_GREEN);
++                else rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, RGB_RED);
+                 hs_charing_filp = true;
+-            } else if (charging_state) { // charing...
+-                rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, 0xff, 0x00, 0x00);
+-                hs_charing_filp = true;
+-            } else if (*md_getp_bat() <= BATTERY_CAPACITY_LOW) { // low power
+-                if (!hs_charing_filp) {
+-                    rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, 0x00, 0x00, 0x00);
+-                } else {
+-                    rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, 0xff, 0x00, 0x00);
+-                } 
+-            } else {
+-                hs_charing_filp = true;
+-            }
+-        }
+-    }
+-}
+-
+-bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
++            } else if (*md_getp_bat() <= BATTERY_CAPACITY_LOW) {
++                if (hs_charing_filp) rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, RGB_RED);
++                else rgb_matrix_set_color(HS_MATRIX_BLINK_INDEX_BAT, RGB_BLACK);
++            } else hs_charing_filp = true;
++        }
++    }
+ #if NUT_MODEL == 2
+         // CU only has eight indicators before the strip; keep the idle ones dark.
+         for (uint8_t i = 0; i < NUT_FIRST; ++i) rgb_matrix_set_color(i, RGB_BLACK);
+@@ -1582,7 +1544,7 @@
+         }
+ #endif
+ 
+-        rgb_matrix_blink_task(led_min, led_max);
++        rgb_matrix_blink_task(0, RGB_MATRIX_LED_COUNT);
+         hs_color_test();
+         return true;
+ }
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -87,108 +87,15 @@
+ 
+ bool hs_rgb_blink_hook() {
+     static uint8_t last_status;
+-    uint32_t timeout = 0;
+-    static bool hs_connect = false;
+-  
+-    if (last_status != *md_getp_state()) {
+-        last_status = *md_getp_state();
+-        hs_rgb_blink_set_timer(0x00);
+-    }
+-    
+-    switch (hs_get_sleep_timeout()) {
+-        case hs_sleep_timeout_none: {
+-            timeout = 0;
+-        } break;
+-        case hs_sleep_timeout_1min: {
+-            timeout = 1 * 60000;
+-        } break;
+-        case hs_sleep_timeout_3min: {
+-            timeout = 3 * 60000;
+-        } break;
+-        case hs_sleep_timeout_5min: {
+-            timeout = 5 * 60000;
+-        } break;
+-        case hs_sleep_timeout_10min: {
+-            timeout = 10 * 60000;
+-        } break;
+-        case hs_sleep_timeout_20min: {
+-            timeout = 20 * 60000;
+-        } break;
+-        case hs_sleep_timeout_30min: {
+-            timeout = 30 * 60000;
+-        } break;
+-        case hs_sleep_timeout_vendor: {
+-            timeout = HS_SLEEP_TIMEOUT;
+-        } break;
+-    }
+-
+-    switch (*md_getp_state()) {
+-        case MD_STATE_NONE: {
+-            hs_rgb_blink_set_timer(0x00);
+-        } break;
+-
+-        case MD_STATE_DISCONNECTED:{
+-            if (wireless_get_current_devs() != DEVS_USB) nut_reset_keys();
+-            if (hs_rgb_blink_get_timer() == 0x00) {
+-                hs_rgb_blink_set_timer(timer_read32());
+-                if (hs_connect) {
+-                    hs_connect = false;
+-                    extern void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset);
+-                    wireless_devs_change_kb(wireless_get_current_devs(), wireless_get_current_devs(), false);
+-                }
+-            } else {
+-                if (!state){
+-                    if ((timer_elapsed32(hs_rgb_blink_get_timer()) >= HS_LBACK_TIMEOUT) && !rgbrec_is_started()) {
+-                        hs_rgb_blink_set_timer(timer_read32());
+-                        md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
+-                        wait_ms(200);
+-                        lpwr_set_timeout_manual(true);
+-                    }
+-                }
+-                else{
+-                    if ((timer_elapsed32(hs_rgb_blink_get_timer()) >= HS_PAIR_TIMEOUT) && !rgbrec_is_started()) {
+-                        hs_rgb_blink_set_timer(timer_read32());
+-                        md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
+-                        wait_ms(200);
+-                        lpwr_set_timeout_manual(true);
+-                    }
+-                }
+-            }
+-        } break;
+-        case MD_STATE_CONNECTED:{
+-            hs_connect = true;
+-            if (hs_rgb_blink_get_timer() == 0x00) {
+-                hs_rgb_blink_set_timer(timer_read32());
+-            } else {
+-                if (timer_elapsed32(hs_rgb_blink_get_timer()) >= timeout && !rgbrec_is_started()) {
+-                    hs_rgb_blink_set_timer(timer_read32());
+-                    // clear_keyboard();
+-                    lpwr_set_timeout_manual(true);
+-                }
+-            }
+-        } break;
+-
+-        case MD_STATE_PAIRING:{
+-            if (hs_rgb_blink_get_timer() == 0x00) {
+-                hs_rgb_blink_set_timer(timer_read32());
+-    
+-            } else {
+-                uint32_t hs_pair_timer = HS_PAIR_TIMEOUT;
+-                if (wireless_get_current_devs() == DEVS_2G4) {
+-                    hs_pair_timer = HS_PAIR_TIMEOUT1;
+-                } else if (wireless_get_current_devs() == DEVS_BT1 || wireless_get_current_devs() == DEVS_BT2 || wireless_get_current_devs() == DEVS_BT3){
+-                    hs_pair_timer = HS_PAIR_TIMEOUT;
+-                }
+-                
+-                if (timer_elapsed32(hs_rgb_blink_get_timer()) >= hs_pair_timer && !rgbrec_is_started()) {
+-                    hs_rgb_blink_set_timer(timer_read32());
+-                    md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
+-                    wait_ms(200);
+-                    lpwr_set_timeout_manual(true);
+-                }
+-            }
+-        } break;
+-        default:break;
++    uint8_t status = *md_getp_state();
++    if (last_status != status) {
++        uint8_t dev = wireless_get_current_devs();
++        hs_rgb_blink_set_timer(timer_read32());
++        if (dev != DEVS_USB && status == MD_STATE_DISCONNECTED && last_status == MD_STATE_CONNECTED) {
++            extern void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset);
++            wireless_devs_change_kb(dev, dev, false);
++        }
++        last_status = status;
+     }
+     return true;
+ }
+@@ -280,11 +187,6 @@
+ #endif
+ 
+     state = false;
+-    if (lower_sleep) {
+-        md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
+-        wait_ms(200);
+-        lpwr_set_sleep_wakeupcd(LPWR_WAKEUP_UART);
+-    }
+ }
+ 
+ void lpwr_stop_hook_post(void) {
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -66,7 +66,8 @@
+     uint8_t bat;
+ } md_info_t;
+ 
+-static uint8_t md_pkt_payload[MD_SEND_PKT_PAYLOAD_MAX] = {0};
++// Product/manufacturer setup packets can be larger than raw HID packets.
++static uint8_t md_pkt_payload[MD_SND_CMD_PRODUCT_LEN + 3] = {0};
+ static uint8_t md_rev_payload[MD_SEND_PKT_PAYLOAD_MAX] = {0};
+ static uint8_t md_raw_payload[MD_RAW_SIZE]             = {0};
+ 
+@@ -311,8 +312,8 @@
+ 
+ void md_main_task(void) {
+ 
++    md_receive_msg_task();
+     md_send_pkt_task();
+-    md_receive_msg_task();
+ }
+ 
+ uint8_t *md_getp_state(void) {
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -42,49 +42,7 @@
+     return 0;
+ }
+ 
+-void wireless_send_keyboard(report_keyboard_t *report) {
+-    if(MD_STATE_PAIRING == *md_getp_state()){
+-        return;
+-    }
+-    uint8_t wls_report_kb[MD_SND_CMD_KB_LEN] = {0};
+-
+-    if (*md_getp_state() != MD_STATE_CONNECTED) {
+-        wireless_devs_change(wls_devs, wls_devs, false);
+-        return;
+-    }
+-
+-    if (report != NULL) {
+-        memcpy(wls_report_kb, (uint8_t *)report, sizeof(wls_report_kb));
+-    }
+-    md_send_kb(wls_report_kb);
+-}
+-
+-#include "nut_nkro.h"
+-
+-void wireless_send_nkro(report_nkro_t *report) {
+-    static report_keyboard_t temp_report_keyboard = {0};
+-    uint8_t wls_report_nkro[MD_SND_CMD_NKRO_LEN]  = {0};
+-
+-    if(MD_STATE_PAIRING == *md_getp_state()){
+-        return;
+-    }
+-
+-    if (*md_getp_state() != MD_STATE_CONNECTED) {
+-        wireless_devs_change(wls_devs, wls_devs, false);
+-        return;
+-    }
+-
+-    if (report != NULL) {
+-        nut_split_report(report, &temp_report_keyboard, wls_report_nkro);
+-    } else {
+-        memset(&temp_report_keyboard, 0, sizeof(temp_report_keyboard));
+-    }
+-
+-    // wireless_driver.send_keyboard(&temp_report_keyboard);
+-    while(smsg_is_busy()) wireless_task();
+-    host_keyboard_send(&temp_report_keyboard);
+-    md_send_nkro(wls_report_nkro);
+-}
++#include "nut_radio.inc"
+ 
+ void wireless_send_mouse(report_mouse_t *report) {
+     
+@@ -156,6 +114,13 @@
+ void wireless_devs_change(uint8_t old_devs, uint8_t new_devs, bool reset) {
+     bool changed = (old_devs == DEVS_USB) ? (new_devs != DEVS_USB) : (new_devs == DEVS_USB);
+ 
++    if (wls_devs != new_devs || reset) {
++        clear_keys();
++        clear_mods();
++        clear_weak_mods();
++        send_keyboard_report();
++        nut_radio_leave();
++    }
+     if (changed) {
+         set_transport((new_devs != DEVS_USB) ? TRANSPORT_WLS : TRANSPORT_USB);
+     }
+@@ -229,6 +194,7 @@
+ 
+     wireless_pre_task();
+     lpwr_task();
++    if (wls_devs != DEVS_USB) nut_radio_task();
+     md_main_task();
+     wireless_post_task();
+ 
+--- a/keyboards/linker/wireless/smsg.c
++++ b/keyboards/linker/wireless/smsg.c
+@@ -42,6 +42,21 @@
+     smsg_instance.in_ptr    = smsg_instance.ptr;
+     smsg_instance.out_ptr   = smsg_instance.ptr;
+     smsg_instance.state     = smsg_state_free;
++}
++
++// Preserve a packet awaiting its ACK. If the backlog would prevent an
++// explicit device change, discard unsent work for the previous destination.
++void smsg_reserve_switch(void) {
++    int used = smsg_instance.in_ptr - smsg_instance.out_ptr;
++    if (used < 0) used += SMSG_NUM;
++    if (used + 10 < SMSG_NUM) return;
++    smsg_instance.in_ptr = smsg_instance.out_ptr;
++    smsg_instance.buffer = smsg_buffer;
++    if (smsg_instance.state != smsg_state_free) {
++        smsg_instance.buffer = smsg_instance.out_ptr->tail;
++        smsg_instance.in_ptr = smsg_instance.out_ptr == END_PTR ?
++                               smsg_instance.ptr : smsg_instance.out_ptr + 1;
++    }
+ }
+ 
+ bool smsg_push(uint8_t *buf, uint32_t size) {
+--- a/keyboards/linker/wireless/smsg.h
++++ b/keyboards/linker/wireless/smsg.h
+@@ -14,6 +14,7 @@
+ } smsg_states_t;
+ 
+ void smsg_init(void);
++void smsg_reserve_switch(void);
+ bool smsg_push(uint8_t *buf, uint32_t size);
+ uint32_t smsg_peek(uint8_t *buf);
+ void smsg_pop(void);
+--- a/keyboards/linker/wireless/transport.c
++++ b/keyboards/linker/wireless/transport.c
+@@ -14,7 +14,6 @@
+ extern host_driver_t wireless_driver;
+ 
+ static transport_t transport = TRANSPORT_USB;
+-bool temp;
+ 
+ void wls_transport_enable(bool enable) __attribute__((weak));
+ void wls_transport_enable(bool enable) {
+@@ -24,12 +23,8 @@
+             host_set_driver(&wireless_driver);
+             keyboard_protocol = true; // default with true
+         }
+-    } else {
+-        if (*md_getp_state() == MD_STATE_CONNECTED) {
+-            wireless_driver.send_keyboard(NULL);
+-            wireless_driver.send_nkro(NULL);
+-        }
+     }
++    // nut_radio_leave() enqueues releases before all channel changes.
+ }
+ 
+ /* Control USB device connection and disconnection by
+@@ -101,76 +96,17 @@
+ 
+     return transport;
+ }
+-uint32_t suspend_timer = 0x00;
+-void usb_remote_wakeup(void) {
+-
+-#ifdef USB_REMOTE_USE_QMK
+-    if (USB_DRIVER.state == USB_SUSPENDED) {
+-        dprintln("suspending keyboard");
+-        while (USB_DRIVER.state == USB_SUSPENDED) {
+-            /* Do this in the suspended state */
+-            suspend_power_down(); // on AVR this deep sleeps for 15ms
+-            /* Remote wakeup */
+-            if ((USB_DRIVER.status & 2U) && suspend_wakeup_condition()) {
+-                usbWakeupHost(&USB_DRIVER);
+-#    if USB_SUSPEND_WAKEUP_DELAY > 0
+-                // Some hubs, kvm switches, and monitors do
+-                // weird things, with USB device state bouncing
+-                // around wildly on wakeup, yielding race
+-                // conditions that can corrupt the keyboard state.
+-                //
+-                // Pause for a while to let things settle...
+-                wait_ms(USB_SUSPEND_WAKEUP_DELAY);
+-#    endif
+-            }
+-        }
+-        /* Woken up */
+-    }
+-#else
+-    
+-    if ((USB_DRIVER.state == USB_SUSPENDED)) {
+-        if (!suspend_timer) suspend_timer = sync_timer_read32();
+-        if (sync_timer_elapsed32(suspend_timer) >= USB_POWER_DOWN_DELAY) {
+-            suspend_timer = 0x00;
+-            extern void lpwr_set_timeout_manual(bool enable);
+-            temp = true;
+-            // suspend_power_down();
+-            lpwr_set_timeout_manual(true);
+-        }
+-    } else {
+-        suspend_timer = 0x00;
+-    }
+-#endif
+-}
++// USB idle never requests board sleep. The host still owns bus suspend.
++void usb_remote_wakeup(void) {}
+ 
+ #ifndef USB_REMOTE_USE_QMK
+-void usb_remote_host(void) {
+-
+-    if (USB_DRIVER.state == USB_SUSPENDED) {
+-        if ((USB_DRIVER.status & 2U) && suspend_wakeup_condition()) {
+-            usbWakeupHost(&USB_DRIVER);
+-#    if USB_SUSPEND_WAKEUP_DELAY > 0
+-            // Some hubs, kvm switches, and monitors do
+-            // weird things, with USB device state bouncing
+-            // around wildly on wakeup, yielding race
+-            // conditions that can corrupt the keyboard state.
+-            //
+-            // Pause for a while to let things settle...
+-            wait_ms(USB_SUSPEND_WAKEUP_DELAY);
+-#    endif
+-        }
+-#    if !defined(USB_REMOTE_USE_QMK) && USB_POWER_DOWN_DELAY
+-        suspend_wakeup_init();
+-#    endif
+-    }
+-}
+-
+ bool process_action_kb(keyrecord_t *record) {
+ 
+-    (void)record;
+-    if (get_transport() == TRANSPORT_USB){
+-        usb_remote_host();
+-    }
++    // The event is already debounced. Do not rescan, wait a second or
++    // clear the active report in the middle of the input path.
++    if (record->event.pressed && get_transport() == TRANSPORT_USB &&
++        USB_DRIVER.state == USB_SUSPENDED && (USB_DRIVER.status & 2U))
++        usbWakeupHost(&USB_DRIVER);
+ 
+     return true;
+ }
+--- a/keyboards/linker/wireless/lowpower.c
++++ b/keyboards/linker/wireless/lowpower.c
+@@ -25,7 +25,7 @@
+ static lpwr_mode_t lpwr_mode         = LPWR_MODE_TIMEOUT;
+ static uint32_t lpwr_timeout_value   = LPWR_TIMEOUT;
+ static uint32_t lpwr_timestamp       = 0x00;
+-static lpwr_wakeupcd_t lpwr_wakeupcd = LPWR_WAKEUP_NONE;
++static volatile lpwr_wakeupcd_t lpwr_wakeupcd = LPWR_WAKEUP_NONE;
+ static bool manual_timeout           = false;
+ 
+ static bool rgb_enable_bak = false;
+--- a/keyboards/linker/wireless/lpwr_wb32.c
++++ b/keyboards/linker/wireless/lpwr_wb32.c
+@@ -116,7 +116,14 @@
+ void lpwr_clock_enable_user(void) __attribute__((weak));
+ void lpwr_clock_enable_user(void) {}
+ 
++static bool stop_cancelled;
+ void lpwr_clock_enable(void) {
++    if (stop_cancelled) {
++#ifndef LPWR_UART_WAKEUP_DISABLE
++        palSetLineMode(UART_RX_PIN, PAL_MODE_ALTERNATE(UART_RX_PAL_MODE) | PAL_OUTPUT_TYPE_PUSHPULL | PAL_OUTPUT_SPEED_HIGHEST);
++#endif
++        return;
++    }
+ 
+     __early_init();
+ 
+@@ -193,20 +200,24 @@
+ 
+ void wb32_stop_mode(void) {
+ 
++    // PAL cleared stale pending bits when each line was armed. Never clear
++    // EXTI/NVIC en masse here: a real wake edge may already have arrived.
++    extern bool lower_sleep, charging_state;
++    bool cancel = readPin(HS_BAT_CABLE_PIN) != charging_state;
++    if (!lower_sleep) {
++        cancel |= lpwr_get_sleep_wakeupcd() != LPWR_WAKEUP_NONE;
++        for (uint8_t i = 0; i < ARRAY_SIZE(row_pins); ++i)
++            if (row_pins[i] != NO_PIN && !readPin(row_pins[i])) cancel = true;
++    }
++    stop_cancelled = cancel;
++    if (cancel) {
++        irqDeinit();
++        lpwr_set_sleep_wakeupcd(readPin(HS_BAT_CABLE_PIN) != charging_state ?
++                               LPWR_WAKEUP_CABLE : LPWR_WAKEUP_MATRIX);
++        return;
++    }
+     SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
+-
+-    /* Prevent the chip from being unable to enter stop mode due to pending interrupts */
+-#if 1
+-    EXTI->PR = 0x7FFFF;
+-    for (uint8_t i = 0; i < 8; i++) {
+-        for (uint8_t j = 0; j < 32; j++) {
+-            if (NVIC->ISPR[i] & (0x01UL < j)) {
+-                NVIC->ICPR[i] = (0x01UL < j);
+-            }
+-        }
+-    }
+-    SCB->ICSR |= SCB_ICSR_PENDSTCLR_Msk; // Clear Systick IRQ Pending
+-#endif
++    SCB->ICSR |= SCB_ICSR_PENDSTCLR_Msk;
+ 
+     /* Clear all bits except DBP and FCLKSD bit */
+     PWR->CR0 &= 0x09U;

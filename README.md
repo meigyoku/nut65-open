@@ -1,0 +1,72 @@
+![Nocturne · NUT65 Open V9 RC1 for Standard and CU](docs/nocturne.png)
+
+<p align="center">
+  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v9-rc1">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
+</p>
+
+# NUT65 Open
+
+**Nocturne** is an independent QMK firmware release for the **Weikav NUT65 Standard and NUT65 CU**. Tune how your switches register, set separate wireless sleep timers and remap all five layers from a single offline HTML file.
+
+**[Download V9 RC1](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1.zip)**　·　[Studio only](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-zh.pdf)
+
+> [!IMPORTANT]
+> **Release candidate.** Host tests pass. Both Open V9 builds still need physical flashing, recovery, radio and power tests. Confirm the PCB and prepare a recovery image before [flashing over USB](flash/FLASH.md).
+
+## Try Studio first
+
+Download **NUT65.html** and open it locally in desktop Chrome or Edge. Preview the 67-key layout without connecting a keyboard. The page starts in English. Select **简体中文** to switch languages. Export your draft before the page reloads.
+
+![Studio in English showing the Windows Fn layer, Bluetooth slots and key library](docs/studio.png)
+
+## What you can tune
+
+| Feature | How it works |
+| --- | --- |
+| **Per-key debounce** | A second key never restarts the first key’s timer. Choose separate press and release thresholds for the whole keyboard from **0 to 8 ms in 0.1 ms steps**. Both default to 4 ms. |
+| **Optional SOCD** | The last input wins independently for A/D and W/S. Hold A, press D, then release D to resume A. Off by default. |
+| **2.4 GHz configuration** | Read the keymap and adjust settings through a compatible receiver. See [receiver support and test status](#receiver-support). |
+| **Two-stage sleep** | Choose light sleep from 5–240 seconds and deep sleep from 1–30 minutes using presets, or disable either stage. Set 2.4 GHz and Bluetooth separately. Normal idle keeps the wireless channel selected. |
+| **Automatic USB switching** | Connecting to a computer selects USB once it recognizes the keyboard. Unplug to return to the previous wireless device. Charging alone leaves wireless typing active. |
+| **Lighting on demand** | Turn off RGB and exit music mode to cut LED and boost power between indicators. Hold **Fn + Space** to see the battery bar, even with RGB off. |
+| **Windows and Mac** | The two systems remember Fn Lock independently. Map Spotlight, Mission Control, Globe and Dictation alongside ordinary shortcuts. |
+| **Keymaps and backups** | Edit five layers and 32 macros sharing 2,382 bytes. Export a backup, review changes and apply. Studio reads the result back for verification. |
+
+## Choose your board
+
+| Model | LEDs | Application USB ID | V9 firmware ID | Image inside the package |
+| --- | --- | --- | --- | --- |
+| Standard | 71 key LEDs + 80 strip LEDs | `342D:E51A` | `4E360109` | `NUT65-Standard-E51A.bin` |
+| CU | 8 indicators + 80 strip LEDs | `342D:E545` | `4E360209` | `NUT65-CU-E545.bin` |
+
+**Never cross-flash.** Both bootloaders identify as `342D:DFA0`. Check the physical board before entering DFU. The updater writes only the keyboard’s main controller.
+
+1. Save your existing keymap, macros and settings using the matching configurator **before entering DFU**. First installation can initialize storage. Keep backups private.
+2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
+3. Reconnect by cable. Check the V9 ID in Studio’s **Test** tab, then verify key assignments and settings. Studio supports this project’s V4–V9 firmware family. Other firmware may allow only limited key inspection.
+
+## Receiver support
+
+Press **Fn + R** with a paired 2.4 GHz receiver that exposes the VIA interface. In Studio click **Connect**, choose the receiver and verify the model. If the first read times out, reload and try **Read VIA**. Use USB if the receiver is unavailable. Firmware updates always require a data cable.
+
+On the Standard board, the V7 configurator changed lighting speed over the receiver, verified it and restored the original value. A separate V8 read-only check verified 450 keymap positions and 15 settings. **Open V9 and CU receiver tests are pending.**
+
+## Everyday shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| **Fn + Q / W / E** · **Fn + R** · **Fn + T** | Bluetooth 1–3, 2.4 GHz, USB. Hold a wireless shortcut for three seconds to pair. |
+| **Fn + M** · **Fn + right Alt position** | Hold M with Fn for three seconds to switch OS. Use the right Alt position with Fn to toggle Fn Lock. |
+| **Fn + Space** · **Fn + N** | Hold for battery level or toggle NKRO, respectively. Holding Fn alone changes layers. |
+| **Fn + Esc** | **Holding for over five seconds erases settings.** Read the [DFU instructions](flash/FLASH.md) before upgrading. |
+
+Light and deep sleep count from the last input. Defaults are 30 seconds and 10 minutes for 2.4 GHz, and 15 seconds and 15 minutes shared by all three Bluetooth slots. Valid saved timers survive upgrades.
+
+## What we measured
+
+- **Overlapping keys.** At 8 ms, the per-key filter kept both keystrokes in **128/128** synthetic traces. The supplier’s public QMK code and the tested Nut65CU revision each kept both in **92/128**. Single-key confirmation took 8 ms in all three. [Method, raw data and limits](docs/COMPARISON.md)
+- **Keymap writes.** In a [mock update](tests/open-studio.cjs) of all 450 positions, Studio sent **33 write requests** on V9 and 450 on V8. It groups up to 14 adjacent changes per request. A single edit still writes only one position.
+
+These checks measure debounce behavior and packet counts. End-to-end latency and battery life need physical measurements. V9 also disables factory test actions and allows a synchronized strip at zero brightness to power down when no indicator needs it.
+
+[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/NUT65-Open-V9-rc1-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v9-rc1/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)

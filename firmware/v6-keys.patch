@@ -1,0 +1,313 @@
+--- a/quantum/action.h
++++ b/quantum/action.h
+@@ -48,4 +48,9 @@
+ typedef struct {
+     keyevent_t event;
++#ifdef NUT_MODEL
++    // An LT/MT press can wait in the tapping queue while VIA changes the map.
++    uint16_t nut_code;
++    uint8_t  nut_layer, nut_layers;
++#endif
+ #ifndef NO_ACTION_TAPPING
+     tap_t tap;
+@@ -62,4 +67,7 @@
+ action_t action_for_key(uint8_t layer, keypos_t key);
+ action_t action_for_keycode(uint16_t keycode);
++#ifdef NUT_MODEL
++action_t nut_cached_action(keypos_t key, bool pressed);
++#endif
+ 
+ /* keyboard-specific key event (pre)processing */
+--- a/quantum/quantum.c
++++ b/quantum/quantum.c
+@@ -210,4 +210,22 @@
+     mcu_reset();
+ }
++
++#ifdef NUT_MODEL
++// VIA can rewrite a key between its edges. Board hooks need the original
++// code, and QMK needs the original action even if the GUI lock changed.
++static struct {
++    uint16_t code;
++    action_t action;
++} nut_down[MATRIX_ROWS][MATRIX_COLS];
++
++static bool nut_matrix_key(keypos_t key) {
++    return !disable_action_cache && key.row < MATRIX_ROWS && key.col < MATRIX_COLS;
++}
++
++action_t nut_cached_action(keypos_t key, bool pressed) {
++    if (pressed) nut_down[key.row][key.col].action = action_for_keycode(nut_down[key.row][key.col].code);
++    return nut_down[key.row][key.col].action;
++}
++#endif
+ 
+ /* Convert record into usable keycode via the contained event. */
+@@ -233,4 +251,7 @@
+         uint8_t layer;
+ 
++#    ifdef NUT_MODEL
++        if (!event.pressed && nut_matrix_key(event.key)) return nut_down[event.key.row][event.key.col].code;
++#    endif
+         if (event.pressed && update_layer_cache) {
+             layer = layer_switch_get_layer(event.key);
+@@ -248,4 +269,11 @@
+ bool pre_process_record_quantum(keyrecord_t *record) {
+     uint16_t keycode = get_record_keycode(record, true);
++#ifdef NUT_MODEL
++    if (record->event.pressed && nut_matrix_key(record->event.key)) {
++        record->nut_code   = keycode;
++        record->nut_layer  = read_source_layers_cache(record->event.key);
++        record->nut_layers = (uint8_t)(layer_state | default_layer_state);
++    }
++#endif
+     return pre_process_record_kb(keycode, record) &&
+ #ifdef COMBO_ENABLE
+@@ -265,5 +293,24 @@
+     ACTIONs.                                                      */
+ bool process_record_quantum(keyrecord_t *record) {
+-    uint16_t keycode = get_record_keycode(record, true);
++    uint16_t keycode;
++#ifdef NUT_MODEL
++    const keypos_t pos = record->event.key;
++    if (record->event.pressed && nut_matrix_key(pos)) {
++        // A preceding layer tap can change the active layers during the wait.
++        // In that case resolve the new layer just as QMK normally does.
++        if (record->nut_layers && record->nut_layers == (uint8_t)(layer_state | default_layer_state)) {
++            update_source_layers_cache(pos, record->nut_layer);
++            keycode = record->nut_code;
++        } else {
++            keycode = get_record_keycode(record, true);
++        }
++        nut_down[pos.row][pos.col].code = keycode;
++        // A board hook can consume the press without dispatching an action.
++        nut_down[pos.row][pos.col].action.code = ACTION_NO;
++    } else
++#endif
++    {
++        keycode = get_record_keycode(record, true);
++    }
+ 
+     // This is how you use actions here
+--- a/quantum/action_layer.c
++++ b/quantum/action_layer.c
+@@ -303,4 +303,7 @@
+     }
+ 
++#    ifdef NUT_MODEL
++    if (key.row < MATRIX_ROWS && key.col < MATRIX_COLS) return nut_cached_action(key, pressed);
++#    endif
+     uint8_t layer;
+ 
+--- a/quantum/keycode_config.c
++++ b/quantum/keycode_config.c
+@@ -18,4 +18,13 @@
+ 
+ keymap_config_t keymap_config;
++
++static inline bool gui_locked(void) {
++#ifdef NUT_MODEL
++    extern bool nut_is_mac(void);
++    return keymap_config.no_gui && !nut_is_mac();
++#else
++    return keymap_config.no_gui;
++#endif
++}
+ 
+ /** \brief keycode_config
+@@ -39,5 +48,5 @@
+             }
+             if (keymap_config.swap_lctl_lgui) {
+-                if (keymap_config.no_gui) {
++                if (gui_locked()) {
+                     return KC_NO;
+                 }
+@@ -47,5 +56,5 @@
+         case KC_LEFT_ALT:
+             if (keymap_config.swap_lalt_lgui) {
+-                if (keymap_config.no_gui) {
++                if (gui_locked()) {
+                     return KC_NO;
+                 }
+@@ -60,5 +69,5 @@
+                 return KC_LEFT_CTRL;
+             }
+-            if (keymap_config.no_gui) {
++            if (gui_locked()) {
+                 return KC_NO;
+             }
+@@ -66,5 +75,5 @@
+         case KC_RIGHT_CTRL:
+             if (keymap_config.swap_rctl_rgui) {
+-                if (keymap_config.no_gui) {
++                if (gui_locked()) {
+                     return KC_NO;
+                 }
+@@ -74,5 +83,5 @@
+         case KC_RIGHT_ALT:
+             if (keymap_config.swap_ralt_rgui) {
+-                if (keymap_config.no_gui) {
++                if (gui_locked()) {
+                     return KC_NO;
+                 }
+@@ -87,5 +96,5 @@
+                 return KC_RIGHT_CTRL;
+             }
+-            if (keymap_config.no_gui) {
++            if (gui_locked()) {
+                 return KC_NO;
+             }
+@@ -157,5 +166,5 @@
+         }
+     }
+-    if (keymap_config.no_gui) {
++    if (gui_locked()) {
+         mod &= ~MOD_LGUI;
+         mod &= ~MOD_RGUI;
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -67,12 +67,13 @@
+ #define keymap_is_mac_system() ((get_highest_layer(default_layer_state) == _MBL))
+ 
++bool nut_is_mac(void) {
++    return keymap_is_mac_system();
++}
++
+ uint32_t post_init_timer      = 0x00;
+ bool charging_state           = false;
+ bool bat_full_flag            = false;
+-static uint32_t ee_clr_timer  = 0;
+-static uint32_t hs_freq_timer = 0;
+ bool test_white_light_flag    = false;
+ uint8_t test_color_cnt        = 0;
+-static bool shifted           = false;
+ bool hs_frequency_test        = false;
+ bool hs_rgb_blink_flag        = false;
+@@ -589,5 +590,5 @@
+     nut_observe(keycode, record);
+     if (nut_row_release(record)) return false;
+-    if (!record->event.pressed && nut_apple_key(keycode, false)) return false;
++    if (!record->event.pressed && nut_media_key(keycode, false, record->event.key)) return false;
+ 
+     if (process_record_user(keycode, record) != true) {
+@@ -596,5 +597,5 @@
+ 
+     if (nut_row_press(keycode, record)) return false;
+-    if (record->event.pressed && nut_apple_key(keycode, true)) return false;
++    if (record->event.pressed && nut_media_key(keycode, true, record->event.key)) return false;
+ 
+ #ifdef WIRELESS_ENABLE
+@@ -604,9 +605,6 @@
+ #endif
+ 
+-    if (hs_frequency_test){
+-        if (!(keycode == HS_FREQ)) {
+-            return false;
+-        }
+-    } 
++    // Let Fn release and re-enter its layer to leave frequency test mode.
++    if (hs_frequency_test && record->event.pressed && !IS_QK_MOMENTARY(keycode)) return false;
+ 
+     if (test_white_light_flag && record->event.pressed && keycode != KC_SPC) {
+@@ -648,6 +646,6 @@
+             static bool grave_esc_was_shifted = false;
+             if (record->event.pressed) {
+-                grave_esc_was_shifted = shifted;
+-                register_code16(shifted ? KC_GRAVE : KC_ESCAPE);
++                grave_esc_was_shifted = (get_mods() & (MOD_MASK_SHIFT | MOD_MASK_GUI)) != 0;
++                register_code16(grave_esc_was_shifted ? KC_GRAVE : KC_ESCAPE);
+             } else {
+                 unregister_code16(grave_esc_was_shifted ? KC_GRAVE : KC_ESCAPE);
+@@ -655,9 +653,4 @@
+             return false;   
+         } break;
+-        case KC_LSFT:
+-        case KC_RSFT: {
+-            shifted = record->event.pressed;
+-            return true;
+-        } break;
+         case KC_FTOG:{
+             if (record->event.pressed) {
+@@ -667,12 +660,4 @@
+             break;
+         }
+-        case HS_FREQ: {
+-            if (record->event.pressed) {
+-                hs_freq_timer = timer_read32();
+-            } else {
+-                hs_freq_timer = 0;
+-            }
+-            return false;
+-        } break;
+         case NK_TOGG: {
+             if (record->event.pressed) {
+@@ -882,13 +867,4 @@
+             extern bool rk_bat_req_flag;
+             rk_bat_req_flag = record->event.pressed;
+-            return false;
+-        } break;
+-        case EE_CLR: {
+-            if (record->event.pressed) {
+-                ee_clr_timer = timer_read32();
+-            } else {
+-                ee_clr_timer = 0;
+-            }
+-
+             return false;
+         } break;
+@@ -1009,40 +985,4 @@
+             return false;
+         } break;
+-        case KC_LCMD: {
+-            if (keymap_is_mac_system()) {
+-                shifted = record->event.pressed;
+-                if (keymap_config.no_gui && !rgbrec_is_started()) {
+-                    if (record->event.pressed) {
+-                        register_code16(KC_LCMD);
+-                    } else {
+-                        unregister_code16(KC_LCMD);
+-                    }
+-                }
+-            } else {
+-                if (!keymap_config.no_gui) {
+-                    shifted = record->event.pressed;
+-                }
+-            }
+-
+-            return true;
+-        } break;
+-        case KC_RCMD: {
+-            if (keymap_is_mac_system()) {
+-                shifted = record->event.pressed;
+-                if (keymap_config.no_gui && !rgbrec_is_started()) {
+-                    if (record->event.pressed) {
+-                        register_code16(KC_RCMD);
+-                    } else {
+-                        unregister_code16(KC_RCMD);
+-                    }
+-                }
+-            } else {
+-                if (!keymap_config.no_gui) {
+-                    shifted = record->event.pressed;
+-                }
+-            }
+-
+-            return true;
+-        } break;
+         default:
+             break;
+@@ -1182,14 +1122,4 @@
+         nut_boot_frame();
+ 
+-        if (ee_clr_timer && timer_elapsed32(ee_clr_timer) > 5000) {
+-            hs_reset_settings();
+-            ee_clr_timer = 0;
+-        }
+-
+-        if (hs_freq_timer && timer_elapsed32(hs_freq_timer) > 10000) {
+-            hs_frequency_test = !hs_frequency_test;
+-            hs_freq_timer = 0;
+-        }
+-
+         extern bool rk_bat_req_flag;
+         if (!rk_bat_req_flag) {

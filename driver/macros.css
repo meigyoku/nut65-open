@@ -1,0 +1,53 @@
+#macroPane{display:grid;grid-template-columns:minmax(310px,1fr) minmax(0,2fr);gap:16px}
+#macroPane button,#macroPane input,#macroPane select,#macroPane label{font-size:13px}
+#macroPane button,#macroPane select{height:35px}
+#macroPane label{gap:6px}
+#macroPane input[type=checkbox]{margin:0;accent-color:var(--ice);width:15px;height:15px}
+#macroPane button{padding:0 12px}
+#macroPane h2{margin:0 auto 0 0}
+#macroPane h2 b{font-weight:600}
+#macroPane .panel:first-child h2{width:100%}
+#macroMeter{appearance:none;width:100%;height:5px;background:#35394c;border:none;overflow:hidden;border-radius:5px;margin:15px 0 18px}
+#macroMeter::-webkit-progress-bar{background:none}
+#macroMeter::-webkit-progress-value{background:var(--ice)}
+#macroSlots{display:grid;gap:6px;grid-template-columns:repeat(4,1fr)}
+#macroSlots button{height:29px;font:13px var(--mono);padding:0;color:#c3c9de;position:relative;border-radius:8px}
+#macroSlots button.filled:after{content:"";position:absolute;right:6px;top:6px;width:4px;height:4px;border-radius:50%;background:#73ebc0}
+#macroSlots button[aria-pressed=true]{color:#e3e8ff;background:#343b60;border-color:var(--ice)}
+#macroPane .macro-foot{margin-top:auto;padding-top:12px;font-size:12px;color:var(--sub)}
+#macroPane .macro-foot button{height:auto;padding:0}
+#macroPane .macro-bar,.macro-delay{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#macroPane .macro-bar:not(:first-child){margin-top:13px}
+#macroPane .ghost{padding:0 6px}
+#macroPane :is(input[type=number],textarea){border-radius:10px;border:1px solid #353a4d;color:var(--text);background:#10131c;font:14px/1.65 var(--mono);cursor:text}
+#macroText{margin-top:14px;padding:12px 14px;width:100%;resize:vertical;min-height:96px;flex:1}
+#macroPane #macroText[aria-invalid=true]{border-color:#dc939c}
+#macroText::placeholder{color:#8c96b2;font-size:13px}
+#macroAction{width:104px}
+#macroKey{flex:1;min-width:105px}
+#macroDelay{width:83px;height:35px;text-align:center;padding:0 6px}
+#macroRecord:before{content:"";width:9px;height:9px;background:#ff919c;border-radius:50%}
+#macroRecord[aria-pressed=true]{background:#542936;border-color:#ff919c;outline:2px solid #ff919c44;outline-offset:2px}
+#macroRecord[aria-pressed=true]:before{border-radius:2px}
+#macroProblem,#macroTrace{color:#ffcc99;font-size:13px;overflow-wrap:anywhere}
+#macroProblem:not(:empty),#macroTrace{margin-top:9px}
+#macroPane details p{margin-top:7px;overflow-wrap:anywhere}
+#macroPane .macro-delay{margin-left:auto}
+@media(max-width:960px){
+  #macroPane{grid-template-columns:1fr;gap:12px}
+  #macroSlots{grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:580px){
+  #macroPane .panel{padding:16px}
+  #macroSlots{gap:4px}
+  #macroSlots button{font-size:11px}
+  #macroSlots button.filled:after{right:3px;top:3px}
+  #macroPane .macro-bar{gap:7px}
+  #macroPane .macro-delay{margin-left:0}
+  #macroPane .macro-bar button{padding:0 7px;font-size:12px}
+  #macroPane .macro-bar h2{font-size:15px}
+  #macroPane .macro-bar h2 .ico{display:none}
+  #macroPane .macro-bar select{padding-left:7px}
+  #macroAction{width:88px}
+  #macroKey{min-width:76px}
+}

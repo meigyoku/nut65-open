@@ -1,0 +1,19 @@
+--- a/platforms/chibios/timer.c
++++ b/platforms/chibios/timer.c
+@@ -32,6 +32,16 @@
+     return systime;
+ }
+ 
++// NUT65 BLE backlog timing needs raw ticks, independent of timer_clear()
++// and the offset adjustment used by the millisecond clock.
++uint32_t nut_timer_ticks(void) {
++    _Static_assert(CH_CFG_ST_FREQUENCY == 20000, "NUT65 replay expects a 20 kHz timer");
++    chSysLock();
++    uint32_t ticks = get_system_time_ticks();
++    chSysUnlock();
++    return ticks;
++}
++
+ #if CH_CFG_ST_RESOLUTION < 32
+ static virtual_timer_t update_timer;
+ 

@@ -1,0 +1,73 @@
+--- a/keyboards/linker/wireless/lpwr_wb32.c
++++ b/keyboards/linker/wireless/lpwr_wb32.c
+@@ -126,6 +126,9 @@
+     }
+ 
+     __early_init();
++    // Clock startup rewrites APB1ENR. Restore the retained free-running
++    // timer without resetting its counter or pending compare deadline.
++    rccEnableTIM2();
+ 
+     PWR->ANAKEY1 = 0x03;
+     PWR->ANAKEY2 = 0x0C;
+@@ -217,8 +220,6 @@
+                                LPWR_WAKEUP_CABLE : LPWR_WAKEUP_MATRIX);
+         return;
+     }
+-    SysTick->CTRL &= ~SysTick_CTRL_ENABLE_Msk;
+-    SCB->ICSR |= SCB_ICSR_PENDSTCLR_Msk;
+ 
+     /* Clear all bits except DBP and FCLKSD bit */
+     PWR->CR0 &= 0x09U;
+@@ -239,8 +240,6 @@
+ 
+     /* Clear SLEEPDEEP bit of Cortex System Control Register */
+     SCB->SCR &= (~SCB_SCR_SLEEPDEEP_Msk);
+-
+-    SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk;
+ }
+ 
+ void mcu_stop_mode(void) {
+--- a/keyboards/linker/wireless/module.h
++++ b/keyboards/linker/wireless/module.h
+@@ -111,6 +111,7 @@
+ 
+ void md_init(void);
+ void md_main_task(void);
++bool md_rx_pending(void);
+ void md_send_kb(uint8_t *data);
+ void md_send_nkro(uint8_t *data);
+ void md_send_consumer(uint8_t *data);
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -126,11 +126,19 @@
+ 
+ md_diag_t md_diag;
+ 
++static uint32_t data_count, last_rx;
++static uint8_t data_remain;
++
++bool md_rx_pending(void) {
++    return data_count || uart_available();
++}
++
+ static void md_receive_msg_task(void) {
+-    static uint32_t data_count = 0x00;
+-    static uint8_t data_remain = 0x00;
+-
++    // Drop truncated frames after a gap. Even a 36-byte frame takes
++    // only about 3.2 ms on this board at 115200 baud.
++    if (data_count && timer_elapsed32(last_rx) >= 10) data_count = 0;
+     while (uart_available()) {
++        last_rx = timer_read32();
+         uint8_t data = uart_read();
+ 
+         switch (data_count) {
+@@ -205,6 +213,7 @@
+             }
+ 
+             if (md_receive_process_kb(md_rev_payload, data_count) != true) {
++                data_count = 0;
+                 return;
+             }
+ 

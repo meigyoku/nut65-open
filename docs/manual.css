@@ -1,0 +1,138 @@
+/* NUT65 Open user guide. Print at 100% on A4, with backgrounds and no margins. */
+@page { size: A4; margin: 0 }
+:root {
+  --ink: #14243d;
+  --text: #344963;
+  --muted: #506784;
+  --blue: #1551c9;
+  --pale: #edf4fe;
+  --line: #d6e2f1;
+  --teal: #006958;
+  --amber: #8b3514;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 15px/1.43 "Helvetica Neue", "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #dae3ef;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+section {
+  position: relative;
+  width: 210mm;
+  height: 296mm;
+  margin: 24px auto;
+  padding: 40px 54px 0;
+  background: white;
+  break-after: page;
+}
+section:last-of-type { break-after: auto }
+@media print { body { background: white } section { margin: 0 } }
+a { color: var(--blue); text-decoration: none }
+header, footer { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px }
+header { height: 35px; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-weight: 650; letter-spacing: 1.3px }
+header a { display: flex; align-items: center; gap: 9px; font-size: 16px; color: var(--ink); letter-spacing: -.35px; font-weight: 750 }
+header i { width: 25px; height: 14px; transform: skew(-20deg); background: linear-gradient(90deg,#1544cb 0 27%,white 27% 36%,#1874eb 36% 63%,white 63% 72%,#40bbee 72%) }
+header b { color: var(--blue); margin-left: 4px }
+footer { position: absolute; left: 54px; right: 54px; bottom: 32px; border-top: 1px solid var(--line); padding-top: 13px; letter-spacing: .5px }
+footer strong { font-size: 14px; margin-left: 14px }
+footer a { color: inherit }
+h1,h2,h3,p,figure { margin: 0 }
+h1 { margin: 26px 0 9px; font-size: 36px; line-height: 1.2; letter-spacing: -.9px }
+h2 { margin: 22px 0 8px; font-size: 21.5px; line-height: 1.25; letter-spacing: -.25px }
+h3 { font-size: 16.5px; line-height: 1.35; margin-bottom: 5px }
+p, td, li { color: var(--text) }
+strong { color: var(--blue) }
+b,strong { font-weight: 650 }
+.lead { font-size: 16px; line-height: 1.45; margin-bottom: 16px }
+.sub, figcaption { color: var(--muted); font-size: 13.4px; margin-top: 9px }
+code { color: var(--ink); font: 500 13.5px/1.4 Menlo, Consolas, monospace; white-space: nowrap }
+kbd { display: inline-block; font: 650 14px/1.3 "Helvetica Neue", "Segoe UI", "PingFang SC", sans-serif; text-align: center; padding: 4px 7px; border: 1px solid #a1b5d1; border-bottom-width: 3px; border-radius: 6px; background: #fff; color: var(--ink); white-space: nowrap }
+kbd.fn { color: #fff; background: var(--blue); border-color: #1641aa }
+table { width: 100%; text-align: left; border-collapse: collapse; font-size: 14.6px; line-height: 1.42 }
+th,td { border-bottom: 1px solid var(--line); padding: 8px 10px }
+th { color: var(--blue); font-size: 13.4px; background: var(--pale) }
+td:first-child { color: var(--ink); font-weight: 600 }
+aside { margin-top: 18px; border-left: 3px solid var(--blue); color: var(--text); background: var(--pale); padding: 14px 17px; font-size: 14.8px }
+aside b { color: var(--blue) }
+aside > b:first-child { display: block; margin-bottom: 3px }
+.lead b { white-space: nowrap }
+aside.warn { background: #fff2e9; border-color: #d45b26 }
+aside.warn b { color: var(--amber) }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 26px; font-size: 14.8px }
+svg { display: block; width: 100%; height: auto }
+.hero { font: 800 92px/1.04 "Helvetica Neue", Arial, sans-serif; margin-top: 38px; letter-spacing: -5px }
+.hero em { color: var(--blue); font-style: normal; font-weight: 500 }
+#cover h1 { font-size: 29px; line-height: 1.25; margin: 7px 0 7px; letter-spacing: -.4px }
+#cover .board { margin: 5px -28px 0 }
+#cover h2 { margin: 4px 0 10px; font-size: 15px; letter-spacing: .65px; color: var(--muted) }
+nav { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 34px }
+nav a { display: flex; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15.3px; color: var(--ink); font-weight: 550 }
+nav b { margin-right: 14px; color: var(--blue); font-size: 14px; font-variant-numeric: tabular-nums }
+nav span { margin-left: auto; color: var(--blue) }
+.channels { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; padding: 20px; background: var(--pale); text-align: center }
+.channels kbd { min-width: 60px; font-size: 24px; padding: 7px; border-radius: 9px; border-bottom-width: 4px }
+.channels div:nth-child(4) kbd { background: #008672; border-color: var(--teal) }
+.channels b { display: block; font-size: 14px; padding-top: 9px }
+#connect h2 small, #keys h3 small { margin-left: 10px; font-size: 13px; color: var(--blue); letter-spacing: .3px }
+#connect h2 small.green { color: var(--teal) }
+.signals { display: grid; grid-template-columns: repeat(4,1fr); border: solid var(--line); border-width: 1px 0; padding: 13px 0; margin-top: 12px; font-size: 14px; gap: 19px }
+.signals p { font-size: 13.4px }
+.signals b { display: block; margin-bottom: 4px }
+.signals i { display: block; height: 6px; width: calc(var(--n) * 2 * var(--t)); border-radius: 1px; margin: 3px 0 10px; background: repeating-linear-gradient(90deg,var(--c,#195ffe) 0 var(--t),#e8effa var(--t) calc(2 * var(--t))) }
+.legend { display: flex; gap: 19px; justify-content: center; font-size: 13px; color: var(--text); margin: 9px 0 12px }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px }
+.actions { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; border-top: 1px solid var(--line) }
+.actions div { display: flex; align-items: center; border-bottom: 1px solid var(--line); padding: 6px 0; gap: 6px; color: var(--text); font-size: 14px }
+.actions b { color: var(--ink); min-width: 109px; font-size: 13.6px }
+#keys .lead { margin-bottom: 13px }
+#keys h2 { margin: 15px 0 5px }
+#keys h3 { margin: 12px 0 7px }
+#keys table { margin-top: 11px; font-size: 14px }
+#keys td, #keys th { padding: 5px 8px }
+.macrow { display: grid; grid-template-columns: repeat(6,1fr); gap: 5px }
+.macrow span { display: flex; align-items: center; gap: 5px; padding: 5px 2px 5px 5px; background: var(--pale); font-size: 12.5px }
+.macrow b { background: #fff; border: 1px solid #b8cff0; border-radius: 4px; min-width: 21px; text-align: center; font-size: 14px; line-height: 22px; color: var(--blue) }
+.flow, .dfu { display: flex; align-items: center; justify-content: space-between; padding: 17px 19px; background: var(--pale); color: var(--blue); font-weight: 650 }
+.flow span { color: #658bcd }
+.flow b:last-child { color: var(--teal) }
+.steps { list-style: none; padding: 0; margin: 0; counter-reset: step }
+.steps li { display: grid; grid-template-columns: 30px 1fr; column-gap: 14px; margin-top: 14px; font-size: 14.9px }
+.steps li::before { counter-increment: step; content: counter(step); grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: white; font: 650 15px/28px Arial, sans-serif; text-align: center }
+.steps h3 { margin-top: 1px; color: var(--ink) }
+#driver td:first-child, #light td:first-child { width: 164px }
+.bars { padding: 14px 23px; color: white; background: var(--ink) }
+.bar { display: flex; align-items: center; gap: 17px; font-weight: 550; font-size: 13.8px }
+.bar+.bar { margin-top: 11px }
+.bar span { width: 104px }
+.bar div { display: flex; gap: 1.5px; flex: 1 }
+.bar i { flex: 1; height: 10px; border-radius: 1px; background: #34445e }
+#light td, #light th { padding: 5px 9px }
+#light h2, #via h2, #care h2 { margin: 15px 0 8px }
+#sleep p+p { margin-top: 10px }
+.layers { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; margin-bottom: 12px }
+.layers div { text-align: center; padding: 10px 3px; background: var(--pale); font-size: 13.4px }
+.layers div:nth-child(2) { background: var(--blue); color: white }
+.layers div:nth-child(5) { background: #fff0e5 }
+.layers b { display: block; font-size: 15.2px }
+#via table { margin-top: 9px }
+#via td, #via th, #care td, #care th { padding: 6px 10px }
+#care .dfu { font-size: 14.5px; padding: 11px 17px }
+#care .steps li { margin-top: 13px }
+#care .warn { margin-top: 13px }
+.qa { display: grid; align-items: start; gap: 8px 15px; grid-template-columns: 145px 1fr; font-size: 14.6px }
+#light .split { font-size: 14.5px }
+#light table { margin-top: 12px }
+:lang(en) .steps li { margin-top: 12px; font-size: 14.7px }
+:lang(en) aside { padding: 12px 16px; font-size: 14.6px; margin-top: 15px }
+:lang(en) h2 { margin-top: 19px }
+:lang(en) #via .split { font-size: 14.5px }
+:lang(en) #via td, :lang(en) #via th, :lang(en) #care td, :lang(en) #care th { padding: 4px 10px }
+:lang(en) #via .layers div { padding: 7px 3px }
+:lang(zh-CN) body { font-size: 15.2px; line-height: 1.55 }
+:lang(zh-CN) .lead { line-height: 1.53 }
+:lang(zh-CN) #light aside, :lang(zh-CN) #care aside { padding: 11px 15px; margin-top: 13px }
+:lang(zh-CN) #keys .actions div { padding: 4px 0 }
+:lang(zh-CN) #care .steps li { margin-top: 11px }

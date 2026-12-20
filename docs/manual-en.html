@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NUT65 Open · V9 RC1 · Firmware User Guide</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<section id="cover">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>USER GUIDE</span></header>
+<div class="hero">NUT65 <em>Open</em></div>
+<h1>Firmware user guide</h1>
+<p>Standard and CU editions &nbsp; / &nbsp; V9 RC1</p>
+<figure class="board" data-board="hero" aria-label="NUT65 Standard with the front RGB strip"></figure>
+<h2>Contents</h2>
+<nav>
+<a href="#connect"><b>02</b>Connect and pair<span>↗</span></a>
+<a href="#keys"><b>03</b>Fn shortcuts and Fn Lock<span>↗</span></a>
+<a href="#driver"><b>04</b>Studio and backups<span>↗</span></a>
+<a href="#light"><b>05</b>Lighting and battery<span>↗</span></a>
+<a href="#sleep"><b>06</b>Input and wireless sleep<span>↗</span></a>
+<a href="#via"><b>07</b>Remapping, macros and VIA<span>↗</span></a>
+<a href="#care"><b>08</b>Firmware updates and recovery<span>↗</span></a>
+</nav>
+<aside class="warn"><b>Before you flash</b> Read <a href="#care">page 8</a> first. Each board needs its own firmware. Back up your settings and prepare a recovery image. This release candidate still needs hardware testing on both models.</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span>English<strong>01</strong> / 08</span></footer>
+</section>
+
+<section id="connect">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>CONNECT AND PAIR</span></header>
+<h1>Connect and pair</h1>
+<p class="lead">Hold <kbd class="fn">Fn</kbd> and tap a key below to select a channel. To pair a wireless device, hold both keys for about 3 seconds. Release either key early to cancel pairing.</p>
+<div class="channels">
+<div><kbd class="fn">Q</kbd><b>Bluetooth 1</b></div>
+<div><kbd class="fn">W</kbd><b>Bluetooth 2</b></div>
+<div><kbd class="fn">E</kbd><b>Bluetooth 3</b></div>
+<div><kbd class="fn">R</kbd><b>2.4 GHz</b></div>
+<div><kbd>T</kbd><b>USB</b></div>
+</div>
+<h2>USB <small>WHITE</small></h2>
+<p>Use a USB data cable and press <b>Fn + T</b>. Type a few characters in a text editor. Use this connection for Studio, VIA and firmware updates.</p>
+<h2>Bluetooth <small>BLUE</small></h2>
+<p>Hold <b>Fn + Q</b> until Q flashes quickly. Select <b>NUT65 BT1</b> or <b>NUT65 CU BT1</b> in your Bluetooth settings. Use W for BT2 or E for BT3. After pairing, just tap the shortcut to reconnect.</p>
+<h2>2.4 GHz receiver <small class="green">GREEN</small></h2>
+<p>Plug in the matching receiver and press <b>Fn + R</b>. If you need to pair it again, hold Fn + R until R flashes quickly, then unplug the receiver and plug it back in.</p>
+<h2>What the lights mean</h2>
+<div class="signals">
+<div><i style="--t:22px;--n:3"></i><b>Slow blink</b><p>Reconnecting</p></div>
+<div><i style="--t:6px;--n:11"></i><b>Fast blink</b><p>Pairing</p></div>
+<div><i style="--t:19px;--n:2"></i><b>Two flashes</b><p>Connected</p></div>
+<div><i style="--t:14px;--n:3;--c:#ed4b48"></i><b>Three red flashes</b><p>Connection refused</p></div>
+</div>
+<h2>At startup</h2>
+<p>Five lights sweep across the Standard keys or the CU strip. Press any key to skip. The animation stays off when RGB is disabled, or when the CU strip shows battery level or music effects.</p>
+<aside><b>Charging while you type</b> A charger leaves wireless active. When a computer recognizes the keyboard over USB, the keyboard switches to wired input and returns to the previous channel on unplug. Choosing a channel manually cancels that automatic return.</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>02</strong> / 08</span></footer>
+</section>
+
+<section id="keys">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>FN SHORTCUTS AND FN LOCK</span></header>
+<h1>Fn shortcuts and Fn Lock</h1>
+<p class="lead">Hold Fn on the bottom row. Fn alone never opens a status display. See <a href="#light">page 5</a> for lighting. Holding <b>Fn + Esc</b> for over 5 seconds clears your settings.</p>
+<figure class="board" data-board="keys" aria-label="Default layout with color-coded Fn shortcuts"></figure>
+<div class="legend">
+<span><i style="background:#1551ea"></i>Fn</span>
+<span><i style="background:#97c9ff"></i>Connection & OS</span>
+<span><i style="background:#82dbc9"></i>Lighting & battery</span>
+<span><i style="background:#c4adff"></i>Input</span>
+<span><i style="background:#ffccac"></i>Service</span>
+</div>
+<div class="actions">
+<div><b>Fn + Q / W / E</b>Bluetooth 1 / 2 / 3</div>
+<div><b>Fn + R / T</b>2.4 GHz / USB</div>
+<div><b>Fn + M (3 s)</b>Switch Windows / Mac</div>
+<div><b>Fn + N</b>Toggle N-key rollover</div>
+<div><b>Fn + Left Win</b>Lock Win key in Windows</div>
+<div><b>Fn + Left Ctrl</b>Toggle charge indicator</div>
+<div><b>Fn + H / J</b>Scroll Lock / Pause</div>
+<div><b>Fn + K / L</b>Home / End</div>
+<div><b>Fn + Tab</b>Type a backtick (&#96;)</div>
+<div><b>Fn + Space</b>Hold for battery level</div>
+</div>
+<h2>Toggle Fn Lock</h2>
+<p>Press <b>Fn + Right Alt</b> (Right Command in Mac mode). Each system remembers its own setting.</p>
+<table>
+<tr><th>Default number row</th><th>Fn Lock off (default)</th><th>Fn Lock on</th></tr>
+<tr><td>Windows</td><td>Numbers and symbols</td><td>F1 to F12</td></tr>
+<tr><td>Windows + Fn</td><td>F1 to F12</td><td>Apps and media</td></tr>
+<tr><td>Mac</td><td>Numbers and symbols</td><td>Numbers and symbols</td></tr>
+<tr><td>Mac + Fn</td><td>System controls below</td><td>F1 to F12</td></tr>
+</table>
+<h3>Mac controls <small>Hold Fn with Fn Lock off</small></h3>
+<div class="macrow">
+<span><b>1</b>Dim</span>
+<span><b>2</b>Brighten</span>
+<span><b>3</b>Mission Ctrl</span>
+<span><b>4</b>Spotlight</span>
+<span><b>5</b>Dictation</span>
+<span><b>6</b>Focus</span>
+<span><b>7</b>Previous</span>
+<span><b>8</b>Play / pause</span>
+<span><b>9</b>Next</span>
+<span><b>0</b>Mute</span>
+<span><b>-</b>Volume -</span>
+<span><b>=</b>Volume +</span>
+</div>
+<p class="sub">Fn + 6 sends Focus over USB and F6 over wireless. Custom Mac Fn bindings take priority over Fn Lock.</p>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>03</strong> / 08</span></footer>
+</section>
+
+<section id="driver">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>STUDIO AND BACKUPS</span></header>
+<h1>Studio and backups</h1>
+<p class="lead">Open <b>NUT65.html</b> in desktop Chrome or Edge. Studio defaults to English and remembers your language. Export your draft before switching to 简体中文. The page reloads and disconnects.</p>
+<div class="flow"><b>Connect</b><span>→</span><b>Back up</b><span>→</span><b>Edit draft</b><span>→</span><b>Apply and verify</b></div>
+<ol class="steps">
+<li><h3>Connect over USB</h3><p>Unplug the receiver, close VIA and disconnect other keyboards of the same model. Press Fn + T. Click <b>Connect</b> and authorize the keyboard. If already authorized, click <b>Read VIA</b>.</p></li>
+<li><h3>Save the current keyboard settings</h3><p>Check the model and version after the read finishes. In <b>Downloads</b>, choose <b>Keyboard snapshot</b>, then <b>Full backup</b>. Store macros privately. Offline previews show defaults.</p></li>
+<li><h3>Review changes and release all keys</h3><p>Click <b>Apply</b>, review the changes and select <b>Confirm write</b>. If interrupted, some changes may already be saved. Export your draft before reconnecting and reading again. Music controls take effect immediately.</p></li>
+</ol>
+<h2>Choose the right file</h2>
+<table>
+<tr><th>File</th><th>What it contains</th></tr>
+<tr><td>Full backup</td><td>Five layers, macros, 15 settings and the RGB master switch. Excludes pairings and recorded colors.</td></tr>
+<tr><td>VIA layout</td><td>Keymap and macros for exchange with VIA as <code>*.layout.json</code>.</td></tr>
+<tr><td>Settings only</td><td>Eight lighting, three input and four sleep settings.</td></tr>
+<tr><td>VIA definition</td><td>A board description for VIA. It cannot restore your configuration.</td></tr>
+</table>
+<aside><b>Restore a backup</b> Select <b>Import settings</b> and choose a file for this model. Check the draft before applying it. Older layouts can replace the Mac Fn row.</aside>
+<h2>Test the switches</h2>
+<p>Open <b>Test</b> to see the last battery reading, power status, OS mode and Fn Lock. Click <b>Start test</b> to check the 67 switches. The test stops when the page loses focus. It cannot measure end-to-end latency.</p>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>04</strong> / 08</span></footer>
+</section>
+
+<section id="light">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>LIGHTING AND BATTERY</span></header>
+<h1>Lighting and battery</h1>
+<p class="lead">Standard has 71 key LEDs including extra lights under the spacebar. CU has 8 indicators. Both models have an 80-LED strip. Hold <b>Fn + Space</b> to check the battery, even with RGB off. Release Space to restore the strip.</p>
+<figure>
+<div class="bars">
+<div class="bar"><span>Synced RGB</span><div data-led="rgb"></div></div>
+<div class="bar"><span>Solid blue</span><div data-led="blue"></div></div>
+<div class="bar"><span>Battery 75%</span><div data-led="75"></div></div>
+<div class="bar"><span>Battery 20%</span><div data-led="20"></div></div>
+</div>
+<figcaption>The strip lights 60 LEDs at 75% and 16 at 20%. Colors and direction are illustrative.</figcaption>
+</figure>
+<h2>Choose a strip mode</h2>
+<p>Press <b>Fn + Backspace</b> to cycle through <strong>synced RGB, independent effects and battery level</strong>. If music mode is active, the first press exits it. The keyboard uses its own microphone for music effects.</p>
+<table>
+<tr><th>Shortcut</th><th>Action</th></tr>
+<tr><td>Fn + &#92;</td><td>Cycle the main effect. In sync mode the strip follows it.</td></tr>
+<tr><td>Fn + Enter</td><td>Change the hue. Try it with a solid color.</td></tr>
+<tr><td>Fn + arrows</td><td>Up / down adjust brightness. Left / right adjust speed.</td></tr>
+<tr><td>Fn + B</td><td>Select independent mode, then cycle its effects.</td></tr>
+<tr><td>Fn + PgUp / PgDn</td><td>Adjust strip or battery bar brightness across five levels.</td></tr>
+<tr><td>Fn + End</td><td>Start music mode or switch to the next effect.</td></tr>
+<tr><td>Fn + Home</td><td>Calibrate the microphone. Wait before changing effects.</td></tr>
+</table>
+<h2>Read the strip</h2>
+<div class="split">
+<div><h3>13 independent options</h3><p>The strip can show a rainbow moving left, right or from the center, a neon pulse, eight solid colors or no light.</p></div>
+<div><h3>Battery level</h3><p>Red means below 25%. Green means 25% or higher. An empty bar can also mean the keyboard has no reading yet.</p></div>
+</div>
+<aside><b>Switch off LED power</b> In <b>Lighting</b>, turn off <b>All RGB lighting</b>, apply, and exit music mode. Link and battery prompts may still light briefly. V9 can also cut LED power at zero brightness in sync mode unless an indicator, music or recorded colors need it.</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>05</strong> / 08</span></footer>
+</section>
+
+<section id="sleep">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>INPUT AND WIRELESS SLEEP</span></header>
+<h1>Input and wireless sleep</h1>
+<p class="lead">Both timers count from your last input. The example below uses the default 2.4 GHz settings.</p>
+<svg viewBox="0 0 684 114" aria-label="2.4 GHz sleep timeline">
+<rect width="684" height="114" fill="#f1f7ff"/>
+<g font-size="14.5" font-weight="600" fill="#132644"><text x="25" y="30">Last input</text><text x="225" y="30">30 seconds</text><text x="461" y="30">10 minutes</text></g>
+<path d="M30 54H231" stroke="#9fc9fd" stroke-width="6"/><path d="M231 54H466" stroke="#3479ef" stroke-width="6"/><path d="M466 54H653" stroke="#192f5d" stroke-width="6"/>
+<g fill="white" stroke-width="4"><circle cx="30" cy="54" r="6" stroke="#659ff7"/><circle cx="231" cy="54" r="6" stroke="#1457ef"/><circle cx="466" cy="54" r="6" stroke="#192f5d"/></g>
+<g fill="#415472" font-size="14"><text x="25" y="88">Active</text><text x="225" y="88">Light sleep · LEDs off</text><text x="461" y="88">Deep sleep · Fewer checks</text></g>
+</svg>
+<h2>Defaults on a fresh installation</h2>
+<table>
+<tr><th>Connection</th><th>Target report rate</th><th>Light sleep</th><th>Deep sleep</th></tr>
+<tr><td>USB</td><td>1,000 Hz</td><td>Off</td><td>Off</td></tr>
+<tr><td>2.4 GHz</td><td>1,000 Hz</td><td>30 seconds</td><td>10 minutes</td></tr>
+<tr><td>Bluetooth 1 / 2 / 3</td><td>125 Hz</td><td>15 seconds</td><td>15 minutes</td></tr>
+</table>
+<p class="sub">Report rates are targets. Upgrades may retain previous timers. All three Bluetooth slots share one pair of timers.</p>
+<h2>Set the timers in Sleep</h2>
+<p>Choose a light sleep preset from 5 to 240 seconds and a deep sleep preset from 1 to 30 minutes. You can disable either. When both are on, deep sleep must start later. Held keys, pending input and pairing can delay sleep.</p>
+<p>Light sleep turns off the lights and microphone. Deep sleep also pauses LED transfers. Both keep the wireless channel selected. Press a key to wake the keyboard. The host, receiver or radio environment may still interrupt the link.</p>
+<h2>Tune key response in Input</h2>
+<div class="split">
+<div><h3>Press and release debounce</h3><p>Each key settles independently. Adjust press and release from 0 to 8 ms in 0.1 ms steps. Zero accepts a change immediately. If you get double letters, restore both to 4.0 ms.</p></div>
+<div><h3>SOCD last input priority</h3><p>Off by default. When enabled, holding A and then pressing D sends D. Release D to resume A. The same rule applies to W and S. Arrow keys are unchanged.</p></div>
+</div>
+<aside><b>If the keyboard stops responding</b> Sustained valid readings of 0% for about 26 seconds on battery trigger protection. Plug in the cable to recover. If you selected USB manually, choose a wireless channel after unplugging.</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>06</strong> / 08</span></footer>
+</section>
+
+<section id="via">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>REMAPPING, MACROS AND VIA</span></header>
+<h1>Remapping, macros and VIA</h1>
+<p class="lead">In <b>Keys</b>, select a layer and a physical key. The editor starts on Windows Fn. Changing the editor view leaves the keyboard’s OS mode alone. Hold Fn + M for about 3 seconds to change modes.</p>
+<div class="layers">
+<div><b>Windows</b>0 · Base</div>
+<div><b>Windows Fn</b>1 · Hold Fn</div>
+<div><b>Mac</b>2 · Base</div>
+<div><b>Mac Fn</b>3 · Hold Fn</div>
+<div><b>Service</b>4 · Fn + RShift</div>
+</div>
+<p>Keep <code>MO(1)</code> and <code>MO(3)</code> on the two base layers and <code>MO(4)</code> on Right Shift in both Fn layers. Preserve <code>QK_BOOT</code> on Service Esc so you can still enter the bootloader.</p>
+<h2>Example remap</h2>
+<p>To send Delete with Fn + H on Windows, select <b>Windows Fn</b>, click H, search for <code>KC_DEL</code>, select Del, then review and apply. The base H and Mac Fn assignments stay unchanged.</p>
+<p class="sub">A transparent key inherits the next active layer. A disabled key blocks it. Use Any to enter a QMK expression.</p>
+<h2>Record and assign a macro</h2>
+<div class="split">
+<div><h3>1. Choose a slot</h3><p>Select a target key, open <b>Macros</b>, then choose an unused slot from M0 to M31. Click <b>Record keys</b> and press Esc to stop. Never record a password.</p></div>
+<div><h3>2. Edit and assign</h3><p>Match each press with a release and assign the macro to the key. Try <code>Hello{KC_ENT}</code> in a blank editor. Text follows the US layout. All slots share 2,382 bytes.</p></div>
+</div>
+<p class="sub">Only one macro plays at a time. Changing connections stops playback.</p>
+<h2>Apple controls</h2>
+<p>On Mac, Left Win is Option and Left Alt is Command. Map Globe to a spare key. Responses depend on macOS settings and the wireless module.</p>
+<table>
+<tr><th>Key</th><th>Action</th><th>Key</th><th>Action</th></tr>
+<tr><td>Spotlight</td><td>Search</td><td>Globe</td><td>Globe key</td></tr>
+<tr><td>Dictation</td><td>Voice input</td><td>Focus (USB)</td><td>Focus, wired only</td></tr>
+<tr><td>Siri</td><td>Voice command</td><td>Mission Control</td><td>Window overview</td></tr>
+</table>
+<h2>Use VIA in the browser</h2>
+<p>Disconnect Studio and authorize the wired keyboard at <a href="https://usevia.app/">usevia.app</a>. Load the definition in Design if needed. Use Save + Load for layouts. Read again in Studio afterwards.</p>
+<p class="sub">Standard uses <code>via/nut65-custom.json</code>. CU uses <code>via/nut65cu-custom.json</code>.</p>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>07</strong> / 08</span></footer>
+</section>
+
+<section id="care">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>FIRMWARE UPDATES AND RECOVERY</span></header>
+<h1>Firmware updates and recovery</h1>
+<p class="lead">Verify the PCB first. The USB ID reflects the current firmware. Both boards use DFU ID <code>342D:DFA0</code>. Choose the matching file in <code>firmware/</code>. Never cross-flash.</p>
+<table>
+<tr><th>Model</th><th>USB VID:PID</th><th>Image</th><th>V9 ID</th></tr>
+<tr><td>Standard</td><td><code>342D:E51A</code></td><td><code>NUT65-Standard-E51A.bin</code></td><td><code>4E360109</code></td></tr>
+<tr><td>CU</td><td><code>342D:E545</code></td><td><code>NUT65-CU-E545.bin</code></td><td><code>4E360209</code></td></tr>
+</table>
+<aside class="warn"><b>Back up before entering DFU</b> Entering DFU can invalidate settings. Migrating from stock firmware resets the keymap and macros. Export them in VIA first. For V4 to V8, use a Studio full backup. Have a recovery image and a confirmed way to re-enter DFU ready.</aside>
+<h2>Flash over USB on macOS or Windows</h2>
+<div class="dfu"><span><kbd class="fn">Fn</kbd> + <kbd>T</kbd></span> → <span>Hold <kbd class="fn">Fn</kbd> + <kbd>Right Shift</kbd></span> → <span>Tap <kbd>Esc</kbd></span> → WB32 DFU</div>
+<ol class="steps">
+<li><p>Follow <code>FLASH.md</code> for the offline <code>check</code> with <code>standard</code> or <code>cu</code>. Close Studio and VIA. Unplug the receiver and connect one keyboard with a data cable.</p></li>
+<li><p>With the default V4 to V9 keymap, press Fn + T. Hold Fn, then Right Shift, then tap Esc. Confirm the entry method separately for stock or remapped keyboards.</p></li>
+<li><p>Use <code>flash.py</code> with <code>flash</code> and the same model. Confirm only if all checks agree. Stop on a protection warning. Keep power connected through verification.</p></li>
+<li><p>After verification and restart, test USB and wireless input, sleep and wake. Read the version, keymap and macros in Studio. Follow the recovery guide if verification fails.</p></li>
+</ol>
+<p class="sub">Holding Fn + Esc for over 5 seconds erases settings. It does not enter DFU or restore firmware.</p>
+<h2>Check after upgrading</h2>
+<p>Check the Mac Fn row after upgrading from V4. V9 disables the factory frequency, pairing, pointer and light tests. Reassign affected keys.</p>
+<h2>Troubleshooting</h2>
+<div class="qa">
+<b>No device</b><p>Try another data cable, Fn + T and browser authorization. Close other keyboard tools.</p>
+<b>Wrong keys</b><p>Check the OS mode, Fn Lock and active layer.</p>
+<b>No wireless input</b><p>Wake the host, check the receiver and reselect the channel.</p>
+</div>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; Firmware user guide</span><span><a href="#cover">Contents</a><strong>08</strong> / 08</span></footer>
+</section>
+
+<script>
+document.querySelectorAll('[data-led]').forEach(el => {
+  const mode = el.dataset.led;
+  for(let i=0;i<80;i++){
+    const led = document.createElement("i");
+    let color = mode === "rgb" ? `hsl(${342-i*4} 100% 65%)` : mode === "blue" ? "#3f91ff" : i < Math.round(Number(mode)*.8) ? (+mode < 25 ? "#ff5e57" : "#40dfaa") : null;
+    if(color) led.style.cssText = `background:${color};box-shadow:0 0 8px ${color}`;
+    el.append(led);
+  }
+});
+// The half-unit gap in the bottom row separates Fn from the arrows.
+const rows = [
+  "Esc 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 Home",
+  "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 End",
+  "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 PgUp",
+  "Shift:2.25 Z X C V B N M , . / Shift:1.75 ↑ PgDn",
+  "Ctrl:1.25 Win:1.25 Alt:1.25 Space:6.25 Alt:1.25 Fn:1.25 ← ↓ →"
+];
+function colorGroup(key,row,n) {
+  if(key === "Fn") return "#1551ea";
+  if("Q W E R T M".split(" ").includes(key)) return "#97c9ff";
+  if("Backspace Home End \\ Enter PgUp PgDn B ↑ ← ↓ → Ctrl Space".split(" ").includes(key)) return "#82dbc9";
+  if((row === 0 && n > 0) || "Tab H J K L N Win".split(" ").includes(key) || row === 4 && n === 4) return "#c4adff";
+  if(key === "Esc" || key === "Shift" && n>0) return "#ffccac";
+  return "#f8fbff";
+}
+function board(hero) {
+ const gradients = {
+   alloy:["#8293ad","#2a425f","#879fbf","#223451","#506989"],
+   edge:["#243450","#0a1224","#1d2c43","#3d5068","#152038"],
+   rainbow:["#ff507e","#e151ff","#6e5cff","#027cf8","#05e3ff","#46ffbc","#ffdf36","#ff754d"],
+   darkcap:["#36465f","#152038"], face:["#26344a","#121c31"], ivory:["#fff","#dfebfb"]
+ };
+ let defs = Object.entries(gradients).map(([name,colors]) => `<linearGradient id="${name}" x2="${['face','darkcap','ivory'].includes(name)?'0':'1'}" y2="${['face','darkcap','ivory'].includes(name)?'1':'0'}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join("")}</linearGradient>`).join("");
+ let art = hero ? `<defs>${defs}<filter id="halo" x="-30%" width="160%" y="-200%" height="500%"><feGaussianBlur stdDeviation="13"/></filter></defs>
+ <g transform="translate(65 167) matrix(.966 -.141 .19 .91 0 0)">
+ <rect x="6" y="33" width="1002" height="361" rx="28" fill="#718bab" opacity=".31" filter="url(#halo)"/>
+ <rect width="1004" height="382" rx="21" fill="url(#edge)"/>
+ <rect y="4" width="1004" height="362" rx="23" fill="#0b1929"/>
+ <rect width="1004" height="356" rx="22" fill="url(#alloy)" stroke="#839bb3" stroke-width="2.5"/>
+ <rect x="12" y="12" width="980" height="322" rx="12" fill="#060d19"/>
+ <rect x="20" y="21" width="964" height="303" fill="url(#rainbow)" opacity=".77" rx="14"/>
+ <rect x="30" y="362" width="944" height="9" rx="4" fill="url(#rainbow)" filter="url(#halo)"/>
+ <rect x="25" y="362" width="954" height="9" rx="4" fill="url(#rainbow)"/>
+ <rect x="26" y="363" width="952" height="2" rx="1" fill="#fff" opacity=".5"/>
+ <g transform="translate(22 20)">` :
+ `<rect width="998" height="340" rx="20" fill="#dce6f3"/><rect x="7" y="7" width="984" height="326" rx="15" fill="#b8c9df"/><g transform="translate(19 17)">`;
+ rows.forEach((line,r)=>{
+  let x=0;
+  line.split(" ").forEach((item,n)=>{
+   let [key,unit=1] = item.split(":");
+   if(r===4 && n===6) x+=30;
+   const w=+unit*60-4;
+   const color = hero ? "url(#darkcap)" : colorGroup(key,r,n);
+   const label = key.length===1 ? 21 : key.length>4 ? 15 : 17.2;
+   const ink = hero ? `hsl(${(348-x*.311+360)%360} 100% 83%)` : key==="Fn" ? "white" : "#122744";
+   art+=`<g transform="translate(${x+2} ${60*r+2})"><rect y="2" width="${w}" height="56" rx="7" fill="${hero?'#071022':'#8ba0bc'}"/>
+   <rect width="${w}" height="53" rx="7" fill="${color}" stroke="${hero?'#637997':'#f0f7ff'}" stroke-width="1.3"/>`;
+   if(hero) art+=`<rect x="4" y="2.5" width="${w-8}" height="45" rx="6" fill="url(#face)"/>`;
+   art+=`<text x="${w/2}" y="${hero?31:34}" fill="${ink}" text-anchor="middle" font-size="${label}" font-weight="600">${key==='Space' ? (hero?'':'Space') : key}</text></g>`;
+   x+=+unit*60;
+  });
+ });
+ return `<svg viewBox="${hero?'0 0 1175 570':'0 0 998 340'}">${art}</g>${hero?'</g>':''}</svg>`;
+}
+document.querySelectorAll('[data-board]').forEach(el => el.innerHTML=board(el.dataset.board === 'hero'));
+
+</script>
+</body>
+</html>

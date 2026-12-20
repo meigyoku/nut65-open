@@ -1,0 +1,457 @@
+--- a/quantum/dynamic_keymap.c
++++ b/quantum/dynamic_keymap.c
+@@ -101,6 +101,27 @@
+ #    define DYNAMIC_KEYMAP_MACRO_DELAY TAP_CODE_DELAY
+ #endif
+ 
++extern void nut_macro_cancel(void);
++
++// The backing store journals runs of up to five bytes per record. Skip
++// unchanged spans and never include the final upload sentinel by accident.
++static void nut_update_run(uintptr_t address, const uint8_t *data, uint16_t size) {
++    while (size) {
++        if (eeprom_read_byte((const uint8_t *)address) == *data) {
++            ++address;
++            ++data;
++            --size;
++            continue;
++        }
++        uint16_t n = 1;
++        while (n < size && n < 28 && eeprom_read_byte((const uint8_t *)(address + n)) != data[n]) ++n;
++        eeprom_write_block(data, (void *)address, n);
++        address += n;
++        data += n;
++        size -= n;
++    }
++}
++
+ uint8_t dynamic_keymap_get_layer_count(void) {
+     return DYNAMIC_KEYMAP_LAYER_COUNT;
+ }
+@@ -123,8 +144,8 @@
+     if (layer >= DYNAMIC_KEYMAP_LAYER_COUNT || row >= MATRIX_ROWS || column >= MATRIX_COLS) return;
+     void *address = dynamic_keymap_key_to_eeprom_address(layer, row, column);
+     // Big endian, so we can read/write EEPROM directly from host if we want
+-    eeprom_update_byte(address, (uint8_t)(keycode >> 8));
+-    eeprom_update_byte(address + 1, (uint8_t)(keycode & 0xFF));
++    const uint8_t word[] = {keycode >> 8, keycode & 0xFF};
++    eeprom_update_block(word, address, sizeof(word));
+ }
+ 
+ #ifdef ENCODER_MAP_ENABLE
+@@ -145,8 +166,8 @@
+     if (layer >= DYNAMIC_KEYMAP_LAYER_COUNT || encoder_id >= NUM_ENCODERS) return;
+     void *address = dynamic_keymap_encoder_to_eeprom_address(layer, encoder_id);
+     // Big endian, so we can read/write EEPROM directly from host if we want
+-    eeprom_update_byte(address + (clockwise ? 0 : 2), (uint8_t)(keycode >> 8));
+-    eeprom_update_byte(address + (clockwise ? 0 : 2) + 1, (uint8_t)(keycode & 0xFF));
++    const uint8_t word[] = {keycode >> 8, keycode & 0xFF};
++    eeprom_update_block(word, address + (clockwise ? 0 : 2), sizeof(word));
+ }
+ #endif // ENCODER_MAP_ENABLE
+ 
+@@ -183,16 +204,10 @@
+ }
+ 
+ void dynamic_keymap_set_buffer(uint16_t offset, uint16_t size, uint8_t *data) {
+-    uint16_t dynamic_keymap_eeprom_size = DYNAMIC_KEYMAP_LAYER_COUNT * MATRIX_ROWS * MATRIX_COLS * 2;
+-    void *   target                     = (void *)(DYNAMIC_KEYMAP_EEPROM_ADDR + offset);
+-    uint8_t *source                     = data;
+-    for (uint16_t i = 0; i < size; i++) {
+-        if (offset + i < dynamic_keymap_eeprom_size) {
+-            eeprom_update_byte(target, *source);
+-        }
+-        source++;
+-        target++;
+-    }
++    const uint16_t limit = DYNAMIC_KEYMAP_LAYER_COUNT * MATRIX_ROWS * MATRIX_COLS * 2;
++    if (!size || offset >= limit) return;
++    if (size > limit - offset) size = limit - offset;
++    nut_update_run(DYNAMIC_KEYMAP_EEPROM_ADDR + offset, data, size);
+ }
+ 
+ uint16_t keycode_at_keymap_location(uint8_t layer_num, uint8_t row, uint8_t column) {
+@@ -234,107 +249,20 @@
+ }
+ 
+ void dynamic_keymap_macro_set_buffer(uint16_t offset, uint16_t size, uint8_t *data) {
+-    void *   target = (void *)(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR + offset);
+-    uint8_t *source = data;
+-    for (uint16_t i = 0; i < size; i++) {
+-        if (offset + i < DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE) {
+-            eeprom_update_byte(target, *source);
+-        }
+-        source++;
+-        target++;
+-    }
++    const uint16_t limit = DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE;
++    if (!size || offset >= limit) return;
++    nut_macro_cancel();
++    if (size > limit - offset) size = limit - offset;
++    nut_update_run(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR + offset, data, size);
+ }
+ 
+ void dynamic_keymap_macro_reset(void) {
+-    void *p   = (void *)(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR);
+-    void *end = (void *)(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR + DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE);
+-    while (p != end) {
+-        eeprom_update_byte(p, 0);
+-        ++p;
+-    }
+-}
+-
+-void dynamic_keymap_macro_send(uint8_t id) {
+-    if (id >= DYNAMIC_KEYMAP_MACRO_COUNT) {
+-        return;
+-    }
+-
+-    // Check the last byte of the buffer.
+-    // If it's not zero, then we are in the middle
+-    // of buffer writing, possibly an aborted buffer
+-    // write. So do nothing.
+-    void *p = (void *)(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR + DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE - 1);
+-    if (eeprom_read_byte(p) != 0) {
+-        return;
+-    }
+-
+-    // Skip N null characters
+-    // p will then point to the Nth macro
+-    p         = (void *)(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR);
+-    void *end = (void *)(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR + DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE);
+-    while (id > 0) {
+-        // If we are past the end of the buffer, then there is
+-        // no Nth macro in the buffer.
+-        if (p == end) {
+-            return;
+-        }
+-        if (eeprom_read_byte(p) == 0) {
+-            --id;
+-        }
+-        ++p;
+-    }
+-
+-    // Send the macro string by making a temporary string.
+-    char data[8] = {0};
+-    // We already checked there was a null at the end of
+-    // the buffer, so this cannot go past the end
+-    while (1) {
+-        data[0] = eeprom_read_byte(p++);
+-        data[1] = 0;
+-        // Stop at the null terminator of this macro string
+-        if (data[0] == 0) {
+-            break;
+-        }
+-        if (data[0] == SS_QMK_PREFIX) {
+-            // Get the code
+-            data[1] = eeprom_read_byte(p++);
+-            // Unexpected null, abort.
+-            if (data[1] == 0) {
+-                return;
+-            }
+-            if (data[1] == SS_TAP_CODE || data[1] == SS_DOWN_CODE || data[1] == SS_UP_CODE) {
+-                // Get the keycode
+-                data[2] = eeprom_read_byte(p++);
+-                // Unexpected null, abort.
+-                if (data[2] == 0) {
+-                    return;
+-                }
+-                // Null terminate
+-                data[3] = 0;
+-            } else if (data[1] == SS_DELAY_CODE) {
+-                // Get the number and '|'
+-                // At most this is 4 digits plus '|'
+-                uint8_t i = 2;
+-                while (1) {
+-                    data[i] = eeprom_read_byte(p++);
+-                    // Unexpected null, abort
+-                    if (data[i] == 0) {
+-                        return;
+-                    }
+-                    // Found '|', send it
+-                    if (data[i] == '|') {
+-                        data[i + 1] = 0;
+-                        break;
+-                    }
+-                    // If haven't found '|' by i==6 then
+-                    // number too big, abort
+-                    if (i == 6) {
+-                        return;
+-                    }
+-                    ++i;
+-                }
+-            }
+-        }
+-        send_string_with_delay(data, DYNAMIC_KEYMAP_MACRO_DELAY);
+-    }
+-}
++    nut_macro_cancel();
++    static const uint8_t empty[28] = {0};
++    for (uint16_t i = 0; i < DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE; i += sizeof(empty)) {
++        uint16_t remaining = DYNAMIC_KEYMAP_MACRO_EEPROM_SIZE - i;
++        nut_update_run(DYNAMIC_KEYMAP_MACRO_EEPROM_ADDR + i, empty, remaining < sizeof(empty) ? remaining : sizeof(empty));
++    }
++}
++
++#include "nut_macro.inc"
+--- a/quantum/action_util.c
++++ b/quantum/action_util.c
+@@ -282,18 +282,29 @@
+     return mods;
+ }
+ 
++extern bool nut_macro_active(void);
++extern void nut_macro_merge6(report_keyboard_t *report);
++extern void nut_macro_merge_nkro(report_nkro_t *report);
++
+ void send_6kro_report(void) {
+     keyboard_report->mods = get_mods_for_report();
++    report_keyboard_t combined;
++    report_keyboard_t *out = keyboard_report;
++    if (nut_macro_active()) {
++        combined = *keyboard_report;
++        nut_macro_merge6(&combined);
++        out = &combined;
++    }
+ 
+ #ifdef PROTOCOL_VUSB
+-    host_keyboard_send(keyboard_report);
++    host_keyboard_send(out);
+ #else
+     static report_keyboard_t last_report;
+ 
+     /* Only send the report if there are changes to propagate to the host. */
+-    if (memcmp(keyboard_report, &last_report, sizeof(report_keyboard_t)) != 0) {
+-        memcpy(&last_report, keyboard_report, sizeof(report_keyboard_t));
+-        host_keyboard_send(keyboard_report);
++    if (memcmp(out, &last_report, sizeof(report_keyboard_t)) != 0) {
++        memcpy(&last_report, out, sizeof(report_keyboard_t));
++        host_keyboard_send(out);
+     }
+ #endif
+ }
+@@ -301,13 +312,20 @@
+ #ifdef NKRO_ENABLE
+ void send_nkro_report(void) {
+     nkro_report->mods = get_mods_for_report();
++    report_nkro_t combined;
++    report_nkro_t *out = nkro_report;
++    if (nut_macro_active()) {
++        combined = *nkro_report;
++        nut_macro_merge_nkro(&combined);
++        out = &combined;
++    }
+ 
+     static report_nkro_t last_report;
+ 
+     /* Only send the report if there are changes to propagate to the host. */
+-    if (memcmp(nkro_report, &last_report, sizeof(report_nkro_t)) != 0) {
+-        memcpy(&last_report, nkro_report, sizeof(report_nkro_t));
+-        host_nkro_send(nkro_report);
++    if (memcmp(out, &last_report, sizeof(report_nkro_t)) != 0) {
++        memcpy(&last_report, out, sizeof(report_nkro_t));
++        host_nkro_send(out);
+     }
+ }
+ #endif
+--- a/quantum/action.c
++++ b/quantum/action.c
+@@ -318,7 +318,26 @@
+  * @param pressed[in] bool
+  */
+ 
+-void register_mouse(uint8_t mouse_keycode, bool pressed) {
++static void nut_mouse_send(uint8_t mouse_keycode, bool pressed);
++static uint32_t mouse_physical, mouse_macro;
++
++static void nut_mouse_owner(uint8_t code, bool pressed, uint32_t *owner, uint32_t other) {
++    if (!IS_MOUSE_KEYCODE(code)) return;
++    const uint32_t mask = 1u << (code - QK_MOUSE_CURSOR_UP);
++    if (pressed) *owner |= mask;
++    else *owner &= ~mask;
++    if (!(other & mask)) nut_mouse_send(code, pressed);
++}
++
++void nut_macro_mouse(uint8_t code, bool pressed) {
++    nut_mouse_owner(code, pressed, &mouse_macro, mouse_physical);
++}
++
++void register_mouse(uint8_t code, bool pressed) {
++    nut_mouse_owner(code, pressed, &mouse_physical, mouse_macro);
++}
++
++static void nut_mouse_send(uint8_t mouse_keycode, bool pressed) {
+ #ifdef MOUSEKEY_ENABLE
+     // if mousekeys is enabled, let it do the brunt of the work
+     if (pressed) {
+@@ -1070,6 +1089,9 @@
+  * FIXME: Needs documentation.
+  */
+ void clear_keyboard(void) {
++    extern void nut_macro_cancel(void);
++    nut_macro_cancel();
++    mouse_physical = mouse_macro = 0;
+     clear_mods();
+     clear_keyboard_but_mods();
+ }
+--- a/platforms/chibios/timer.c
++++ b/platforms/chibios/timer.c
+@@ -95,7 +95,12 @@
+     uint32_t ms_offset_copy = ms_offset; // read while still holding the lock to ensure a consistent value
+     chSysUnlock();
+ 
++#if CH_CFG_ST_FREQUENCY == 20000
++    // Same ceiling as TIME_I2MS without a 64-bit division or ticks+19 overflow.
++    return ticks / 20u + (ticks % 20u != 0) + ms_offset_copy;
++#else
+     return (uint32_t)TIME_I2MS(ticks) + ms_offset_copy;
++#endif
+ }
+ 
+ uint16_t timer_elapsed(uint16_t last) {
+--- a/drivers/eeprom/eeprom_wear_leveling.c
++++ b/drivers/eeprom/eeprom_wear_leveling.c
+@@ -6,8 +6,12 @@
+ #include "eeprom_driver.h"
+ #include "wear_leveling.h"
+ 
++// Once the cache and the journal may disagree, never acknowledge further
++// saves or append to the suspect log until the board has been restarted.
++bool nut_storage_fault;
++
+ void eeprom_driver_init(void) {
+-    wear_leveling_init();
++    nut_storage_fault = wear_leveling_init() == WEAR_LEVELING_FAILED;
+ }
+ 
+ void eeprom_driver_format(bool erase) {
+@@ -17,7 +21,7 @@
+ }
+ 
+ void eeprom_driver_erase(void) {
+-    wear_leveling_erase();
++    if (!nut_storage_fault && wear_leveling_erase() == WEAR_LEVELING_FAILED) nut_storage_fault = true;
+ }
+ 
+ void eeprom_read_block(void *buf, const void *addr, size_t len) {
+@@ -25,5 +29,5 @@
+ }
+ 
+ void eeprom_write_block(const void *buf, void *addr, size_t len) {
+-    wear_leveling_write((uint32_t)addr, buf, len);
++    if (wear_leveling_write((uint32_t)addr, buf, len) == WEAR_LEVELING_FAILED) nut_storage_fault = true;
+ }
+--- a/keyboards/linker/wireless/md_raw.c
++++ b/keyboards/linker/wireless/md_raw.c
+@@ -14,6 +14,15 @@
+ 
+     if (length != RAW_EPSIZE) {
+         return;
++    }
++
++    extern bool nut_storage_fault;
++    if (nut_storage_fault) {
++        memset(data, 0, length);
++        data[0] = 0xff;
++        data[1] = 'N';
++        data[2] = '6';
++        data[3] = 'W';
+     }
+ 
+     // Answer where the request came from: with a cable in while a wireless device is in
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -276,6 +276,20 @@
+ }
+ 
+ bool via_command_kb(uint8_t *data, uint8_t length) {
++    extern bool nut_storage_fault;
++    if (length != 32) return true;
++    if (data[0] == id_dynamic_keymap_set_keycode || data[0] == id_dynamic_keymap_set_buffer ||
++        data[0] == id_dynamic_keymap_reset || data[0] == id_eeprom_reset) {
++        extern void nut_cancel_reset(void);
++        nut_cancel_reset();
++    }
++    const bool buffer = data[0] == id_dynamic_keymap_get_buffer || data[0] == id_dynamic_keymap_set_buffer ||
++                        data[0] == id_dynamic_keymap_macro_get_buffer || data[0] == id_dynamic_keymap_macro_set_buffer;
++    if (nut_storage_fault || (buffer && data[3] > length - 4)) {
++        data[0] = id_unhandled;
++        replaced_hid_send(data, length);
++        return true;
++    }
+     if (nut_command(data, length)) {
+         replaced_hid_send(data, length);
+         return true;
+@@ -286,6 +300,8 @@
+     uint8_t *command_id = &(data[0]);
+     if (*command_id == id_eeprom_reset) {
+         hs_reset_settings();
++        replaced_hid_send(data, length);
++        return true;
+     }
+     return false;
+ }
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -1130,6 +1130,8 @@
+     }
+ 
+     nut_check_battery();
++    extern void nut_macro_task(void);
++    nut_macro_task();
+     nut_poll_battery(hs_now_mode);
+ 
+     hs_matrix_loop();
+--- a/quantum/wear_leveling/wear_leveling.c
++++ b/quantum/wear_leveling/wear_leveling.c
+@@ -228,14 +228,18 @@
+ #elif BACKING_STORE_WRITE_SIZE == 4
+         backing_store_read_bulk((WEAR_LEVELING_LOGICAL_SIZE), entry.raw32, 2);
+ #elif BACKING_STORE_WRITE_SIZE == 8
+-        backing_store_read((WEAR_LEVELING_LOGICAL_SIZE) + 0, &entry.raw64);
++        if (!backing_store_read(WEAR_LEVELING_LOGICAL_SIZE, &entry.raw64)) return WEAR_LEVELING_FAILED;
+ #endif
+         // If we have a mismatch, clear the cache but do not flag a failure,
+         // which will cater for the completely clean MCU case.
+         if (entry.raw64 == expected) {
+             wl_dprintf("Checksum matches, consolidated data is correct\n");
+         } else {
+-            wl_dprintf("Checksum mismatch, clearing cache\n");
++            // An erased base with no checksum is valid before the first consolidation.
++            // Never start a fresh journal on a partially read or damaged base image.
++            if (entry.raw64 != 0) return WEAR_LEVELING_FAILED;
++            for (size_t i = 0; i < sizeof(wear_leveling.cache); i++)
++                if (wear_leveling.cache[i] != 0) return WEAR_LEVELING_FAILED;
+             wear_leveling_clear_cache();
+         }
+     }
+@@ -521,7 +525,7 @@
+                 const uint32_t a = LOG_ENTRY_MULTIBYTE_GET_ADDRESS(log);
+                 const uint8_t  l = LOG_ENTRY_MULTIBYTE_GET_LENGTH(log);
+ 
+-                if (a + l > (WEAR_LEVELING_LOGICAL_SIZE)) {
++                if (!l || l > LOG_ENTRY_MULTIBYTE_MAX_BYTES || a + l > (WEAR_LEVELING_LOGICAL_SIZE)) {
+                     cancel_playback = true;
+                     status          = WEAR_LEVELING_FAILED;
+                     break;
+@@ -601,8 +605,8 @@
+     wear_leveling.write_address = address;
+ 
+     if (status == WEAR_LEVELING_FAILED) {
+-        // If we had a failure during readback, assume we're corrupted -- force a consolidation with the data we already have
+-        status = wear_leveling_consolidate_force();
++        // A failed read must never erase the only persistent copy.
++        return WEAR_LEVELING_FAILED;
+     } else {
+         // Consolidate the cache + write log if required
+         status = wear_leveling_consolidate_if_needed();
+@@ -690,6 +694,10 @@
+ 
+     // Update the cache before writing to the backing store -- if we hit the end of the backing store during writes to the log then we'll force a consolidation in-line
+     memcpy(&wear_leveling.cache[address], value, length);
++    // On a storage fault, let QMK initialize a usable volatile default keymap.
++    // The transport reports the failure and no more writes reach the flash.
++    extern bool nut_storage_fault;
++    if (nut_storage_fault) return WEAR_LEVELING_FAILED;
+ 
+     // Unlock the backing store
+     backing_store_lock_status_t lock_status = wear_leveling_unlock();

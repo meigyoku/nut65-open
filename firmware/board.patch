@@ -1,0 +1,565 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -37,5 +37,5 @@
+ 
+         uint8_t sleep_timeout : 3;
+-        uint8_t DEB_flag: 1;
++        uint8_t reserved: 1;
+         uint8_t hs_cut_f_layer: 1;
+         uint8_t hs_rgb_mode_choose : 1;
+@@ -85,14 +85,6 @@
+ HSV start_hsv;
+ uint8_t hs_layer_cnt            = 0;
+-uint16_t hs_deb                 = DEBOUNCE;
+ static bool hs_charing_filp     = false;
+ 
+-bool music_cut_flag             = true;
+-bool rgblight_cut_flag          = false;
+-static bool pulse_active        = false;
+-static uint32_t pulse_start_time = 0;
+-bool hs_mucis_calibration       = true;
+-uint32_t mucis_calibration_time = 0;
+-bool start_paoma_flag           = true;
+ uint8_t rl_rgb_brightness_val   = 0;
+ 
+@@ -338,4 +330,6 @@
+ 
+ 
++#include "nut_controls.inc"
++
+ void eeconfig_confinfo_default(void) {
+ 
+@@ -347,10 +341,7 @@
+     confinfo.sleep_timeout     = 7;
+     confinfo.rgb_light_mode    = 0;
+-    confinfo.DEB_flag          = false;
+     confinfo.hs_cut_f_layer    = false;
+     confinfo.hs_rgb_mode_choose = true;
+ 
+-    rgblight_cut_flag          = false;
+-    music_cut_flag             = true;
+     confinfo.hs_music_cut      = false;
+     confinfo.rl_val            = 4;
+@@ -472,16 +463,9 @@
+     if (confinfo.hs_music_cut) {
+         gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-        music_cut_flag = false;
+     } else {
+         gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-        rgblight_cut_flag = false;
+-    }
+-
+-    if(confinfo.DEB_flag){
+-        hs_deb = DEBOUNCE; 
+-    }else{
+-        hs_deb = 1; 
+-    }
+-
++    }
++
++    nut_load();
+     hs_rl_brightness_switch();
+ }
+@@ -504,4 +488,5 @@
+ 
+ void suspend_power_down_kb(void) {
++    nut_reset_keys();
+ 
+ #    ifdef LED_POWER_EN_PIN
+@@ -528,8 +513,6 @@
+     if (confinfo.hs_music_cut) {
+         gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-        music_cut_flag = false;
+     } else {
+         gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-        rgblight_cut_flag = false;
+     }
+ 
+@@ -619,21 +602,4 @@
+             rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_SYS_TEM);
+         } break;
+-        case DEB_TOG: {
+-            confinfo.DEB_flag = !confinfo.DEB_flag;
+-            if(confinfo.DEB_flag) {
+-                hs_deb = 1; 
+-                rgb_matrix_blink_set_color(HS_RGB_BLINK_INDEX_DEB,0xff,0x00,0x00);
+-                rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_DEB, 0); 
+-                rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_DEB, 250, 3);
+-                rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_DEB);
+-            } else {
+-                hs_deb = DEBOUNCE; 
+-                rgb_matrix_blink_set_color(HS_RGB_BLINK_INDEX_DEB,0xff,0xff,0xff);
+-                rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_DEB, 0); 
+-                rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_DEB, 250, 3);
+-                rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_DEB);
+-            }
+-            eeconfig_confinfo_update();
+-        } break;
+         default:
+             break;
+@@ -677,7 +643,15 @@
+             WLS_KEYCODE_EXEC(wireless_get_current_devs());
+         }break;
+-        case DEB_TOG:{
+-            WLS_KEYCODE_EXEC(wireless_get_current_devs());
+-        }break;
++        case BAR_FX: // Retain VIA keycode numbering. Fn+B cycles independent effects.
++            if (record->event.pressed) {
++                nut_music(NUT_OFF);
++                if (nut_settings.mode == NUT_STRIP)
++                    confinfo.rgb_light_mode = (confinfo.rgb_light_mode + 1) % 13;
++                nut_settings.mode = NUT_STRIP;
++                nut_save();
++                eeconfig_confinfo_update();
++                if (!rgb_matrix_is_enabled()) rgb_matrix_enable();
++            }
++            return false;
+ 
+         case KC_BT1: {
+@@ -873,7 +847,8 @@
+     }
+ 
++    if (nut_direction(keycode, record->event.pressed)) return false;
++
+     switch (keycode) {
+         case RL_VAI:{
+-            if (confinfo.rgb_light_mode == 12) return false;
+             if (record->event.pressed) {
+                 if(confinfo.rl_val < 4){
+@@ -889,5 +864,4 @@
+         } break;
+         case RL_VAD:{
+-            if (confinfo.rgb_light_mode == 12) return false;
+             if (record->event.pressed) {
+                 if(confinfo.rl_val > 0){
+@@ -996,5 +967,4 @@
+             if (record->event.pressed) {
+                 dprintf("into boot!!!\r\n");
+-                eeconfig_disable();
+                 bootloader_jump();
+             }
+@@ -1055,41 +1029,8 @@
+             return false;
+         } break;
+-        case MUS_CUT:{ 
+-            static bool hs_once_fg = false;
+-            if (record->event.pressed && !hs_once_fg) { 
+-                confinfo.hs_music_cut = true;
+-                rgblight_cut_flag     = true;
+-                gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-
+-                if (music_cut_flag) { 
+-                    music_cut_flag         = false;
+-                } else {
+-                    gpio_write_pin_high(HS_MUSIC_MODE_PIN); 
+-                    pulse_start_time = timer_read32();
+-                    pulse_active     = true;
+-                }
+-                eeconfig_confinfo_update();  
+-                hs_once_fg = true;            
+-            } else {
+-                hs_once_fg = false;
+-            }
+-            return false;
+-        }break;
+-        case MUS_STA: { 
+-            static bool hs_once_flag = false;
+-            if (record->event.pressed && !hs_once_flag) {
+-                gpio_write_pin_high(HS_MUSIC_MODE_PIN); 
+-                hs_mucis_calibration   = true;
+-                mucis_calibration_time = timer_read32();
+-                rgb_matrix_blink_set_color(HS_RGB_BLINK_INDEX_MUSIC,0xff,0xff,0xff);
+-                rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_MUSIC, 0);
+-                rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_MUSIC, 250, 3);
+-                rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_MUSIC);
+-                hs_once_flag = true;
+-            } else {
+-                hs_once_flag = false;
+-            }
+-            return false;
+-        } break;
++        case MUS_CUT:
++        case MUS_STA:
++            if (record->event.pressed) nut_music(keycode == MUS_CUT ? NUT_NEXT : NUT_CALIBRATE);
++            return false;
+         case LED_TOG: {
+             if (record->event.pressed) {
+@@ -1174,5 +1115,5 @@
+         case HS_BATQ: {
+             extern bool rk_bat_req_flag;
+-            rk_bat_req_flag = (confinfo.devs != DEVS_USB) && record->event.pressed;
++            rk_bat_req_flag = record->event.pressed;
+             return false;
+         } break;
+@@ -1266,22 +1207,7 @@
+             return false;
+         } break;
+-        case RL_MOD: {
+-            if (record->event.pressed) {
+-                confinfo.hs_music_cut = false;
+-                music_cut_flag        = true;
+-                gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-
+-                if (rgblight_cut_flag) {
+-                    rgblight_cut_flag = false;
+-                } else {
+-                    confinfo.rgb_light_mode ++;
+-                    if (confinfo.rgb_light_mode > 12) {
+-                        confinfo.rgb_light_mode = 0;
+-                    }
+-                }
+-                eeconfig_confinfo_update();
+-            }
+-            return false;
+-        } break;
++        case RL_MOD:
++            if (record->event.pressed) nut_next_mode();
++            return false;
+         case RGB_MOD: {
+             if (record->event.pressed) {
+@@ -1382,4 +1308,5 @@
+ void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) {
+ 
++    if (old_devs != new_devs || reset) nut_reset_keys();
+     wls_rgb_indicator_reset = reset;
+ 
+@@ -1544,15 +1471,5 @@
+     }
+ 
+-    if (pulse_active && timer_elapsed32(pulse_start_time) >= HS_MUSIC_DEFAULT_TIMER) {
+-        gpio_write_pin_low(HS_MUSIC_MODE_PIN);  
+-        pulse_active = false;
+-        pulse_start_time = timer_read32();
+-    }
+-    
+-    if (hs_mucis_calibration && timer_elapsed32(mucis_calibration_time) >= HS_MUSIC_CALIBRATION_TIMER) { 
+-        gpio_write_pin_low(HS_MUSIC_MODE_PIN); 
+-        hs_mucis_calibration = false;
+-        mucis_calibration_time = timer_read32();
+-    }
++    nut_music_task();
+ 
+     static uint8_t bat_once_flag = false;
+@@ -1599,42 +1516,16 @@
+ }
+ 
+-#define WINDOW_SIZE 5  
+-#define DELAY_TIME 50  
+-void lightUpRainbowWindow(int startIndex);
+ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
+-    if (!start_paoma_flag) {
++#if NUT_MODEL == 2
++        // CU only has eight indicators before the strip; keep the idle ones dark.
++        for (uint8_t i = 0; i < NUT_FIRST; ++i) rgb_matrix_set_color(i, RGB_BLACK);
++#else
+         extern LED_TYPE rgb_matrix_ws2812_array[RGB_MATRIX_LED_COUNT];
+-
+-        const uint8_t mirror_map[][2] = {
+-            {12, 10}, {12, 11}, {12, 13}, {12, 14},
+-
+-            {71, 72}, {71, 73}, {71, 74}, {71, 75}, {71, 76},       // 72 -- 76
+-            {77, 78}, {77, 79}, {77, 80}, {77, 81}, {77, 82},       // 73 -- 82
+-            {83, 84}, {83, 85}, {83, 86}, {83, 87}, {83, 88},       // 84 -- 88
+-            {89, 90}, {89, 91}, {89, 92}, {89, 93}, {89, 94},       // 90 -- 94
+-            {95, 96}, {95, 97}, {95, 98}, {95, 99}, {95, 100},      // 96 -- 100
+-
+-            {101, 102}, {101, 103}, {101, 104}, {101, 105},            // 102 -- 105
+-            {106, 107}, {106, 108}, {106, 109}, {106, 110},            // 107 -- 110
+-            {111, 112}, {111, 113}, {111, 114}, {111, 115},            // 118 -- 115
+-            {116, 117}, {116, 118}, {116, 119}, {116, 120},            // 117 -- 120
+-            {121, 122}, {121, 123}, {121, 124}, {121, 125},            // 122 -- 125
+-            {126, 127}, {126, 128}, {126, 129}, {126, 130},            // 127 -- 130
+-            {131, 132}, {131, 133}, {131, 134}, {131, 135},            // 132 -- 135
+-            {136, 137}, {136, 138}, {136, 139}, {136, 140},            // 137 -- 140
+-            {141, 142}, {141, 143}, {141, 144}, {141, 145},            // 142 -- 145
+-            {146, 147}, {146, 148}, {146, 149}, {146, 150},            // 147 -- 150
+-        };
+-
+-        for (uint8_t i = 0; i < ARRAY_SIZE(mirror_map); i++) {
+-            uint8_t src = mirror_map[i][0];
+-            uint8_t dst = mirror_map[i][1];
+-            uint8_t r = rgb_matrix_ws2812_array[src].r;
+-            uint8_t g = rgb_matrix_ws2812_array[src].g;
+-            uint8_t b = rgb_matrix_ws2812_array[src].b;
+-            rgb_matrix_set_color(dst, r, g, b);
+-        }
+-
+-        if (ee_clr_timer && timer_elapsed32(ee_clr_timer) > 3000) {
++        for (uint8_t i = 10; i <= 14; ++i) {
++            RGB space = rgb_matrix_ws2812_array[12];
++            rgb_matrix_set_color(i, space.r, space.g, space.b);
++        }
++#endif
++        if (ee_clr_timer && timer_elapsed32(ee_clr_timer) > 5000) {
+             hs_reset_settings();
+             ee_clr_timer = 0;
+@@ -1675,12 +1566,6 @@
+             } 
+ 
+-            if (rgb_matrix_get_mode() != 31 && rgb_matrix_get_mode() != 44 &&
+-                rgb_matrix_get_mode() != 36 && rgb_matrix_get_mode() != 37 &&
+-                rgb_matrix_get_mode() != 38 && rgb_matrix_get_mode() != 39 &&
+-                rgb_matrix_get_mode() != 40 && rgb_matrix_get_mode() != 41 &&
+-                rgb_matrix_get_mode() != 42 && rgb_matrix_get_mode() != 43 ) {
+-                hs_rgblight_increase(confinfo.rgb_light_mode, rl_rgb_brightness_val, confinfo.rl_val);
+-            }
+-        }
++        }
++        nut_draw_bar(rk_bat_req_flag);
+ 
+         if (hs_frequency_test) {
+@@ -1701,41 +1586,5 @@
+         rgb_matrix_blink_task(led_min, led_max);
+         hs_color_test();
+-        query();
+-    }
+-
+-    if (start_paoma_flag) {
+-        static uint8_t led_start = 0;
+-        if (led_start < (RGB_MATRIX_LED_COUNT - RGBLED_NUM - WINDOW_SIZE)) {
+-            rgb_matrix_set_color_all(0x00, 0x00, 0x00); // ����
+-            static uint32_t time_delay = 0;
+-            if (timer_elapsed32(time_delay) > DELAY_TIME) {
+-                time_delay = timer_read32();
+-                led_start++;
+-            }
+-            lightUpRainbowWindow(led_start);
+-        } else {
+-            start_paoma_flag = false;
+-        }
+-    }
+-
+-    return true;
+-}
+-
+-uint8_t hs_rgb_buff_index[(RGB_MATRIX_LED_COUNT - RGBLED_NUM)] = {
+-    56,  57,  58,  59,  60,  61,  62,  63,  64,  65,  66,  67,  68,  69,  70,
+-    5,   4,   3,   2,   1,   0,   55,  54,  53,  52,  51,  50,  49,  48,  47,
+-    6,   34,  35,  36,  37,  38,  39,  40,  41,  42,  43,  44,       45,  46,
+-    33,       32,  31,  30,  29,  28,  27,  26,  25,  24,  23,  22,  21,  20,
+-    7,   8,   9,             12,                      15,  16,  17,  18,  19
+-};
+-
+-void lightUpRainbowWindow(int startIndex) {
+-    for (int i = 0; i < WINDOW_SIZE; i++) {
+-        int led_index = hs_rgb_buff_index[startIndex + i];
+-        uint8_t hue = (startIndex + i) * 10; 
+-        HSV hsv = { .h = hue % 256, .s = 255, .v = 255 };
+-        RGB rgb = hsv_to_rgb(hsv);
+-        rgb_matrix_set_color(led_index, rgb.r, rgb.g, rgb.b);
+-    }
++        return true;
+ }
+ 
+@@ -1793,8 +1642,6 @@
+     if (confinfo.hs_music_cut) {
+         gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-        music_cut_flag = false;
+     } else {
+         gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-        rgblight_cut_flag = false;
+     }
+ 
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -1,3 +1,4 @@
+ #include "wls.h"
++#include "nut.h"
+ #include "usb_main.h"
+ 
+@@ -128,4 +129,5 @@
+         case MD_STATE_DISCONNECTED:{
++            if (wireless_get_current_devs() != DEVS_USB) nut_reset_keys();
+             if (hs_rgb_blink_get_timer() == 0x00) {
+                 hs_rgb_blink_set_timer(timer_read32());
+                 if (hs_connect) {
+@@ -259,4 +261,5 @@
+ void lpwr_stop_hook_pre(void) { // SLEEP
++    nut_reset_keys();
+ #ifdef LED_POWER_EN_PIN
+     gpio_write_pin_low(LED_POWER_EN_PIN);
+ #endif
+@@ -325,4 +328,5 @@
+                     uint16_t offset = (value_data[0] << 8) | value_data[1];
+                     uint16_t size   = value_data[2]; // size <= 26
++                    if (length < 6 || size > length - 6) { *command_id = id_unhandled; break; }
+                     rgbrec_get_hs_buffer(offset, size, &value_data[3]);
+                 } break;
+@@ -349,4 +351,5 @@
+                     uint16_t offset = (value_data[0] << 8) | value_data[1];
+                     uint16_t size   = value_data[2]; 
++                    if (length < 6 || size > length - 6) { *command_id = id_unhandled; break; }
+                     rgbrec_set_hs_buffer(offset, size, &value_data[3]);
+                 } break;
+@@ -377,4 +380,8 @@
+ 
+ bool via_command_kb(uint8_t *data, uint8_t length) {
++    if (nut_command(data, length)) {
++        replaced_hid_send(data, length);
++        return true;
++    }
+     
+     hs_rgb_blink_set_timer(timer_read32());
+--- a/keyboards/leku/nut65/rgb_record/rgb_record.c
++++ b/keyboards/leku/nut65/rgb_record/rgb_record.c
+@@ -3,4 +3,5 @@
+ 
+ #include "rgb_record.h"
++#include "nut.h"
+ #include "rgb_matrix.h"
+ #include "eeprom.h"
+@@ -209,6 +210,6 @@
+         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+             for (uint8_t col = 0; col < MATRIX_COLS; col++) {
+-                rgbrec_buffer[row * MATRIX_COLS * col * 2]       = s;
+-                rgbrec_buffer[(row * MATRIX_COLS * col * 2) + 1] = v;
++                rgbrec_buffer[(row * MATRIX_COLS + col) * 2]       = s;
++                rgbrec_buffer[((row * MATRIX_COLS + col) * 2) + 1] = v;
+             }
+         }
+@@ -267,4 +268,8 @@
+     uint32_t addr = 0;
+ 
++    nut_settings_t defaults = NUT_DEFAULTS;
++    eeprom_update_block(&defaults, NUT_SETTINGS_ADDR, sizeof(defaults));
++    nut_sleep_t timers = NUT_SLEEP_DEFAULTS;
++    eeprom_update_block(&timers, CONFINFO_EECONFIG_ADDR, sizeof(timers));
+     addr = (uint32_t)(RGBREC_EECONFIG_ADDR);
+     eeprom_update_block(rgbrec_default_effects, (void *)addr, sizeof(rgbrec_default_effects));
+--- a/keyboards/leku/nut65/keymaps/default/keymap.c
++++ b/keyboards/leku/nut65/keymaps/default/keymap.c
+@@ -16,6 +16,6 @@
+ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
+     [_BL] = LAYOUT( /* win Base */
+-        KC_ESC,   KC_1,       KC_2,       KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,       KC_MINS,  KC_EQL,   KC_BSPC,   KC_INS,
+-        KC_TAB,   KC_Q,       KC_W,       KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,       KC_LBRC,  KC_RBRC,  KC_BSLS,   KC_DEL,
++        KC_ESC,   KC_1,       KC_2,       KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,       KC_MINS,  KC_EQL,   KC_BSPC,   KC_HOME,
++        KC_TAB,   KC_Q,       KC_W,       KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,       KC_LBRC,  KC_RBRC,  KC_BSLS,   KC_END,
+         KC_CAPS,  KC_A,       KC_S,       KC_D,     KC_F,     KC_G,     KC_H,     KC_J,     KC_K,     KC_L,     KC_SCLN,    KC_QUOT,            KC_ENT,    KC_PGUP,  
+         KC_LSFT,              KC_Z,       KC_X,     KC_C,     KC_V,     KC_B,     KC_N,     KC_M,     KC_COMM,  KC_DOT,     KC_SLSH,  KC_RSFT,  KC_UP,     KC_PGDN,
+@@ -27,6 +27,6 @@
+         EE_CLR,   KC_F1,      KC_F2,      KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,     KC_F11,   KC_F12,   RL_MOD,    MUS_STA,
+         KC_GRV,   KC_BT1,     KC_BT2,     KC_BT3,   KC_2G4,   KC_USB,   _______,  _______,  _______,  _______,  _______,    _______,  _______,  RGB_MOD,   MUS_CUT,
+-        _______,  _______,    _______,    DEB_TOG,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
+-        _______,              _______,    _______,  _______,  _______,  _______,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
++        _______,  _______,    _______,    _______,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
++        _______,              _______,    _______,  _______,  _______,  BAR_FX,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
+         LED_TOG,  GU_TOGG,    HS_FREQ,                        HS_BATQ,                                          KC_FTOG,    _______,  RGB_SPD,  RGB_VAD,   RGB_SPI,
+         KC_NO,    KC_NO,      KC_NO,      KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,      KC_NO,    KC_NO,    KC_NO,     KC_NO
+@@ -34,6 +34,6 @@
+ 
+     [_MBL] = LAYOUT(  /* mac Base */
+-        KC_ESC,   KC_1,       KC_2,       KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,       KC_MINS,  KC_EQL,   KC_BSPC,   KC_INS,
+-        KC_TAB,   KC_Q,       KC_W,       KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,       KC_LBRC,  KC_RBRC,  KC_BSLS,   KC_DEL,
++        KC_ESC,   KC_1,       KC_2,       KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,       KC_MINS,  KC_EQL,   KC_BSPC,   KC_HOME,
++        KC_TAB,   KC_Q,       KC_W,       KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,       KC_LBRC,  KC_RBRC,  KC_BSLS,   KC_END,
+         KC_CAPS,  KC_A,       KC_S,       KC_D,     KC_F,     KC_G,     KC_H,     KC_J,     KC_K,     KC_L,     KC_SCLN,    KC_QUOT,            KC_ENT,    KC_PGUP,  
+         KC_LSFT,              KC_Z,       KC_X,     KC_C,     KC_V,     KC_B,     KC_N,     KC_M,     KC_COMM,  KC_DOT,     KC_SLSH,  KC_RSFT,  KC_UP,     KC_PGDN,
+@@ -45,6 +45,6 @@
+         EE_CLR,   KC_F1,      KC_F2,      KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,     KC_F11,   KC_F12,   RL_MOD,    MUS_STA,
+         KC_GRV,   KC_BT1,     KC_BT2,     KC_BT3,   KC_2G4,   KC_USB,   _______,  _______,  _______,  _______,  _______,    _______,  _______,  RGB_MOD,   MUS_CUT,
+-        _______,  _______,    _______,    DEB_TOG,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
+-        _______,              _______,    _______,  _______,  _______,  _______,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
++        _______,  _______,    _______,    _______,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
++        _______,              _______,    _______,  _______,  _______,  BAR_FX,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
+         LED_TOG,  _______,    HS_FREQ,                        HS_BATQ,                                          KC_FTOG,    _______,  RGB_SPD,  RGB_VAD,   RGB_SPI,
+         KC_NO,    KC_NO,      KC_NO,      KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,    KC_NO,      KC_NO,    KC_NO,    KC_NO,     KC_NO
+--- a/quantum/rgb_matrix/animations/digital_rain_anim.h
++++ b/quantum/rgb_matrix/animations/digital_rain_anim.h
+@@ -14,4 +14,8 @@
+     const uint8_t max_brightness_boost = (((uint16_t)rgb_matrix_config.hsv.v) * 3) >> 2;
+     const uint8_t max_intensity        = rgb_matrix_config.hsv.v;
++    if (!pure_green_intensity) {
++        rgb_matrix_set_color_all(0, 0, 0);
++        return false;
++    }
+     const uint8_t decay_ticks          = 0xff / max_intensity;
+ 
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -72,5 +72,5 @@
+ 
+ static md_info_t md_info = {
+-    .bat       = 100,
++    .bat       = 0xff, // No measurement yet.
+     .indicator = 0,
+     .version   = 0,
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -59,6 +59,8 @@
+     md_send_kb(wls_report_kb);
+ }
+ 
++#include "nut_nkro.h"
++
+ void wireless_send_nkro(report_nkro_t *report) {
+     static report_keyboard_t temp_report_keyboard = {0};
+     uint8_t wls_report_nkro[MD_SND_CMD_NKRO_LEN]  = {0};
+@@ -73,66 +75,7 @@
+     }
+ 
+     if (report != NULL) {
+-        report_nkro_t temp_report_nkro = *report;
+-        uint8_t key_count              = 0;
+-
+-        temp_report_keyboard.mods = temp_report_nkro.mods;
+-        for (uint8_t i = 0; i < NKRO_REPORT_BITS; i++) {
+-            key_count += __builtin_popcount(temp_report_nkro.bits[i]);
+-        }
+-
+-        // find key up and del it.
+-        for (uint8_t i = 0; i < KEYBOARD_REPORT_KEYS && temp_report_keyboard.keys[i]; i++) {
+-            uint8_t usageid = 0x00;
+-            uint8_t n;
+-
+-            for (uint8_t c = 0; c < key_count; c++) {
+-                for (n = 0; n < NKRO_REPORT_BITS && !temp_report_nkro.bits[n]; n++) {}
+-                usageid = (n << 3) | biton(temp_report_nkro.bits[n]);
+-#ifdef NKRO_ENABLE
+-                del_key_bit(&temp_report_nkro, usageid);
+-#endif
+-                if (usageid == temp_report_keyboard.keys[i]) {
+-                    break;
+-                }
+-            }
+-
+-            if (usageid != temp_report_keyboard.keys[i]) {
+-                temp_report_keyboard.keys[i] = 0x00;
+-            }
+-        }
+-
+-        /*
+-         * Use NKRO for sending when more than 6 keys are pressed
+-         * to solve the issue of the lack of a protocol flag in wireless mode.
+-         */
+-
+-        temp_report_nkro = *report;
+-
+-        for (uint8_t i = 0; i < key_count; i++) {
+-            uint8_t usageid;
+-            uint8_t idx, n = 0;
+-
+-            for (n = 0; n < NKRO_REPORT_BITS && !temp_report_nkro.bits[n]; n++) {}
+-            usageid = (n << 3) | biton(temp_report_nkro.bits[n]);
+-#ifdef NKRO_ENABLE
+-            del_key_bit(&temp_report_nkro, usageid);
+-#endif
+-
+-            for (idx = 0; idx < KEYBOARD_REPORT_KEYS; idx++) {
+-                if (temp_report_keyboard.keys[idx] == usageid) {
+-                    break;
+-                }
+-                if (temp_report_keyboard.keys[idx] == 0x00) {
+-                    temp_report_keyboard.keys[idx] = usageid;
+-                    break;
+-                }
+-            }
+-
+-            if (idx == KEYBOARD_REPORT_KEYS && (usageid < (MD_SND_CMD_NKRO_LEN * 8))) {
+-                wls_report_nkro[usageid / 8] |= 0x01 << (usageid % 8);
+-            }
+-        }
++        nut_split_report(report, &temp_report_keyboard, wls_report_nkro);
+     } else {
+         memset(&temp_report_keyboard, 0, sizeof(temp_report_keyboard));
+     }

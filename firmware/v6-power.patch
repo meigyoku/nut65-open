@@ -1,0 +1,26 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -410,7 +410,9 @@
+ #ifdef WIRELESS_ENABLE
+     wireless_init();
+ #if !(defined(MM_BT_DEF_PIN) && defined(MM_2G4_DEF_PIN))
+-    wireless_devs_change(!DEVS_USB, confinfo.devs, false);
++    // Route reports to the saved slot before the first keyboard task.
++    // The module still receives its delayed startup commands at 100 ms.
++    wireless_devs_change(wireless_get_current_devs(), confinfo.devs, false);
+ #endif
+     post_init_timer = timer_read32();
+ #endif
+--- a/tmk_core/protocol/chibios/chibios.c
++++ b/tmk_core/protocol/chibios/chibios.c
+@@ -171,6 +171,10 @@
+ }
+ 
+ void protocol_post_init(void) {
++#if defined(NUT_MODEL)
++    // keyboard_post_init_kb may already have selected a wireless driver.
++    if (host_get_driver()) return;
++#endif
+     host_set_driver(driver);
+ }
+ 

@@ -1,0 +1,285 @@
+diff --git a/platforms/chibios/drivers/ws2812_spi.c b/platforms/chibios/drivers/ws2812_spi.c
+--- a/platforms/chibios/drivers/ws2812_spi.c
++++ b/platforms/chibios/drivers/ws2812_spi.c
+@@ -1,4 +1,5 @@
+ #include "ws2812.h"
++#include <string.h>
+ #include "gpio.h"
+ #include "util.h"
+ #include "chibios_config.h"
+@@ -86,56 +87,16 @@
+ #define RESET_SIZE (1000 * WS2812_TRST_US / (2 * WS2812_TIMING))
+ #define PREAMBLE_SIZE 4
+ 
+-static uint8_t txbuf[PREAMBLE_SIZE + DATA_SIZE + RESET_SIZE] = {0};
++static uint8_t txbuf[PREAMBLE_SIZE + DATA_SIZE + RESET_SIZE] __attribute__((aligned(2)));
+ 
+-/*
+- * As the trick here is to use the SPI to send a huge pattern of 0 and 1 to
+- * the ws2812b protocol, we use this helper function to translate bytes into
+- * 0s and 1s for the LED (with the appropriate timing).
+- */
+-static uint8_t get_protocol_eq(uint8_t data, int pos) {
+-    uint8_t eq = 0;
+-    if (data & (1 << (2 * (3 - pos))))
+-        eq = 0b1110;
+-    else
+-        eq = 0b1000;
+-    if (data & (2 << (2 * (3 - pos))))
+-        eq += 0b11100000;
+-    else
+-        eq += 0b10000000;
+-    return eq;
+-}
+-
+-static void set_led_color_rgb(rgb_led_t color, int pos) {
+-    uint8_t* tx_start = &txbuf[PREAMBLE_SIZE];
+-
+-#if (WS2812_BYTE_ORDER == WS2812_BYTE_ORDER_GRB)
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + j] = get_protocol_eq(color.g, j);
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE + j] = get_protocol_eq(color.r, j);
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE * 2 + j] = get_protocol_eq(color.b, j);
+-#elif (WS2812_BYTE_ORDER == WS2812_BYTE_ORDER_RGB)
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + j] = get_protocol_eq(color.r, j);
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE + j] = get_protocol_eq(color.g, j);
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE * 2 + j] = get_protocol_eq(color.b, j);
+-#elif (WS2812_BYTE_ORDER == WS2812_BYTE_ORDER_BGR)
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + j] = get_protocol_eq(color.b, j);
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE + j] = get_protocol_eq(color.g, j);
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE * 2 + j] = get_protocol_eq(color.r, j);
+-#endif
+-#ifdef WS2812_RGBW
+-    for (int j = 0; j < 4; j++)
+-        tx_start[BYTES_FOR_LED * pos + BYTES_FOR_LED_BYTE * 3 + j] = get_protocol_eq(color.w, j);
+-#endif
+-}
++// Each two-bit pair maps to one SPI byte. Store pairs in wire order so
++// constant-size copies work without aliasing or assuming native endianness.
++static const uint8_t ws2812_symbols[16][2] __attribute__((aligned(2))) = {
++    {0x88, 0x88}, {0x88, 0x8E}, {0x88, 0xE8}, {0x88, 0xEE},
++    {0x8E, 0x88}, {0x8E, 0x8E}, {0x8E, 0xE8}, {0x8E, 0xEE},
++    {0xE8, 0x88}, {0xE8, 0x8E}, {0xE8, 0xE8}, {0xE8, 0xEE},
++    {0xEE, 0x88}, {0xEE, 0x8E}, {0xEE, 0xE8}, {0xEE, 0xEE},
++};
+ 
+ void ws2812_init(void) {
+     palSetLineMode(WS2812_DI_PIN, WS2812_MOSI_OUTPUT_MODE);
+@@ -188,8 +149,15 @@
+ }
+ 
+ void ws2812_setleds(rgb_led_t* ledarray, uint16_t leds) {
+-    for (uint8_t i = 0; i < leds; i++) {
+-        set_led_color_rgb(ledarray[i], i);
++    // QMK packs rgb_led_t in WS2812_BYTE_ORDER (GRB on both NUT65s).
++    _Static_assert(sizeof(rgb_led_t) == WS2812_CHANNELS, "Unexpected LED layout");
++    const uint8_t *src = (const uint8_t *)ledarray;
++    uint8_t *dst = txbuf + PREAMBLE_SIZE;
++    for (size_t i = 0; i < (size_t)leds * WS2812_CHANNELS; ++i) {
++        uint8_t value = src[i];
++        memcpy(dst, ws2812_symbols[value >> 4], 2);
++        memcpy(dst + 2, ws2812_symbols[value & 15], 2);
++        dst += BYTES_FOR_LED_BYTE;
+     }
+ 
+     // Send async - each led takes ~0.03ms, 50 leds ~1.5ms, animations flushing faster than send will cause issues.
+diff --git a/quantum/rgb_matrix/rgb_matrix_drivers.h b/quantum/rgb_matrix/rgb_matrix_drivers.h
+--- a/quantum/rgb_matrix/rgb_matrix_drivers.h
++++ b/quantum/rgb_matrix/rgb_matrix_drivers.h
+@@ -35,6 +35,7 @@
+ #    include "snled27351.h"
+ #elif defined(RGB_MATRIX_WS2812)
+ #    include "ws2812.h"
++void rgb_matrix_ws2812_invalidate(void);
+ #endif
+ 
+ typedef struct {
+diff --git a/quantum/rgb_matrix/rgb_matrix_drivers.c b/quantum/rgb_matrix/rgb_matrix_drivers.c
+--- a/quantum/rgb_matrix/rgb_matrix_drivers.c
++++ b/quantum/rgb_matrix/rgb_matrix_drivers.c
+@@ -17,6 +17,7 @@
+ #include "rgb_matrix_drivers.h"
+ 
+ #include <stdbool.h>
++#include <string.h>
+ #include "keyboard.h"
+ #include "color.h"
+ #include "util.h"
+@@ -148,18 +149,25 @@
+ 
+ // LED color buffer
+ rgb_led_t rgb_matrix_ws2812_array[WS2812_LED_COUNT];
+-bool      ws2812_dirty = false;
++static rgb_led_t last_frame[WS2812_LED_COUNT];
++static bool frame_valid;
++
++void rgb_matrix_ws2812_invalidate(void) {
++    frame_valid = false;
++}
+ 
+ static void init(void) {
+     ws2812_init();
+-    ws2812_dirty = false;
++    rgb_matrix_ws2812_invalidate();
+ }
+ 
+ static void flush(void) {
+-    if (ws2812_dirty) {
+-        ws2812_setleds(rgb_matrix_ws2812_array, WS2812_LED_COUNT);
+-        ws2812_dirty = false;
+-    }
++    // A base effect, the strip clamp and the indicators can all write a
++    // pixel within one frame. Compare only the final, composited result.
++    if (frame_valid && !memcmp(last_frame, rgb_matrix_ws2812_array, sizeof(last_frame))) return;
++    ws2812_setleds(rgb_matrix_ws2812_array, WS2812_LED_COUNT);
++    memcpy(last_frame, rgb_matrix_ws2812_array, sizeof(last_frame));
++    frame_valid = true;
+ }
+ 
+ // Set an led in the buffer to a color
+@@ -177,11 +185,6 @@
+     }
+ #    endif
+ 
+-    if (rgb_matrix_ws2812_array[i].r == r && rgb_matrix_ws2812_array[i].g == g && rgb_matrix_ws2812_array[i].b == b) {
+-        return;
+-    }
+-
+-    ws2812_dirty                 = true;
+     rgb_matrix_ws2812_array[i].r = r;
+     rgb_matrix_ws2812_array[i].g = g;
+     rgb_matrix_ws2812_array[i].b = b;
+diff --git a/quantum/rgb_matrix/rgb_matrix.c b/quantum/rgb_matrix/rgb_matrix.c
+--- a/quantum/rgb_matrix/rgb_matrix.c
++++ b/quantum/rgb_matrix/rgb_matrix.c
+@@ -17,6 +17,7 @@
+  */
+ 
+ #include "rgb_matrix.h"
++#include "gpio.h"
+ #include "progmem.h"
+ #include "eeprom.h"
+ #include "eeconfig.h"
+@@ -344,6 +345,10 @@
+ }
+ 
+ static void rgb_task_flush(uint8_t effect) {
++    // SPIM2 still reads its only encoded buffer from the ISR. Stay in
++    // FLUSHING until the next available scan, including for a final blackout.
++    if (WS2812_SPI_DRIVER.state != SPI_READY) return;
++
+     // update last trackers after the first full render so we can init over several frames
+     rgb_last_effect = effect;
+     rgb_last_enable = rgb_matrix_config.enable;
+@@ -356,7 +361,8 @@
+ }
+ 
+ void rgb_matrix_task(void) {
+-    if (!rgb_matrix_power_enabled()) {
++    if (!rgb_matrix_power_enabled() || !gpio_read_pin(LED_POWER_EN_PIN)) {
++        rgb_matrix_ws2812_invalidate();
+         // Keep deferred user settings writes even while the LEDs are unpowered.
+         eeconfig_flush_rgb_matrix(false);
+         // Resume with a complete fresh frame, never a partial pre-ECO buffer.
+@@ -364,6 +370,16 @@
+         rgb_last_effect = UINT8_MAX;
+         return;
+     }
++    // B6 can hand the strip back to QMK without changing a single pixel
++    // in the buffer. This also happens on entry to the temporary Fn view.
++    static bool music_owned_strip;
++    bool music = gpio_read_pin(HS_MUSIC_CUT_PIN);
++    if (music_owned_strip && !music) {
++        rgb_matrix_ws2812_invalidate();
++        rgb_task_state = STARTING;
++        rgb_last_effect = UINT8_MAX;
++    }
++    music_owned_strip = music;
+     rgb_task_timers();
+ 
+     // Ideally we would also stop sending zeros to the LED driver PWM buffers
+diff --git a/keyboards/leku/nut65/nut65.c b/keyboards/leku/nut65/nut65.c
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -1158,4 +1158,8 @@
+ bool rgb_matrix_indicators_kb(void) {
+     // Only run full-board overlays once after the last batch of a frame.
++#if NUT_MODEL == 2
++    // Clear the CU indicators before painting battery status in modes 29/32.
++    for (uint8_t i = 0; i < NUT_FIRST; ++i) rgb_matrix_set_color(i, RGB_BLACK);
++#endif
+     if (rgb_matrix_get_mode() == 29 || rgb_matrix_get_mode() == 32) {
+         if (ind_status == ind_state_none && !test_white_light_flag && confinfo.hs_led_tog_flag) {
+@@ -1170,8 +1174,5 @@
+         }
+     }
+-#if NUT_MODEL == 2
+-        // CU only has eight indicators before the strip; keep the idle ones dark.
+-        for (uint8_t i = 0; i < NUT_FIRST; ++i) rgb_matrix_set_color(i, RGB_BLACK);
+-#else
++#if NUT_MODEL == 1
+         extern LED_TYPE rgb_matrix_ws2812_array[RGB_MATRIX_LED_COUNT];
+         for (uint8_t i = 10; i <= 14; ++i) {
+diff --git a/keyboards/leku/nut65/rgb_record/rgb_record.c b/keyboards/leku/nut65/rgb_record/rgb_record.c
+--- a/keyboards/leku/nut65/rgb_record/rgb_record.c
++++ b/keyboards/leku/nut65/rgb_record/rgb_record.c
+@@ -46,25 +46,6 @@
+ static uint8_t rgbrec_buffer[MATRIX_ROWS * MATRIX_COLS * 2];
+ extern const uint16_t PROGMEM rgbrec_default_effects[RGBREC_CHANNEL_NUM][MATRIX_ROWS][MATRIX_COLS];
+ 
+-static bool find_matrix_row_col(uint8_t index, uint8_t *row, uint8_t *col) {
+-    uint8_t i, j;
+-
+-    for (i = 0; i < MATRIX_ROWS; i++) {
+-        for (j = 0; j < MATRIX_COLS; j++) {
+-            if (g_led_config.matrix_co[i][j] != NO_LED) {
+-                if (g_led_config.matrix_co[i][j] == index) {
+-                    *row = i;
+-                    *col = j;
+-
+-                    return true;
+-                }
+-            }
+-        }
+-    }
+-
+-    return false;
+-}
+-
+ static inline RGB hs_to_rgb(uint8_t h, uint8_t s) {
+ 
+     if ((h == 0) && (s == 0)) {
+@@ -159,17 +140,15 @@
+ }
+ 
+ void rgbrec_play(uint8_t led_min, uint8_t led_max) {
+-    uint8_t row = 0xFF, col = 0xFF;
+-    uint16_t hs_color;
+-
+     rgbrec_info.value = rgb_matrix_get_val();
+-
+-    for (uint8_t i = led_min; i < led_max; i++) {
+-        if (find_matrix_row_col(i, &row, &col)) {
+-            if (p_rgbrec_effects != NULL) {
+-                hs_color = p_rgbrec_effects[row][col];
+-                rgb_matrix_set_hs(i, hs_color);
+-            }
++    if (!p_rgbrec_effects) return;
++
++    // The two layouts map each matrix cell to at most one distinct LED.
++    // Walk 90 cells per batch, including any mapped strip LEDs on row 5.
++    for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
++        for (uint8_t col = 0; col < MATRIX_COLS; ++col) {
++            uint8_t i = g_led_config.matrix_co[row][col];
++            if (i >= led_min && i < led_max) rgb_matrix_set_hs(i, p_rgbrec_effects[row][col]);
+         }
+     }
+ }

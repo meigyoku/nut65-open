@@ -1,0 +1,475 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -73,7 +73,6 @@
+ static uint32_t hs_freq_timer = 0;
+ bool test_white_light_flag    = false;
+ uint8_t test_color_cnt        = 0;
+-uint8_t mac_status            = false;
+ static bool shifted           = false;
+ bool hs_frequency_test        = false;
+ bool hs_rgb_blink_flag        = false;
+@@ -87,11 +86,6 @@
+ static bool hs_charing_filp     = false;
+ 
+ uint8_t rl_rgb_brightness_val   = 0;
+-
+-static bool linker_ok = false;
+-static uint32_t linker_time = 0;
+-bool linker_blink = false;
+-void hs_rgb_blink_hook_user(void);
+ 
+ void bat_indicators_hook(uint8_t index);
+ void ind_indicators_hook(uint8_t index);
+@@ -517,108 +511,12 @@
+     hs_mode_scan(false, confinfo.devs, confinfo.last_btdevs);
+ }
+ 
+-bool state = false;
+-uint32_t wls_process_long_press(uint32_t trigger_time, void *cb_arg) {
+-    uint16_t keycode = *((uint16_t *)cb_arg);
+-
++#include "nut_apple.inc"
++#include "nut_status.inc"
++
++bool process_record_wls(uint16_t keycode, keyrecord_t *record) {
++    if (nut_shortcut(keycode, record)) return false;
+     switch (keycode) {
+-        case KC_BT1: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_bt) || (mode == hs_wireless) || (mode == hs_none)) {
+-                wireless_devs_change(wireless_get_current_devs(), DEVS_BT1, true);
+-                state = true;
+-                hs_rgb_blink_set_timer(timer_read32());
+-            }
+-
+-        } break;
+-        case KC_BT2: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_bt) || (mode == hs_wireless) || (mode == hs_none)) {
+-                wireless_devs_change(wireless_get_current_devs(), DEVS_BT2, true);
+-                state = true;
+-                hs_rgb_blink_set_timer(timer_read32());
+-            }
+-        } break;
+-        case KC_BT3: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_bt) || (mode == hs_wireless) || (mode == hs_none)) {
+-                wireless_devs_change(wireless_get_current_devs(), DEVS_BT3, true);
+-                state = true;
+-                hs_rgb_blink_set_timer(timer_read32());
+-            }
+-        } break;
+-        case KC_2G4: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_2g4) || (mode == hs_wireless) || (mode == hs_none)) {
+-                wireless_devs_change(wireless_get_current_devs(), DEVS_2G4, true);
+-                state = true;
+-                hs_rgb_blink_set_timer(timer_read32());
+-            }
+-        } break;
+-        case SYS_CUT: {
+-            mac_status = keymap_is_mac_system();    
+-            if (mac_status) {  
+-                
+-                set_single_persistent_default_layer(_BL);               
+-                layer_move(0); 
+-                rgb_matrix_blink_set_color(HS_RGB_BLINK_INDEX_SYS_TEM,0x00,0x00,0xff);
+-                md_send_devctrl_bat(0x81);
+-            } else { 
+-                
+-                set_single_persistent_default_layer(_MBL);               
+-                layer_move(0);
+-                rgb_matrix_blink_set_color(HS_RGB_BLINK_INDEX_SYS_TEM,0xff,0xff,0xff);
+-                md_send_devctrl_bat(0x80);
+-            } 
+-            rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_SYS_TEM, 0); 
+-            rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_SYS_TEM, 250, 3);
+-            rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_SYS_TEM);
+-        } break;
+-        default:
+-            break;
+-    }
+-
+-    return 0;
+-}
+-
+-bool process_record_wls(uint16_t keycode, keyrecord_t *record) {
+-    static uint16_t keycode_shadow                     = 0x00;
+-    static deferred_token wls_process_long_press_token = INVALID_DEFERRED_TOKEN;
+-
+-    keycode_shadow = keycode;
+-    if (record->event.pressed && (keycode == KC_USB || keycode == KC_2G4 ||
+-                                  keycode == KC_BT1 || keycode == KC_BT2 || keycode == KC_BT3)) {
+-        usb_auto_manual();
+-        // Fn+T on an automatically selected USB connection pins it to USB.
+-        if (keycode == KC_USB && confinfo.devs == DEVS_USB) eeconfig_confinfo_update();
+-    }
+-
+-#    ifndef WLS_KEYCODE_PAIR_TIME
+-#        define WLS_KEYCODE_PAIR_TIME 3000
+-#    endif
+-
+-#    define WLS_KEYCODE_EXEC(wls_dev)                                                                                          \
+-        do {                                                                                                                   \
+-            if (record->event.pressed) {                                                                                       \
+-                if (wireless_get_current_devs() != wls_dev)                                                                    \
+-                    wireless_devs_change(wireless_get_current_devs(), wls_dev, false);                                         \
+-                if (wls_process_long_press_token == INVALID_DEFERRED_TOKEN) {                                                  \
+-                    wls_process_long_press_token = defer_exec(WLS_KEYCODE_PAIR_TIME, wls_process_long_press, &keycode_shadow); \
+-                }                                                                                                              \
+-            } else {                                                                                                           \
+-                cancel_deferred_exec(wls_process_long_press_token);                                                            \
+-                wls_process_long_press_token = INVALID_DEFERRED_TOKEN;                                                         \
+-            }                                                                                                                  \
+-        } while (false)
+-
+-    switch (keycode) {
+-        case SYS_CUT:{
+-            WLS_KEYCODE_EXEC(wireless_get_current_devs());
+-        }break;
+         case BAR_FX: // Retain VIA keycode numbering. Fn+B cycles independent effects.
+             if (record->event.pressed) {
+                 nut_music(NUT_OFF);
+@@ -631,70 +529,8 @@
+             }
+             return false;
+ 
+-        case KC_BT1: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_bt) || (mode == hs_wireless) || (mode == hs_none)) {
+-                WLS_KEYCODE_EXEC(DEVS_BT1);
+-                
+-                if (record->event.pressed) {suspend_wakeup_init();state = false;
+-                hs_rgb_blink_set_timer(timer_read32());}
+-            }
+-            md_send_devctrl(0xFF);
+-            linker_ok = false;
+-        } break;
+-        case KC_BT2: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_bt) || (mode == hs_wireless) || (mode == hs_none)) {
+-                WLS_KEYCODE_EXEC(DEVS_BT2);
+-     
+-                if (record->event.pressed) {suspend_wakeup_init();state = false;
+-                hs_rgb_blink_set_timer(timer_read32());}
+-            }
+-            md_send_devctrl(0xFF);
+-            linker_ok = false;
+-        } break;
+-        case KC_BT3: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_bt) || (mode == hs_wireless) || (mode == hs_none)) {
+-                WLS_KEYCODE_EXEC(DEVS_BT3);
+-              
+-                if (record->event.pressed) {suspend_wakeup_init();state = false;
+-                hs_rgb_blink_set_timer(timer_read32());}
+-            }
+-            md_send_devctrl(0xFF);
+-            linker_ok = false;
+-        } break;
+-        case KC_2G4: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_2g4) || (mode == hs_wireless) || (mode == hs_none)) {
+-                WLS_KEYCODE_EXEC(DEVS_2G4);
+-           
+-                if (record->event.pressed) {suspend_wakeup_init();state = false;
+-                hs_rgb_blink_set_timer(timer_read32());}
+-            }
+-            md_send_devctrl(0xFF);
+-            linker_ok = false;
+-        } break;
+-
+-        case KC_USB: {
+-            uint8_t mode = confinfo.devs;
+-            hs_modeio_detection(true, &mode, confinfo.last_btdevs);
+-            if ((mode == hs_2g4) || (mode == hs_wireless) || (mode == hs_none)) {
+-                WLS_KEYCODE_EXEC(DEVS_USB);
+-                state = false;
+-                hs_rgb_blink_set_timer(timer_read32());
+-            }
+-            linker_ok = false;
+-        } break;
+-        default:
+-            return true;
+-    }
+-
+-    return false;
++        default: return true;
++    }
+ }
+ #endif
+ 
+@@ -791,11 +627,14 @@
+ 
+ 
+ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
++    nut_observe(keycode, record);
++    if (!record->event.pressed && nut_apple_key(keycode, false)) return false;
+ 
+     if (process_record_user(keycode, record) != true) {
+         return false;
+     }
+ 
++    if (record->event.pressed && nut_apple_key(keycode, true)) return false;
+     if (hs_process_record(keycode, record) != true) {
+         return false;
+     }
+@@ -1258,113 +1097,18 @@
+ #ifdef RGB_MATRIX_ENABLE
+ 
+ #    ifdef WIRELESS_ENABLE
+-bool wls_rgb_indicator_reset        = false;
+-uint32_t wls_rgb_indicator_timer    = 0x00;
+-uint32_t wls_rgb_indicator_interval = 0;
+-uint32_t wls_rgb_indicator_times    = 0;
+-uint32_t wls_rgb_indicator_index    = 0;
+-RGB wls_rgb_indicator_rgb           = {0};
+-
+-void rgb_matrix_wls_indicator_set(uint8_t index, RGB rgb, uint32_t interval, uint8_t times) {
+-
+-    wls_rgb_indicator_timer = timer_read32();
+-
+-    wls_rgb_indicator_index    = index;
+-    wls_rgb_indicator_interval = interval;
+-    wls_rgb_indicator_times    = times * 2;
+-    wls_rgb_indicator_rgb      = rgb;
+-}
+-
+ void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) {
+-
+-    if (old_devs != new_devs || reset) nut_reset_keys();
+-    wls_rgb_indicator_reset = reset;
+-
++    if (old_devs != new_devs || reset) {
++        panel.hold = 0;
++        nut_reset_keys();
++        nut_link_start(new_devs, reset);
++    }
+     if (confinfo.devs != wireless_get_current_devs()) {
+         confinfo.devs = wireless_get_current_devs();
+         if (confinfo.devs > 0 && confinfo.devs < 4) confinfo.last_btdevs = confinfo.devs;
+         eeconfig_confinfo_update();
+     }
+ 
+-    switch (new_devs) {
+-        case DEVS_BT1: {
+-            if (reset) {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_BT1, (RGB){HS_LBACK_COLOR_BT1}, 200, 1);
+-            } else {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_BT1, (RGB){HS_PAIR_COLOR_BT1}, 500, 1);
+-            }
+-        } break;
+-        case DEVS_BT2: {
+-            if (reset) {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_BT2, (RGB){HS_LBACK_COLOR_BT2}, 200, 1);
+-            } else {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_BT2, (RGB){HS_PAIR_COLOR_BT2}, 500, 1);
+-            }
+-        } break;
+-        case DEVS_BT3: {
+-            if (reset) {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_BT3, (RGB){HS_LBACK_COLOR_BT3}, 200, 1);
+-            } else {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_BT3, (RGB){HS_PAIR_COLOR_BT3}, 500, 1);
+-            }
+-        } break;
+-        case DEVS_2G4: {
+-            if (reset) {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_2G4, (RGB){HS_LBACK_COLOR_2G4}, 200, 1);
+-            } else {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_2G4, (RGB){HS_PAIR_COLOR_2G4}, 500, 1);
+-            }
+-        } break;
+-        case DEVS_USB: {
+-            if (reset) {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_USB, (RGB){HS_LBACK_COLOR_USB}, 200, 1);
+-            } else {
+-                rgb_matrix_wls_indicator_set(HS_RGB_BLINK_INDEX_USB, (RGB){HS_PAIR_COLOR_USB}, 500, 1);
+-            }
+-        } break;
+-        default:
+-            break;
+-    }
+-}
+-
+-bool rgb_matrix_wls_indicator_cb(void) {
+-
+-    if (*md_getp_state() != MD_STATE_CONNECTED) {
+-        if (!(wireless_get_current_devs() == DEVS_USB && USB_DRIVER.state == USB_ACTIVE)) wireless_devs_change_kb(wireless_get_current_devs(), wireless_get_current_devs(), wls_rgb_indicator_reset);
+-        return true;
+-    }
+-
+-    // refresh led
+-    led_wakeup();
+-
+-    return false;
+-}
+-
+-void rgb_matrix_wls_indicator(void) {
+-
+-    if (wls_rgb_indicator_timer) {
+-
+-        if (timer_elapsed32(wls_rgb_indicator_timer) >= wls_rgb_indicator_interval) {
+-            wls_rgb_indicator_timer = timer_read32();
+-
+-            if (wls_rgb_indicator_times) {
+-                wls_rgb_indicator_times--;
+-            }
+-
+-            if (wls_rgb_indicator_times <= 0) {
+-                wls_rgb_indicator_timer = 0x00;
+-                if (rgb_matrix_wls_indicator_cb() != true) {
+-                    return;
+-                }
+-            }
+-        }
+-
+-        if (wls_rgb_indicator_times % 2) {
+-            rgb_matrix_set_color(wls_rgb_indicator_index, wls_rgb_indicator_rgb.g, wls_rgb_indicator_rgb.r, wls_rgb_indicator_rgb.b);
+-        } else {
+-            rgb_matrix_set_color(wls_rgb_indicator_index, 0x00, 0x00, 0x00);
+-        }
+-    }
+ }
+ 
+ #    endif
+@@ -1437,6 +1181,7 @@
+     }
+ 
+     nut_music_task();
++    nut_status_task();
+ 
+     static uint8_t bat_once_flag = false;
+     if (!bat_once_flag) { 
+@@ -1527,25 +1272,15 @@
+             } 
+ 
+         }
+-        nut_draw_bar(rk_bat_req_flag);
++        if (!panel.showing && rgb_matrix_is_enabled()) nut_draw_bar(rk_bat_req_flag);
+ 
+         if (hs_frequency_test) {
+             rgb_matrix_set_color(HS_RGB_BLINK_INDEX_FREQ, RGB_WHITE);
+         }
+ 
+-#ifdef WIRELESS_ENABLE 
+-        hs_rgb_blink_hook_user();
+-        if (wireless_get_current_devs() != DEVS_USB) {
+-            if (!linker_blink) {
+-                rgb_matrix_wls_indicator();
+-            }
+-        } else {
+-            rgb_matrix_wls_indicator();
+-        }
+-#endif
+-
+         rgb_matrix_blink_task(0, RGB_MATRIX_LED_COUNT);
+         hs_color_test();
++        nut_draw_status();
+         return true;
+ }
+ 
+@@ -1647,23 +1382,3 @@
+         default: rl_rgb_brightness_val = 55; break;
+     }
+ }
+-
+-void hs_rgb_blink_hook_user(void) { 
+-    if (wireless_get_current_devs() == DEVS_USB) { 
+-        return;
+-    } 
+-
+-    if (*md_getp_state() == MD_STATE_CONNECTED) {
+-        linker_ok = true;
+-        linker_time = timer_read32();
+-    } else {
+-        if (linker_ok) { 
+-            linker_blink = true;
+-            if (timer_elapsed32(linker_time) > 2000) {
+-                linker_ok = false;
+-            } 
+-        } else {
+-            linker_blink = false;
+-        }
+-    }    
+-}
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -83,18 +83,12 @@
+     return hs_linker_rgb_timer;
+ }
+ 
+-extern bool state;
+ 
+ bool hs_rgb_blink_hook() {
+     static uint8_t last_status;
+     uint8_t status = *md_getp_state();
+     if (last_status != status) {
+-        uint8_t dev = wireless_get_current_devs();
+         hs_rgb_blink_set_timer(timer_read32());
+-        if (dev != DEVS_USB && status == MD_STATE_DISCONNECTED && last_status == MD_STATE_CONNECTED) {
+-            extern void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset);
+-            wireless_devs_change_kb(dev, dev, false);
+-        }
+         last_status = status;
+     }
+     return true;
+@@ -186,7 +180,6 @@
+     gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+ #endif
+ 
+-    state = false;
+ }
+ 
+ void lpwr_stop_hook_post(void) {
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -115,6 +115,7 @@
+     bool changed = (old_devs == DEVS_USB) ? (new_devs != DEVS_USB) : (new_devs == DEVS_USB);
+ 
+     if (wls_devs != new_devs || reset) {
++        nut_apple_release();
+         clear_keys();
+         clear_mods();
+         clear_weak_mods();
+--- a/keyboards/leku/nut65/keymaps/default/keymap.c
++++ b/keyboards/leku/nut65/keymaps/default/keymap.c
+@@ -91,7 +91,7 @@
+ };
+ #ifdef ENCODER_MAP_ENABLE
+ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
+-    [0] = {ENCODER_CCW_CW(HS_VOLU, HS_VOLD)},
++    [0] = {ENCODER_CCW_CW(KC_VOLU, KC_VOLD)},
+     [1] = {ENCODER_CCW_CW(_______, _______)},
+     [2] = {ENCODER_CCW_CW(_______, _______)},
+     [3] = {ENCODER_CCW_CW(_______, _______)},
+--- a/quantum/rgb_matrix/rgb_matrix.c
++++ b/quantum/rgb_matrix/rgb_matrix.c
+@@ -375,6 +375,19 @@
+                              false;
+ 
+     uint8_t effect = suspend_backlight || !rgb_matrix_config.enable ? 0 : rgb_matrix_config.mode;
++
++    // Run the temporary status renderer even with RGB disabled in VIA.
++    // Restart an unfinished frame on entry/exit so the final black frame
++    // cannot be skipped if the user releases Fn during a flush.
++    extern bool nut_status_frame(void);
++    static bool was_status;
++    bool status = !suspend_backlight && nut_status_frame();
++    if (status != was_status) {
++        rgb_task_state = STARTING;
++        rgb_last_effect = UINT8_MAX;
++        was_status = status;
++    }
++    if (status) effect = RGB_MATRIX_CUSTOM_NUT_DARK;
+ 
+     switch (rgb_task_state) {
+         case STARTING:

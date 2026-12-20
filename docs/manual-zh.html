@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NUT65 Open · V9 RC1 · 固件使用手册</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<section id="cover">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>使用手册</span></header>
+<div class="hero">NUT65 <em>Open</em></div>
+<h1>固件使用手册</h1>
+<p>适用于 NUT65 普通版与 NUT65 CU 版　/　V9 RC1</p>
+<figure class="board" data-board="hero" aria-label="普通版键盘与前沿 RGB 灯带示意图"></figure>
+<h2>快速查阅</h2>
+<nav>
+<a href="#connect"><b>02</b>连接与配对<span>↗</span></a>
+<a href="#keys"><b>03</b>Fn 快捷键与功能行<span>↗</span></a>
+<a href="#driver"><b>04</b>配置 Studio 与备份<span>↗</span></a>
+<a href="#light"><b>05</b>灯光与电量<span>↗</span></a>
+<a href="#sleep"><b>06</b>输入与无线休眠<span>↗</span></a>
+<a href="#via"><b>07</b>改键、宏与 VIA<span>↗</span></a>
+<a href="#care"><b>08</b>固件升级与恢复<span>↗</span></a>
+</nav>
+<aside class="warn"><b>刷写前请先看第 8 页</b> 两版固件不能混刷。请先备份配置并准备好对应型号的恢复镜像。此版本为发布候选版，普通版与 CU 版均待实机验证。</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span>简体中文<strong>01</strong> / 08</span></footer>
+</section>
+
+<section id="connect">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>连接与配对</span></header>
+<h1>连接与配对</h1>
+<p class="lead">按住 <kbd class="fn">Fn</kbd>，点按下方任意一键切换通道。首次无线配对时，同时按住两个键约 3 秒。进入配对前松开任意一键即可取消。</p>
+<div class="channels">
+<div><kbd class="fn">Q</kbd><b>蓝牙 1</b></div>
+<div><kbd class="fn">W</kbd><b>蓝牙 2</b></div>
+<div><kbd class="fn">E</kbd><b>蓝牙 3</b></div>
+<div><kbd class="fn">R</kbd><b>2.4 GHz</b></div>
+<div><kbd>T</kbd><b>USB 有线</b></div>
+</div>
+<h2>USB 有线 <small>白灯</small></h2>
+<p>用 USB 数据线连接电脑，按 <b>Fn + T</b>，在文本编辑器里试打几个字。建议用有线连接配置 Studio 和 VIA，刷写固件时必须使用数据线。</p>
+<h2>蓝牙 <small>蓝灯</small></h2>
+<p>按住 <b>Fn + Q</b> 至 Q 键蓝灯快闪，在电脑或手机的蓝牙列表中选择 <b>NUT65 BT1</b> 或 <b>NUT65 CU BT1</b>。第二台设备用 W 对应的 BT2，第三台用 E 对应的 BT3。配对后短按组合键即可回连。</p>
+<h2>2.4 GHz 接收器 <small class="green">绿灯</small></h2>
+<p>插入配套接收器，按 <b>Fn + R</b> 尝试连接。若需重新配对，按住 Fn + R 至 R 键绿灯快闪，再拔下接收器并重新插入。</p>
+<h2>看懂连接指示灯</h2>
+<div class="signals">
+<div><i style="--t:22px;--n:3"></i><b>慢闪</b><p>正在回连</p></div>
+<div><i style="--t:6px;--n:11"></i><b>快闪</b><p>正在配对</p></div>
+<div><i style="--t:19px;--n:2"></i><b>连亮两次</b><p>已连接</p></div>
+<div><i style="--t:14px;--n:3;--c:#ed4b48"></i><b>红闪三次</b><p>连接被拒绝</p></div>
+</div>
+<h2>开机动画</h2>
+<p>五颗彩虹灯依次扫过普通版的主键区或 CU 版的灯带。按任意键可提前结束，随后恢复原灯效。全局关灯时跳过动画，CU 版显示电量或音乐律动时也会跳过。</p>
+<aside><b>边充电边打字</b> 仅充电时保持无线连接。电脑通过数据线识别键盘后，键盘会自动切换至有线，拔线时回到原无线通道。插线期间手动选择过通道时，以手动选择为准。</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>02</strong> / 08</span></footer>
+</section>
+
+<section id="keys">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>FN 快捷键与功能行</span></header>
+<h1>Fn 快捷键与功能行</h1>
+<p class="lead">按住底行的 Fn，再按图中标出的键。单独按住 Fn 不再显示状态。灯光快捷键见<a href="#light">第 5 页</a>。长按 <b>Fn + Esc</b> 超过 5 秒会清除设置。</p>
+<figure class="board" data-board="keys" aria-label="默认键位及快捷键分组"></figure>
+<div class="legend">
+<span><i style="background:#1551ea"></i>Fn 键</span>
+<span><i style="background:#97c9ff"></i>连接与系统</span>
+<span><i style="background:#82dbc9"></i>灯光与电量</span>
+<span><i style="background:#c4adff"></i>功能与输入</span>
+<span><i style="background:#ffccac"></i>维护</span>
+</div>
+<div class="actions">
+<div><b>Fn + Q / W / E</b>蓝牙 1 / 2 / 3</div>
+<div><b>Fn + R / T</b>2.4 GHz / USB 有线</div>
+<div><b>Fn + M （3 秒）</b>切换 Windows / Mac</div>
+<div><b>Fn + N</b>切换全键无冲（NKRO）</div>
+<div><b>Fn + 左 Win</b>锁定或解锁 Win 键，仅 Win 层</div>
+<div><b>Fn + 左 Ctrl</b>开关充电指示灯</div>
+<div><b>Fn + H / J</b>Scroll Lock / Pause</div>
+<div><b>Fn + K / L</b>Home / End</div>
+<div><b>Fn + Tab</b>输入反引号（&#96;）</div>
+<div><b>Fn + 空格</b>按住时临时显示电量条</div>
+</div>
+<h2>切换 Fn Lock</h2>
+<p>按 <b>Fn + 右 Alt 所在键</b>（Mac 模式下为右 Command）。断电后保留两个系统各自的开关状态。</p>
+<table>
+<tr><th>系统与操作</th><th>Fn Lock 关闭（默认）</th><th>Fn Lock 开启</th></tr>
+<tr><td>Windows · 单按数字行</td><td>数字和符号</td><td>F1 至 F12</td></tr>
+<tr><td>Windows · Fn + 数字行</td><td>F1 至 F12</td><td>应用启动与媒体控制</td></tr>
+<tr><td>Mac · 单按数字行</td><td>数字和符号</td><td>数字和符号</td></tr>
+<tr><td>Mac · Fn + 数字行</td><td>下图中的系统功能</td><td>默认位置改为 F1 至 F12</td></tr>
+</table>
+<h3>Mac 默认功能 <small>关闭 Fn Lock，按住 Fn 再按下列键</small></h3>
+<div class="macrow">
+<span><b>1</b>屏幕亮度减</span>
+<span><b>2</b>屏幕亮度加</span>
+<span><b>3</b>调度中心</span>
+<span><b>4</b>聚焦搜索</span>
+<span><b>5</b>听写</span>
+<span><b>6</b>专注模式</span>
+<span><b>7</b>上一首</span>
+<span><b>8</b>播放 / 暂停</span>
+<span><b>9</b>下一首</span>
+<span><b>0</b>静音</span>
+<span><b>-</b>音量减</span>
+<span><b>=</b>音量加</span>
+</div>
+<p class="sub">默认 Fn + 6 有线时发送 Focus，无线时发送 F6。Mac 的 Fn Lock 只切换默认绑定，自定义改键优先。</p>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>03</strong> / 08</span></footer>
+</section>
+
+<section id="driver">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>配置 STUDIO 与备份</span></header>
+<h1>配置 Studio 与备份</h1>
+<p class="lead">用桌面版 Chrome 或 Edge 打开 <b>NUT65.html</b>。首次打开默认为英文，选择「简体中文」即可切换，浏览器在本地记住语言偏好。切换会断开连接并重新加载页面，请先导出草稿。</p>
+<div class="flow"><b>连接键盘</b><span>→</span><b>备份配置</b><span>→</span><b>编辑草稿</b><span>→</span><b>应用并核对</b></div>
+<ol class="steps">
+<li><h3>用 USB 数据线连接</h3><p>拔下接收器，关闭 VIA 和其他驱动，只接要调整的键盘。按 Fn + T，点「连接键盘」并授权。若已识别授权设备，点「读取 VIA」。</p></li>
+<li><h3>备份键盘原值</h3><p>离线预览显示默认键图。连接后等待读取完成，核对型号、版本和实际键位。在「下载中心」选择「键盘已读值」，再点「完整备份」。宏可能含有私人文字，请妥善保管。</p></li>
+<li><h3>检查草稿，松开按键</h3><p>点「应用到键盘」，核对改动后点「确认写入」。中断时可能只有部分改动生效。请先导出草稿，再重新连接并读取核对。音乐律动按钮即时生效。</p></li>
+</ol>
+<h2>在「下载中心」选对文件</h2>
+<table>
+<tr><th>文件</th><th>保存的内容与用途</th></tr>
+<tr><td>完整备份</td><td>五层键位、宏、15 项参数和 RGB 总开关，不含配对和录色图案。</td></tr>
+<tr><td>VIA 布局</td><td>用 <code>*.layout.json</code> 在 Studio 和 VIA 之间交换键位与宏。</td></tr>
+<tr><td>单独保存参数</td><td>仅含 8 项灯光、3 项输入、4 项休眠参数。</td></tr>
+<tr><td>VIA 键盘定义</td><td>供 VIA 识别键盘型号与布局，无法恢复你的配置。</td></tr>
+</table>
+<aside><b>恢复备份</b> 点「导入配置」，选择同型号的文件。导入只更新预览。旧版备份可能覆盖 Mac Fn 数字行，请先核对再应用。</aside>
+<h2>检查设备与按键</h2>
+<p>进入「测试」，在「设备信息」查看上次读取的电量、供电、系统模式和 Fn Lock。点「开始测试」逐一检查 67 个开关。切页或失去焦点时自动停止。此功能无法测量端到端延迟。</p>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>04</strong> / 08</span></footer>
+</section>
+
+<section id="light">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>灯光与电量</span></header>
+<h1>灯光与电量</h1>
+<p class="lead">普通版主区有 71 颗灯，含空格补光。CU 版有 8 颗指示灯。两版均有 80 颗灯珠的灯带。按住 <b>Fn + 空格</b> 临时显示电量条，全局关灯时也可用。松开空格后恢复。</p>
+<figure>
+<div class="bars">
+<div class="bar"><span>RGB 联动</span><div data-led="rgb"></div></div>
+<div class="bar"><span>独立 · 蓝色</span><div data-led="blue"></div></div>
+<div class="bar"><span>电量 · 75%</span><div data-led="75"></div></div>
+<div class="bar"><span>电量 · 20%</span><div data-led="20"></div></div>
+</div>
+<figcaption>灯带示意图。电量 75% 时亮 60 颗，20% 时亮 16 颗。方向和颜色以实物为准。</figcaption>
+</figure>
+<h2>选择灯带模式</h2>
+<p>按 <b>Fn + Backspace</b> 在 <strong>RGB 联动、独立灯效与电量显示</strong> 之间循环切换。若已开启音乐律动，第一次按键只退出律动。拾音由键盘自带的小板完成。</p>
+<table>
+<tr><th>默认组合键</th><th>作用</th></tr>
+<tr><td>Fn + 反斜杠（&#92;）</td><td>切换主灯效，联动模式下灯带同步变化。</td></tr>
+<tr><td>Fn + Enter</td><td>调整主灯颜色，建议在常亮效果下使用。</td></tr>
+<tr><td>Fn + 方向键</td><td>↑ / ↓ 调高或调低主灯亮度，← / → 减慢或加快主灯动画。</td></tr>
+<tr><td>Fn + B</td><td>进入独立灯带模式，再按循环切换独立灯效。</td></tr>
+<tr><td>Fn + PgUp / PgDn</td><td>调高或调低独立灯带或电量条亮度，共五档。</td></tr>
+<tr><td>Fn + End</td><td>开启音乐律动，再按切换效果。</td></tr>
+<tr><td>Fn + Home</td><td>启动拾音板校准，等待提示结束再切换效果。</td></tr>
+</table>
+<h2>看懂灯带</h2>
+<div class="split">
+<div><h3>13 个独立选项</h3><p>可选向左或向右流动的彩虹、中心彩虹、霓虹呼吸，或红、橙、黄、绿、青、蓝、紫、白八种常亮颜色及关闭。</p></div>
+<div><h3>电量颜色</h3><p>低于 25% 时为红色，达到 25% 后为绿色。电量为零或尚未取得读数时，电量条全灭。</p></div>
+</div>
+<aside><b>关闭灯光供电</b> 在「灯光」中关闭「全部 RGB 灯光」并应用，确保已退出音乐律动。连接提示和临时电量条仍可短暂亮灯。V9 在联动且亮度为零时也可断电，但指示灯、音乐律动和录色可能需要继续供电。</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>05</strong> / 08</span></footer>
+</section>
+
+<section id="sleep">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>输入与无线休眠</span></header>
+<h1>输入与无线休眠</h1>
+<p class="lead">浅睡与深睡都从最后一次输入开始计时。下图以 2.4 GHz 的默认设置为例。</p>
+<svg viewBox="0 0 684 114" aria-label="2.4 GHz 无线休眠时间线示意">
+<rect width="684" height="114" fill="#f1f7ff"/>
+<g font-size="14.5" font-weight="600" fill="#132644"><text x="25" y="30">最后一次输入</text><text x="225" y="30">30 秒</text><text x="461" y="30">10 分钟</text></g>
+<path d="M30 54H231" stroke="#9fc9fd" stroke-width="6"/><path d="M231 54H466" stroke="#3479ef" stroke-width="6"/><path d="M466 54H653" stroke="#192f5d" stroke-width="6"/>
+<g fill="white" stroke-width="4"><circle cx="30" cy="54" r="6" stroke="#659ff7"/><circle cx="231" cy="54" r="6" stroke="#1457ef"/><circle cx="466" cy="54" r="6" stroke="#192f5d"/></g>
+<g fill="#415472" font-size="14"><text x="25" y="88">正常工作</text><text x="225" y="88">浅睡 · 熄灯</text><text x="461" y="88">深睡 · 减少定时检查</text></g>
+</svg>
+<h2>新装 V9 的默认值</h2>
+<table>
+<tr><th>连接方式</th><th>目标回报率</th><th>浅睡</th><th>深睡</th></tr>
+<tr><td>USB 有线</td><td>1,000 Hz</td><td>无</td><td>无</td></tr>
+<tr><td>2.4 GHz</td><td>1,000 Hz</td><td>30 秒</td><td>10 分钟</td></tr>
+<tr><td>蓝牙 1 / 2 / 3</td><td>125 Hz</td><td>15 秒</td><td>15 分钟</td></tr>
+</table>
+<p class="sub">表中回报率为配置目标。升级后可能沿用之前的休眠时间。三个蓝牙槽共用同一组时间。</p>
+<h2>在「休眠」中选择两档时间</h2>
+<p>浅睡可选 5 至 240 秒的预设值，深睡可选 1 至 30 分钟的预设值，均可单独关闭。两档都开启时，深睡必须晚于浅睡。按住键、配对和待发输入等操作会推迟休眠。</p>
+<p>浅睡关闭灯光和拾音，深睡还会暂停灯光传输。两档均保留无线通道，正常待机时固件不主动断连。按键可触发唤醒并恢复扫描。主机休眠、接收器断电或无线干扰仍可能导致掉线。</p>
+<h2>在「输入」中调整按键响应</h2>
+<div class="split">
+<div><h3>按下与松开去抖</h3><p>每个按键独立计时。按下和松开默认各 4.0 毫秒，可在 0 至 8 毫秒间以 0.1 毫秒调整。设为 0 会直接采用本次扫描结果。出现重复输入时，先恢复默认值。</p></div>
+<div><h3>SOCD 后按优先</h3><p>默认关闭。开启后，仅处理 W / S 和 A / D。按住 A 再按 D 时输出 D，松开 D 后恢复 A。两组独立工作，方向键不受影响。</p></div>
+</div>
+<aside><b>电量耗尽后无法唤醒</b> 电池供电时，若连续约 26 秒收到有效的 0% 电量报告，键盘会进入电池保护。请插线恢复。若曾手动选择 USB，拔线后请切回无线通道。</aside>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>06</strong> / 08</span></footer>
+</section>
+
+<section id="via">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>改键、宏与 VIA</span></header>
+<h1>改键、宏与 VIA</h1>
+<p class="lead">在「键位」中选层，再点要修改的物理位置。默认显示 Windows Fn 层。选层只影响编辑视图。需要切换键盘系统时，按住 Fn + M 约 3 秒。</p>
+<div class="layers">
+<div><b>Windows</b>0 · 主键位</div>
+<div><b>Windows Fn</b>1 · 按住 Fn</div>
+<div><b>Mac</b>2 · 主键位</div>
+<div><b>Mac Fn</b>3 · 按住 Fn</div>
+<div><b>维护</b>4 · Fn + 右 Shift</div>
+</div>
+<p>保留两套主层的 Fn 键 <code>MO(1)</code>、<code>MO(3)</code> 和两个 Fn 层右 Shift 的 <code>MO(4)</code>。请保留维护层 Esc 的 <code>QK_BOOT</code>，以免失去刷机入口。</p>
+<h2>改键示例</h2>
+<p>要将 Windows 的 Fn + H 改为 Delete，选择 <b>Windows Fn</b>，点 H 位置，在键库搜索 <code>KC_DEL</code>，选择 Del。核对后点「应用到键盘」。主层 H 和 Mac Fn 层保持不变。</p>
+<p class="sub">「继承下层」沿用下一有效层的功能，「禁用」让该位置不输出按键。也可用 Any 输入 QMK 表达式。</p>
+<h2>录制并分配宏</h2>
+<div class="split">
+<div><h3>1　选择宏槽</h3><p>先在「键位」选层和目标键，再进「宏」，从 M0 至 M31 中选空位。点「录制按键」，按 Esc 结束。请勿录入密码。</p></div>
+<div><h3>2　编辑并分配</h3><p>确保按下和松开成对，再分配给所选键。可在空白编辑器试用 <code>Hello{KC_ENT}</code>。文本按美式布局发送，32 个宏共用 2,382 字节。</p></div>
+</div>
+<p class="sub">一次只执行一个宏。播放中再次触发会被忽略，切换连接会停止播放。</p>
+<h2>Apple 功能键</h2>
+<p>Mac 模式下，左 Win 为 Option，左 Alt 为 Command。可将 Globe 分配给其他键以保留 Fn。实际响应取决于 macOS 设置和无线模块。</p>
+<table>
+<tr><th>功能键</th><th>作用</th><th>功能键</th><th>作用</th></tr>
+<tr><td>Spotlight</td><td>聚焦搜索</td><td>Globe</td><td>地球仪</td></tr>
+<tr><td>Dictation</td><td>听写</td><td>Focus (USB)</td><td>专注模式，仅有线</td></tr>
+<tr><td>Siri</td><td>语音命令</td><td>Mission Control</td><td>调度中心</td></tr>
+</table>
+<h2>与 VIA 网页版配合使用</h2>
+<p>先断开 Studio，保持 USB 连接，打开 <a href="https://usevia.app/">usevia.app</a> 并授权。若未识别，在 Design 中载入对应型号的定制定义。可用 Save + Load 交换布局。返回 Studio 后重新读取配置。</p>
+<p class="sub">普通版用 <code>via/nut65-custom.json</code>，CU 版用 <code>via/nut65cu-custom.json</code>。</p>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>07</strong> / 08</span></footer>
+</section>
+
+<section id="care">
+<header><a href="#cover"><i></i>NUT65 Open <b>/ V9 RC1</b></a><span>固件升级与恢复</span></header>
+<h1>固件升级与恢复</h1>
+<p class="lead">选择 <code>firmware/</code> 中的文件前先核对实际 PCB 型号。USB 标识只能辅助识别当前运行的固件，两版的 DFU 标识均为 <code>342D:DFA0</code>，严禁混刷。</p>
+<table>
+<tr><th>型号</th><th>USB VID:PID</th><th>固件文件</th><th>V9 标识</th></tr>
+<tr><td>普通版</td><td><code>342D:E51A</code></td><td><code>NUT65-Standard-E51A.bin</code></td><td><code>4E360109</code></td></tr>
+<tr><td>CU 版</td><td><code>342D:E545</code></td><td><code>NUT65-CU-E545.bin</code></td><td><code>4E360209</code></td></tr>
+</table>
+<aside class="warn"><b>进入 DFU 前先备份</b> 进入 DFU 就可能使设置失效。从原厂迁移会重置键位和宏，请先在 VIA 导出。V4 至 V8 用户请在 Studio 导出完整备份。备好对应型号的恢复镜像，确认可重新进入 DFU 再继续。</aside>
+<h2>通过 USB 在 macOS 或 Windows 上刷写</h2>
+<div class="dfu"><span><kbd class="fn">Fn</kbd> + <kbd>T</kbd></span> → <span>按住 <kbd class="fn">Fn</kbd> + <kbd>右 Shift</kbd></span> → <span>点按 <kbd>Esc</kbd></span> → WB32 DFU</div>
+<ol class="steps">
+<li><p>按 <code>FLASH.zh-CN.md</code> 选择 <code>standard</code> 或 <code>cu</code>，执行离线 <code>check</code>。关闭 Studio 和 VIA，拔下接收器，只用数据线连接一把键盘。</p></li>
+<li><p>V4 至 V9 默认键图下，按 Fn + T 选有线，按住 Fn，再按住右 Shift，最后点按 Esc。原厂固件或改过键的键盘需要单独确认入口。</p></li>
+<li><p>使用 <code>flash.py</code>，选同一型号执行 <code>flash</code>。核对无误后再确认。遇到保护提示请停止。写入与校验期间保持供电。</p></li>
+<li><p>校验成功并复位后，先测试 USB 打字，在 Studio 核对版本、键图和宏，再测试无线、休眠及唤醒。若校验失败，请按指南处理。</p></li>
+</ol>
+<p class="sub">单独长按 Fn + Esc 超过 5 秒会清除设置，无法进入 DFU 或恢复原厂固件。</p>
+<h2>升级后检查</h2>
+<p>从 V4 升级后请核对 Mac Fn 数字行。V9 禁用四项旧厂测功能，包括频率、测试配对、移动指针和灯色测试。原来用到这些功能的位置可重新分配。</p>
+<h2>常见问题</h2>
+<div class="qa">
+<b>驱动搜不到设备</b><p>检查数据线、Fn + T 和浏览器授权，关闭其他驱动再试。</p>
+<b>键位与预期不符</b><p>核对系统模式、Fn Lock 和当前键层。</p>
+<b>无线无输入</b><p>唤醒主机，检查接收器供电，重新选择通道。电量耗尽时插线恢复。</p>
+</div>
+<footer><span>NUT65 &nbsp; / &nbsp; NUT65 CU &nbsp; · &nbsp; 固件使用手册</span><span><a href="#cover">返回目录</a><strong>08</strong> / 08</span></footer>
+</section>
+
+<script>
+document.querySelectorAll('[data-led]').forEach(el => {
+  const mode = el.dataset.led;
+  for(let i=0;i<80;i++){
+    const led = document.createElement("i");
+    let color = mode === "rgb" ? `hsl(${342-i*4} 100% 65%)` : mode === "blue" ? "#3f91ff" : i < Math.round(Number(mode)*.8) ? (+mode < 25 ? "#ff5e57" : "#40dfaa") : null;
+    if(color) led.style.cssText = `background:${color};box-shadow:0 0 8px ${color}`;
+    el.append(led);
+  }
+});
+// The half-unit gap in the bottom row separates Fn from the arrows.
+const rows = [
+  "Esc 1 2 3 4 5 6 7 8 9 0 - = Backspace:2 Home",
+  "Tab:1.5 Q W E R T Y U I O P [ ] \\:1.5 End",
+  "Caps:1.75 A S D F G H J K L ; ' Enter:2.25 PgUp",
+  "Shift:2.25 Z X C V B N M , . / Shift:1.75 ↑ PgDn",
+  "Ctrl:1.25 Win:1.25 Alt:1.25 Space:6.25 Alt:1.25 Fn:1.25 ← ↓ →"
+];
+function colorGroup(key,row,n) {
+  if(key === "Fn") return "#1551ea";
+  if("Q W E R T M".split(" ").includes(key)) return "#97c9ff";
+  if("Backspace Home End \\ Enter PgUp PgDn B ↑ ← ↓ → Ctrl Space".split(" ").includes(key)) return "#82dbc9";
+  if((row === 0 && n > 0) || "Tab H J K L N Win".split(" ").includes(key) || row === 4 && n === 4) return "#c4adff";
+  if(key === "Esc" || key === "Shift" && n>0) return "#ffccac";
+  return "#f8fbff";
+}
+function board(hero) {
+ const gradients = {
+   alloy:["#8293ad","#2a425f","#879fbf","#223451","#506989"],
+   edge:["#243450","#0a1224","#1d2c43","#3d5068","#152038"],
+   rainbow:["#ff507e","#e151ff","#6e5cff","#027cf8","#05e3ff","#46ffbc","#ffdf36","#ff754d"],
+   darkcap:["#36465f","#152038"], face:["#26344a","#121c31"], ivory:["#fff","#dfebfb"]
+ };
+ let defs = Object.entries(gradients).map(([name,colors]) => `<linearGradient id="${name}" x2="${['face','darkcap','ivory'].includes(name)?'0':'1'}" y2="${['face','darkcap','ivory'].includes(name)?'1':'0'}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join("")}</linearGradient>`).join("");
+ let art = hero ? `<defs>${defs}<filter id="halo" x="-30%" width="160%" y="-200%" height="500%"><feGaussianBlur stdDeviation="13"/></filter></defs>
+ <g transform="translate(65 167) matrix(.966 -.141 .19 .91 0 0)">
+ <rect x="6" y="33" width="1002" height="361" rx="28" fill="#718bab" opacity=".31" filter="url(#halo)"/>
+ <rect width="1004" height="382" rx="21" fill="url(#edge)"/>
+ <rect y="4" width="1004" height="362" rx="23" fill="#0b1929"/>
+ <rect width="1004" height="356" rx="22" fill="url(#alloy)" stroke="#839bb3" stroke-width="2.5"/>
+ <rect x="12" y="12" width="980" height="322" rx="12" fill="#060d19"/>
+ <rect x="20" y="21" width="964" height="303" fill="url(#rainbow)" opacity=".77" rx="14"/>
+ <rect x="30" y="362" width="944" height="9" rx="4" fill="url(#rainbow)" filter="url(#halo)"/>
+ <rect x="25" y="362" width="954" height="9" rx="4" fill="url(#rainbow)"/>
+ <rect x="26" y="363" width="952" height="2" rx="1" fill="#fff" opacity=".5"/>
+ <g transform="translate(22 20)">` :
+ `<rect width="998" height="340" rx="20" fill="#dce6f3"/><rect x="7" y="7" width="984" height="326" rx="15" fill="#b8c9df"/><g transform="translate(19 17)">`;
+ rows.forEach((line,r)=>{
+  let x=0;
+  line.split(" ").forEach((item,n)=>{
+   let [key,unit=1] = item.split(":");
+   if(r===4 && n===6) x+=30;
+   const w=+unit*60-4;
+   const color = hero ? "url(#darkcap)" : colorGroup(key,r,n);
+   const label = key.length===1 ? 21 : key.length>4 ? 15 : 17.2;
+   const ink = hero ? `hsl(${(348-x*.311+360)%360} 100% 83%)` : key==="Fn" ? "white" : "#122744";
+   art+=`<g transform="translate(${x+2} ${60*r+2})"><rect y="2" width="${w}" height="56" rx="7" fill="${hero?'#071022':'#8ba0bc'}"/>
+   <rect width="${w}" height="53" rx="7" fill="${color}" stroke="${hero?'#637997':'#f0f7ff'}" stroke-width="1.3"/>`;
+   if(hero) art+=`<rect x="4" y="2.5" width="${w-8}" height="45" rx="6" fill="url(#face)"/>`;
+   art+=`<text x="${w/2}" y="${hero?31:34}" fill="${ink}" text-anchor="middle" font-size="${label}" font-weight="600">${key==='Space' ? (hero?'':'Space') : key}</text></g>`;
+   x+=+unit*60;
+  });
+ });
+ return `<svg viewBox="${hero?'0 0 1175 570':'0 0 998 340'}">${art}</g>${hero?'</g>':''}</svg>`;
+}
+document.querySelectorAll('[data-board]').forEach(el => el.innerHTML=board(el.dataset.board === 'hero'));
+
+</script>
+</body>
+</html>

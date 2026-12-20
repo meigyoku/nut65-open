@@ -1,0 +1,148 @@
+--- a/tmk_core/protocol/report.h
++++ b/tmk_core/protocol/report.h
+@@ -328,6 +328,7 @@
+ void add_key_byte(report_keyboard_t* keyboard_report, uint8_t code);
+ void del_key_byte(report_keyboard_t* keyboard_report, uint8_t code);
+ #ifdef NKRO_ENABLE
++void nut_fill_boot_keys(void);
+ void add_key_bit(report_nkro_t* nkro_report, uint8_t code);
+ void del_key_bit(report_nkro_t* nkro_report, uint8_t code);
+ #endif
+--- a/tmk_core/protocol/report.c
++++ b/tmk_core/protocol/report.c
+@@ -41,7 +41,7 @@
+     uint8_t* p   = keyboard_report->keys;
+     uint8_t  lp  = sizeof(keyboard_report->keys);
+ #ifdef NKRO_ENABLE
+-    if (keyboard_protocol && keymap_config.nkro) {
++    if (keymap_config.nkro) {
+         p  = nkro_report->bits;
+         lp = sizeof(nkro_report->bits);
+     }
+@@ -58,11 +58,11 @@
+  */
+ uint8_t get_first_key(void) {
+ #ifdef NKRO_ENABLE
+-    if (keyboard_protocol && keymap_config.nkro) {
++    if (keymap_config.nkro) {
+         uint8_t i = 0;
+         for (; i < NKRO_REPORT_BITS && !nkro_report->bits[i]; i++)
+             ;
+-        return i << 3 | biton(nkro_report->bits[i]);
++        return i < NKRO_REPORT_BITS ? (i << 3 | biton(nkro_report->bits[i])) : KC_NO;
+     }
+ #endif
+ #ifdef RING_BUFFERED_6KRO_REPORT_ENABLE
+@@ -89,7 +89,7 @@
+         return false;
+     }
+ #ifdef NKRO_ENABLE
+-    if (keyboard_protocol && keymap_config.nkro) {
++    if (keymap_config.nkro) {
+         if ((key >> 3) < NKRO_REPORT_BITS) {
+             return nkro_report->bits[key >> 3] & 1 << (key & 7);
+         } else {
+@@ -235,6 +235,22 @@
+         dprintf("del_key_bit: can't del: %02X\n", code);
+     }
+ }
++
++// Keep occupied Boot slots stable. Offering six distinct held usages in HID
++// order is sufficient to fill every free slot, including after a release.
++void nut_fill_boot_keys(void) {
++    unsigned offered = 0;
++    for (unsigned i = 0; i < NKRO_REPORT_BITS; ++i) {
++        uint8_t bits = nkro_report->bits[i];
++        while (bits) {
++            uint8_t key = i * 8 + __builtin_ctz(bits);
++            bits &= bits - 1;
++            if (!key) continue;
++            add_key_byte(keyboard_report, key);
++            if (++offered == KEYBOARD_REPORT_KEYS) return;
++        }
++    }
++}
+ #endif
+ 
+ /** \brief add key to report
+@@ -243,9 +259,10 @@
+  */
+ void add_key_to_report(uint8_t key) {
+ #ifdef NKRO_ENABLE
+-    if (keyboard_protocol && keymap_config.nkro) {
++    if (keymap_config.nkro) {
++        // The logical set survives Boot's six-slot wire format.
+         add_key_bit(nkro_report, key);
+-        return;
++        if (keyboard_protocol) return;
+     }
+ #endif
+     add_key_byte(keyboard_report, key);
+@@ -257,8 +274,11 @@
+  */
+ void del_key_from_report(uint8_t key) {
+ #ifdef NKRO_ENABLE
+-    if (keyboard_protocol && keymap_config.nkro) {
++    if (keymap_config.nkro) {
+         del_key_bit(nkro_report, key);
++        if (keyboard_protocol) return;
++        del_key_byte(keyboard_report, key);
++        nut_fill_boot_keys();
+         return;
+     }
+ #endif
+@@ -272,10 +292,7 @@
+ void clear_keys_from_report(void) {
+     // not clear mods
+ #ifdef NKRO_ENABLE
+-    if (keyboard_protocol && keymap_config.nkro) {
+-        memset(nkro_report->bits, 0, sizeof(nkro_report->bits));
+-        return;
+-    }
++    memset(nkro_report->bits, 0, sizeof(nkro_report->bits));
+ #endif
+     memset(keyboard_report->keys, 0, sizeof(keyboard_report->keys));
+ }
+--- a/tmk_core/protocol/chibios/usb_main.c
++++ b/tmk_core/protocol/chibios/usb_main.c
+@@ -191,20 +191,10 @@
+         return;
+     }
+ 
+-    // Convert the held physical keys before emptying the old format.
+-    // Boot can represent at most six ordinary keys, in ascending HID order.
+-    if (next) {
+-        memset(nkro_report->bits, 0, sizeof(nkro_report->bits));
+-        for (unsigned i = 0; i < KEYBOARD_REPORT_KEYS; i++) {
+-            uint8_t key = keyboard_report->keys[i];
+-            if (key) add_key_bit(nkro_report, key);
+-        }
+-    } else {
+-        memset(keyboard_report->keys, 0, sizeof(keyboard_report->keys));
+-        unsigned n = 0;
+-        for (unsigned key = 1; key < sizeof(nkro_report->bits) * 8 && n < KEYBOARD_REPORT_KEYS; key++)
+-            if (nkro_report->bits[key >> 3] & (1u << (key & 7))) keyboard_report->keys[n++] = key;
+-    }
++    // Never reconstruct the logical set from the six Boot slots. Only
++    // entering Boot needs a temporary copy while releasing the NKRO page.
++    uint8_t held[sizeof(nkro_report->bits)];
++    if (!next) memcpy(held, nkro_report->bits, sizeof(held));
+ 
+     // Use the normal QMK path on both sides so its two deduplication
+     // caches agree with the host, even across repeated protocol changes.
+@@ -212,9 +202,14 @@
+     clear_mods();
+     clear_weak_mods();
+     clear_oneshot_mods();
+-    clear_keys_from_report();
++    memset(keyboard_report->keys, 0, sizeof(keyboard_report->keys));
++    if (!next) memset(nkro_report->bits, 0, sizeof(nkro_report->bits));
+     send_keyboard_report();
+     keyboard_protocol = next;
++    if (!next) {
++        memcpy(nkro_report->bits, held, sizeof(held));
++        nut_fill_boot_keys();
++    }
+     set_mods(mods);
+     set_weak_mods(weak);
+     if (once) set_oneshot_mods(once);

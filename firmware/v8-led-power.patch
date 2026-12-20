@@ -1,0 +1,165 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -368,11 +368,7 @@
+     usb_auto_init();
+     eeconfig_confinfo_init();
+ 
+-#ifdef LED_POWER_EN_PIN
+-    gpio_set_pin_output(LED_POWER_EN_PIN);
+-    gpio_write_pin_high(LED_POWER_EN_PIN);
+-
+-#endif
++    nut_led_pins_init();
+ 
+ #ifdef MM_BT_DEF_PIN
+     setPinInputHigh(MM_BT_DEF_PIN);
+@@ -393,19 +389,6 @@
+ 
+ #ifdef BAT_FULL_PIN
+     setPinInputHigh(BAT_FULL_PIN);
+-#endif
+-
+-#ifdef HS_ENCODERS_PAD_A
+-    setPinInputHigh(HS_ENCODERS_PAD_A);
+-#endif
+-
+-#ifdef HS_ENCODERS_PAD_B
+-    setPinInputHigh(HS_ENCODERS_PAD_B);
+-#endif
+-
+-#ifdef HS_LED_BOOSTING_PIN
+-    gpio_set_pin_output(HS_LED_BOOSTING_PIN);
+-    gpio_write_pin_high(HS_LED_BOOSTING_PIN);
+ #endif
+ 
+ #ifdef WIRELESS_ENABLE
+@@ -436,19 +419,10 @@
+     keyboard_post_init_user();
+     rgbrec_init(confinfo.record_channel);
+ 
+-    gpio_set_pin_output(HS_MUSIC_MODE_PIN);
+-    gpio_write_pin_low(HS_MUSIC_MODE_PIN);
+-
+-    gpio_set_pin_output(HS_MUSIC_CUT_PIN);
+-    if (confinfo.hs_music_cut) {
+-        gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-    } else {
+-        gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-    }
+-
+     nut_load();
+     nut_row_init();
+     hs_rl_brightness_switch();
++    nut_lights_sleep(false);
+     nut_boot_start();
+ }
+ 
+@@ -472,10 +446,7 @@
+     nut_boot_cancel();
+     nut_reset_keys();
+ 
+-#    ifdef LED_POWER_EN_PIN
+-    gpio_write_pin_low(LED_POWER_EN_PIN);
+-#    endif
+-
++    nut_lights_sleep(true);
+     suspend_power_down_user();
+ }
+ 
+@@ -483,24 +454,7 @@
+     // A USB probe resuming on a charger must not reselect a wireless slot.
+     if (wireless_get_current_devs() != DEVS_USB) return;
+ 
+-#    ifdef LED_POWER_EN_PIN
+-    gpio_write_pin_high(LED_POWER_EN_PIN);
+-#    endif
+-
+-#ifdef HS_LED_BOOSTING_PIN
+-    gpio_write_pin_high(HS_LED_BOOSTING_PIN);
+-#endif
+-
+-    gpio_set_pin_output(HS_MUSIC_MODE_PIN);
+-    gpio_write_pin_low(HS_MUSIC_MODE_PIN);
+-
+-    gpio_set_pin_output(HS_MUSIC_CUT_PIN);
+-    if (confinfo.hs_music_cut) {
+-        gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-    } else {
+-        gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-    }
+-
++    nut_lights_sleep(false);
+     suspend_wakeup_init_user();
+     hs_rgb_blink_set_timer(timer_read32());
+ }
+@@ -1199,31 +1153,8 @@
+     }
+     
+     hs_mode_scan(false, confinfo.devs, confinfo.last_btdevs);
+-#ifdef LED_POWER_EN_PIN
+-    gpio_write_pin_high(LED_POWER_EN_PIN);
+-#endif
+-
+-#ifdef HS_LED_BOOSTING_PIN
+-    gpio_write_pin_high(HS_LED_BOOSTING_PIN);
+-#endif
+-
+-#ifdef HS_ENCODERS_PAD_A
+-    setPinInputHigh(HS_ENCODERS_PAD_A);
+-#endif
+-
+-#ifdef HS_ENCODERS_PAD_B
+-    setPinInputHigh(HS_ENCODERS_PAD_B);
+-#endif
+-
+-    gpio_set_pin_output(HS_MUSIC_MODE_PIN);
+-    gpio_write_pin_low(HS_MUSIC_MODE_PIN);
+-
+-    gpio_set_pin_output(HS_MUSIC_CUT_PIN);
+-    if (confinfo.hs_music_cut) {
+-        gpio_write_pin_high(HS_MUSIC_CUT_PIN);
+-    } else {
+-        gpio_write_pin_low(HS_MUSIC_CUT_PIN);
+-    }
++    nut_led_pins_init();
++    nut_lights_sleep(false);
+ 
+ }
+ 
+--- a/quantum/rgb_matrix/rgb_matrix.c
++++ b/quantum/rgb_matrix/rgb_matrix.c
+@@ -360,25 +360,25 @@
+     rgb_task_state = SYNCING;
+ }
+ 
++// Also invoked if a rail cycle falls between two calls to rgb_matrix_task.
++void nut_led_reset_renderer(void) {
++    rgb_matrix_ws2812_invalidate();
++    rgb_task_state = STARTING;
++    rgb_last_effect = UINT8_MAX;
++}
++
+ void rgb_matrix_task(void) {
+     if (!rgb_matrix_power_enabled() || !gpio_read_pin(LED_POWER_EN_PIN)) {
+-        rgb_matrix_ws2812_invalidate();
++        nut_led_reset_renderer();
+         // Keep deferred user settings writes even while the LEDs are unpowered.
+         eeconfig_flush_rgb_matrix(false);
+-        // Resume with a complete fresh frame, never a partial pre-ECO buffer.
+-        rgb_task_state = STARTING;
+-        rgb_last_effect = UINT8_MAX;
+         return;
+     }
+     // B6 can hand the strip back to QMK without changing a single pixel
+     // in the buffer. This also happens on entry to the temporary Fn view.
+     static bool music_owned_strip;
+     bool music = gpio_read_pin(HS_MUSIC_CUT_PIN);
+-    if (music_owned_strip && !music) {
+-        rgb_matrix_ws2812_invalidate();
+-        rgb_task_state = STARTING;
+-        rgb_last_effect = UINT8_MAX;
+-    }
++    if (music_owned_strip && !music) nut_led_reset_renderer();
+     music_owned_strip = music;
+     rgb_task_timers();
+ 

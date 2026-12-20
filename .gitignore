@@ -1,0 +1,12 @@
+.DS_Store
+/.upstream
+/.toolchain
+/.venv
+/build/
+/output/
+/NUT65.html
+__pycache__/
+*.pyc
+*.studio.json
+*.layout.json
+*.bin

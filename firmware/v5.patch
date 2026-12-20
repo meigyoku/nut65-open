@@ -1,0 +1,252 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -303,6 +303,12 @@
+ }
+ 
+ 
++#include "dynamic_keymap.h"
++#include "keymap_introspection.h"
++static void nut_boot_start(void);
++static void nut_boot_cancel(void);
++static void nut_row_init(void);
++static void nut_report_power(uint8_t *p);
+ #include "nut_controls.inc"
+ #include "uart.h"
+ #include "nut_wait.inc"
+@@ -438,7 +444,9 @@
+     }
+ 
+     nut_load();
++    nut_row_init();
+     hs_rl_brightness_switch();
++    nut_boot_start();
+ }
+ 
+ #ifdef WIRELESS_ENABLE
+@@ -458,6 +466,7 @@
+ }
+ 
+ void suspend_power_down_kb(void) {
++    nut_boot_cancel();
+     nut_reset_keys();
+ 
+ #    ifdef LED_POWER_EN_PIN
+@@ -508,6 +517,9 @@
+ 
+ #include "nut_apple.inc"
+ #include "nut_status.inc"
++#include "nut_boot.inc"
++#include "nut_function.inc"
++#include "nut_battery.inc"
+ 
+ bool process_record_wls(uint16_t keycode, keyrecord_t *record) {
+     if (nut_shortcut(keycode, record)) return false;
+@@ -572,67 +584,18 @@
+     return true;
+ }
+ 
+-static void handle_key_with_layer(uint16_t normal_code, uint16_t mac_code, uint16_t win_code, keyrecord_t *record) {
+-    if (confinfo.hs_cut_f_layer) {
+-        uint16_t target_code = keymap_is_mac_system() ? mac_code : win_code;
+-        if (record->event.pressed) {
+-            register_code(target_code);
+-        } else {
+-            unregister_code(target_code);
+-        }
+-    } else {
+-        if (record->event.pressed) {
+-            register_code(normal_code);
+-        } else {
+-            unregister_code(normal_code);
+-        }
+-    }
+-}
+-
+-bool hs_process_record(uint16_t keycode, keyrecord_t *record) {
+-    switch (keycode) {
+-        case KC_1: handle_key_with_layer(KC_1, KC_BRID, KC_F1, record); return false;
+-        case KC_2: handle_key_with_layer(KC_2, KC_BRIU, KC_F2, record); return false;
+-        case KC_3: handle_key_with_layer(KC_3, KC_MCTL, KC_F3, record); return false;
+-        case KC_4: handle_key_with_layer(KC_4, KC_LPAD, KC_F4, record); return false;
+-        case KC_5: handle_key_with_layer(KC_5, KC_F5,  KC_F5, record); return false;
+-        case KC_6: handle_key_with_layer(KC_6, KC_F6,  KC_F6, record); return false;
+-        case KC_7: handle_key_with_layer(KC_7, KC_MPRV, KC_F7, record); return false;
+-        case KC_8: handle_key_with_layer(KC_8, KC_MPLY, KC_F8, record); return false;
+-        case KC_9: handle_key_with_layer(KC_9, KC_MNXT, KC_F9, record); return false;
+-        case KC_0: handle_key_with_layer(KC_0, KC_MUTE, KC_F10, record); return false;
+-        case KC_MINS: handle_key_with_layer(KC_MINS, KC_VOLD, KC_F11, record); return false;
+-        case KC_EQL:  handle_key_with_layer(KC_EQL,  KC_VOLU, KC_F12, record); return false;
+-
+-        case KC_F1:  handle_key_with_layer(KC_F1, KC_F1, KC_MYCM, record); return false;
+-        case KC_F2:  handle_key_with_layer(KC_F2, KC_F2, KC_WHOM, record); return false;
+-        case KC_F3:  handle_key_with_layer(KC_F3, KC_F3, KC_MAIL, record); return false;
+-        case KC_F4:  handle_key_with_layer(KC_F4, KC_F4, KC_CALC, record); return false;
+-        case KC_F5:  handle_key_with_layer(KC_F5, KC_F5, KC_MSEL, record); return false;
+-        case KC_F6:  handle_key_with_layer(KC_F6, KC_F6, KC_MSTP, record); return false;
+-        case KC_F7:  handle_key_with_layer(KC_F7, KC_F7, KC_MPRV, record); return false;
+-        case KC_F8:  handle_key_with_layer(KC_F8, KC_F8, KC_MPLY, record); return false;
+-        case KC_F9:  handle_key_with_layer(KC_F9, KC_F9, KC_MNXT, record); return false;
+-        case KC_F10: handle_key_with_layer(KC_F10, KC_F10, KC_MUTE, record); return false;
+-        case KC_F11: handle_key_with_layer(KC_F11, KC_F11, KC_VOLD, record); return false;
+-        case KC_F12: handle_key_with_layer(KC_F12, KC_F12, KC_VOLU, record); return false;
+-    }
+-    return true;
+-}
+-
+-
+ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
++    if (record->event.pressed) nut_boot_cancel();
+     nut_observe(keycode, record);
++    if (nut_row_release(record)) return false;
+     if (!record->event.pressed && nut_apple_key(keycode, false)) return false;
+ 
+     if (process_record_user(keycode, record) != true) {
+         return false;
+     }
+ 
++    if (nut_row_press(keycode, record)) return false;
+     if (record->event.pressed && nut_apple_key(keycode, true)) return false;
+-    if (hs_process_record(keycode, record) != true) {
+-        return false;
+-    }
+ 
+ #ifdef WIRELESS_ENABLE
+     if (process_record_wls(keycode, record) != true) {
+@@ -698,8 +661,7 @@
+         } break;
+         case KC_FTOG:{
+             if (record->event.pressed) {
+-                confinfo.hs_cut_f_layer = !confinfo.hs_cut_f_layer;
+-                eeconfig_confinfo_update();
++                nut_toggle_fn_lock();
+             }
+             return false;
+             break;
+@@ -1096,6 +1058,7 @@
+     radio_setup_pending = new_devs != DEVS_USB;
+     if (old_devs != new_devs || reset) {
+         panel.hold = 0;
++        memset(nut_row_down, 0, sizeof(nut_row_down));
+         nut_reset_keys();
+         nut_link_start(new_devs, reset);
+     }
+@@ -1216,6 +1179,8 @@
+             rgb_matrix_set_color(i, space.r, space.g, space.b);
+         }
+ #endif
++        nut_boot_frame();
++
+         if (ee_clr_timer && timer_elapsed32(ee_clr_timer) > 5000) {
+             hs_reset_settings();
+             ee_clr_timer = 0;
+@@ -1256,7 +1221,7 @@
+             } 
+ 
+         }
+-        if (!panel.showing && rgb_matrix_is_enabled()) nut_draw_bar(rk_bat_req_flag);
++        if (!panel.showing && rgb_matrix_is_enabled() && !(NUT_MODEL == 2 && nut_boot_active())) nut_draw_bar(rk_bat_req_flag);
+ 
+         if (hs_frequency_test) {
+             rgb_matrix_set_color(HS_RGB_BLINK_INDEX_FREQ, RGB_WHITE);
+--- a/keyboards/leku/nut65/keymaps/default/keymap.c
++++ b/keyboards/leku/nut65/keymaps/default/keymap.c
+@@ -42,7 +42,7 @@
+         ),  
+ 
+     [_MFL] = LAYOUT(  /*mac FN */
+-        EE_CLR,   KC_F1,      KC_F2,      KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,     KC_F11,   KC_F12,   RL_MOD,    MUS_STA,
++        EE_CLR,   KC_BRID,    KC_BRIU,    MAC_MCTL, MAC_SPOT, MAC_DICT, MAC_FOCUS, KC_MPRV, KC_MPLY, KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  RL_MOD,    MUS_STA,
+         KC_GRV,   KC_BT1,     KC_BT2,     KC_BT3,   KC_2G4,   KC_USB,   _______,  _______,  _______,  _______,  _______,    _______,  _______,  RGB_MOD,   MUS_CUT,
+         _______,  _______,    _______,    _______,  _______,  _______,  KC_SCRL,  KC_PAUS,  KC_HOME,  KC_END,   _______,    _______,            RGB_HUI,   RL_VAI,
+         _______,              _______,    _______,  _______,  _______,  BAR_FX,  NK_TOGG,  SYS_CUT,  _______,  _______,    _______,  MO(_DEFA),RGB_VAI,   RL_VAD,
+--- a/keyboards/leku/nut65/rgb_record/rgb_record.c
++++ b/keyboards/leku/nut65/rgb_record/rgb_record.c
+@@ -267,6 +267,9 @@
+ void eeconfig_init_user_datablock(void) {
+     uint32_t addr = 0;
+ 
++    _Static_assert(EECONFIG_CONFINFO_USE_SIZE == sizeof(nut_sleep_t) + sizeof(rgbmatrix_buff) + 1,
++                   "Fn Lock migration byte overlaps RGB presets");
++    eeprom_update_byte(NUT_FN_ADDR, NUT_FN_V5);
+     nut_settings_t defaults = NUT_DEFAULTS;
+     eeprom_update_block(&defaults, NUT_SETTINGS_ADDR, sizeof(defaults));
+     nut_sleep_t timers = NUT_SLEEP_DEFAULTS;
+@@ -292,7 +295,7 @@
+     const uint8_t *ptr = (const uint8_t *)(((uint32_t)CONFINFO_EECONFIG_ADDR + 4) + hs_mode);
+     uint8_t hs_c       = eeprom_read_byte(ptr);
+ 
+-    if (hs_c > RGB_HSV_MAX) {
++    if (hs_c >= RGB_HSV_MAX) {
+         return 0;
+     } else {
+         return hs_c;
+@@ -363,7 +366,7 @@
+     const uint8_t *ptr = (const uint8_t *)(((uint32_t)CONFINFO_EECONFIG_ADDR + 4));
+     uint8_t hs_c       = eeprom_read_byte(ptr);
+ 
+-    if (hs_c > RGB_HSV_MAX) {
++    if (hs_c >= RGB_HSV_MAX) {
+         return 0;
+     } else {
+         return hs_c;
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -70,6 +70,9 @@
+ static uint8_t md_pkt_payload[MD_SND_CMD_PRODUCT_LEN + 3] = {0};
+ static uint8_t md_rev_payload[MD_SEND_PKT_PAYLOAD_MAX] = {0};
+ static uint8_t md_raw_payload[MD_RAW_SIZE]             = {0};
++
++static uint32_t last_battery_frame;
++uint32_t md_battery_time(void) { return last_battery_frame; }
+ 
+ static md_info_t md_info = {
+     .bat       = 0xff, // No measurement yet.
+@@ -258,6 +261,7 @@
+                 } break;
+                 case MD_REV_CMD_BATVOL: {
+                     md_info.bat = md_rev_payload[1];
++                    last_battery_frame = timer_read32();
+                 } break;
+                 case MD_REV_CMD_MD_FW_VERSION: {
+                     md_info.version = md_rev_payload[1];
+@@ -493,7 +497,7 @@
+     uint8_t sdata[4 + 2] = {0x00};
+     uint32_t vpid;
+ 
+-    vpid = (pid << 16) | vid;
++    vpid = ((uint32_t)pid << 16) | vid;
+ 
+     sdata[0] = MD_SND_CMD_VPID;
+     memcpy(&sdata[1], &vpid, sizeof(vpid));
+--- a/keyboards/linker/wireless/module.h
++++ b/keyboards/linker/wireless/module.h
+@@ -112,6 +112,7 @@
+ void md_init(void);
+ void md_main_task(void);
+ bool md_rx_pending(void);
++uint32_t md_battery_time(void);
+ void md_send_kb(uint8_t *data);
+ void md_send_nkro(uint8_t *data);
+ void md_send_consumer(uint8_t *data);
+--- a/keyboards/linker/wireless/transport.c
++++ b/keyboards/linker/wireless/transport.c
+@@ -100,14 +100,12 @@
+ void usb_remote_wakeup(void) {}
+ 
+ #ifndef USB_REMOTE_USE_QMK
+-bool process_action_kb(keyrecord_t *record) {
+-
+-    // The event is already debounced. Do not rescan, wait a second or
+-    // clear the active report in the middle of the input path.
++bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
++    // Wake for debounced presses even if a VIA macro or the board consumes
++    // the key before process_action_kb would have been called.
+     if (record->event.pressed && get_transport() == TRANSPORT_USB &&
+         USB_DRIVER.state == USB_SUSPENDED && (USB_DRIVER.status & 2U))
+         usbWakeupHost(&USB_DRIVER);
+-
+-    return true;
++    return pre_process_record_user(keycode, record);
+ }
+ #endif
+\ No newline at end of file

@@ -1,0 +1,391 @@
+--- a/tmk_core/protocol/chibios/usb_driver.c
++++ b/tmk_core/protocol/chibios/usb_driver.c
+@@ -163,6 +163,8 @@
+ 
+ void usb_endpoint_out_wakeup_cb(usb_endpoint_out_t *endpoint) {
+     bqResumeX(&endpoint->ibqueue);
++    /* The HAL cancels the outstanding OUT receive on suspend. */
++    usb_start_receive(endpoint);
+ }
+ 
+ void usb_endpoint_in_configure_cb(usb_endpoint_in_t *endpoint) {
+@@ -259,36 +261,24 @@
+         return false;
+     }
+ 
+-    /* Short circuit the waiting if this endpoint timed out before, e.g. if
+-     * nobody is listening on this endpoint (is disconnected) such as
+-     * `hid_listen`/`qmk console` or we are in an environment with a very
+-     * restricted USB stack. The reason is to not introduce micro lock-ups if
+-     * the report is send periodically. */
+-    if (endpoint->timed_out && timeout != TIME_INFINITE) {
+-        timeout = TIME_IMMEDIATE;
+-    }
+-    osalSysUnlock();
+-
+-    while (true) {
+-        size_t sent = obqWriteTimeout(&endpoint->obqueue, data, size, timeout);
+-
+-        if (sent < size) {
+-            osalSysLock();
+-            endpoint->timed_out |= sent == 0;
+-            bqSuspendI(&endpoint->obqueue);
+-            obqResetI(&endpoint->obqueue);
+-            bqResumeX(&endpoint->obqueue);
+-            osalOsRescheduleS();
++    /* A HID report occupies one complete slot. Reserve, copy and post
++     * under one lock so that suspend/reset cannot race a partial write.
++     * Never reset the queue on pressure: the current head still belongs to
++     * the controller until its completion callback releases it. */
++    if (!buffered) {
++        output_buffers_queue_t *queue = &endpoint->obqueue;
++        if (size == 0 || size > endpoint->config.buffer_size || bqIsSuspendedX(queue) ||
++            (timeout == TIME_IMMEDIATE && obqIsFullI(queue)) || obqGetEmptyBufferTimeoutS(queue, timeout) != MSG_OK) {
+             osalSysUnlock();
+-            continue;
++            return false;
+         }
+-
+-        if (!buffered) {
+-            obqFlush(&endpoint->obqueue);
+-        }
+-
++        memcpy(queue->ptr, data, size);
++        obqPostFullBufferS(queue, size);
++        osalSysUnlock();
+         return true;
+     }
++    osalSysUnlock();
++    return obqWriteTimeout(&endpoint->obqueue, data, size, timeout) == size;
+ }
+ 
+ void usb_endpoint_in_flush(usb_endpoint_in_t *endpoint, bool padded) {
+--- a/tmk_core/protocol/chibios/usb_endpoints.h
++++ b/tmk_core/protocol/chibios/usb_endpoints.h
+@@ -10,10 +10,10 @@
+ #endif
+ 
+ #if !defined(KEYBOARD_IN_CAPACITY)
+-#    define KEYBOARD_IN_CAPACITY USB_DEFAULT_BUFFER_CAPACITY
++#    define KEYBOARD_IN_CAPACITY 8
+ #endif
+ #if !defined(SHARED_IN_CAPACITY)
+-#    define SHARED_IN_CAPACITY USB_DEFAULT_BUFFER_CAPACITY
++#    define SHARED_IN_CAPACITY 8
+ #endif
+ #if !defined(MOUSE_IN_CAPACITY)
+ #    define MOUSE_IN_CAPACITY USB_DEFAULT_BUFFER_CAPACITY
+--- a/tmk_core/protocol/chibios/usb_main.c
++++ b/tmk_core/protocol/chibios/usb_main.c
+@@ -19,6 +19,8 @@
+ #include "usb_report_handling.h"
+ 
+ #include "host.h"
++#include "transport.h"
++#include "action_util.h"
+ #include "suspend.h"
+ #include "timer.h"
+ #ifdef SLEEP_LED_ENABLE
+@@ -99,6 +101,10 @@
+  */
+ 
+ #define USB_EVENT_QUEUE_SIZE 16
++/* SET_PROTOCOL can arrive while this port is only probing a charger.
++ * Keep the control request separate from QMK's current report format. */
++static volatile uint8_t requested_protocol = 1;
++static uint8_t _Alignas(2) protocol_reply;
+ usbevent_t event_queue[USB_EVENT_QUEUE_SIZE];
+ uint8_t    event_queue_head;
+ uint8_t    event_queue_tail;
+@@ -129,7 +135,117 @@
+     return true;
+ }
+ 
++/* NUT65 keeps scanning even while the USB bus is suspended. These are
++ * absolute states, owned by the main thread. The IRQ only drains the
++ * ChibiOS queues. Never replay a list of keys typed while asleep. */
++extern void nut_macro_cancel(void);
++
++enum { NUT_BOOT = 1, NUT_NKRO = 2, NUT_MOUSE = 4, NUT_SYSTEM = 8, NUT_CONSUMER = 16 };
++static struct {
++    report_keyboard_t boot;
++    report_nkro_t     nkro;
++    report_mouse_t    mouse;
++    report_extra_t    system, consumer;
++    uint8_t           seen, pending, batch;
++} nut_usb;
++
++bool nut_usb_active(void) {
++    if (get_transport() != TRANSPORT_USB) return false;
++    osalSysLock();
++    bool active = USB_DRIVER.state == USB_ACTIVE && USB_DRIVER.configuration != 0;
++    osalSysUnlock();
++    return active;
++}
++
++bool nut_usb_report_ready(void) {
++    if (get_transport() != TRANSPORT_USB || nut_usb.pending) return false;
++    osalSysLock();
++    bool ready = USB_DRIVER.state == USB_ACTIVE && USB_DRIVER.configuration != 0 &&
++                 bqSpaceI(&usb_endpoints_in[USB_ENDPOINT_IN_KEYBOARD].obqueue) >= 2 &&
++                 bqSpaceI(&usb_endpoints_in[USB_ENDPOINT_IN_SHARED].obqueue) >= 2;
++    osalSysUnlock();
++    return ready;
++}
++
++static void nut_usb_submit(uint8_t page, void *report, size_t size) {
++    usb_endpoint_in_lut_t ep = page == NUT_BOOT ? USB_ENDPOINT_IN_KEYBOARD : USB_ENDPOINT_IN_SHARED;
++    nut_usb.seen |= page;
++    /* Once EP3 congests, let every waiting report ID have one slot
++     * before a fresh stream on another ID can take the next slot.
++     * EP1 has its own queue and is never gated by this batch. */
++    if (!nut_usb.batch) nut_usb.batch = nut_usb.pending & ~NUT_BOOT;
++    if ((page == NUT_BOOT || !nut_usb.batch || (nut_usb.batch & page)) && send_report(ep, report, size)) {
++        nut_usb.pending &= ~page;
++        nut_usb.batch &= ~page;
++    } else {
++        nut_usb.pending |= page;
++    }
++}
++
++static void nut_usb_sync_protocol(void) {
++    const uint8_t next = requested_protocol;
++    if (next == keyboard_protocol || get_transport() != TRANSPORT_USB) return;
++    nut_macro_cancel();
++    if (!keymap_config.nkro) {
++        keyboard_protocol = next; // both protocols use the same 8-byte report
++        return;
++    }
++
++    // Convert the held physical keys before emptying the old format.
++    // Boot can represent at most six ordinary keys, in ascending HID order.
++    if (next) {
++        memset(nkro_report->bits, 0, sizeof(nkro_report->bits));
++        for (unsigned i = 0; i < KEYBOARD_REPORT_KEYS; i++) {
++            uint8_t key = keyboard_report->keys[i];
++            if (key) add_key_bit(nkro_report, key);
++        }
++    } else {
++        memset(keyboard_report->keys, 0, sizeof(keyboard_report->keys));
++        unsigned n = 0;
++        for (unsigned key = 1; key < sizeof(nkro_report->bits) * 8 && n < KEYBOARD_REPORT_KEYS; key++)
++            if (nkro_report->bits[key >> 3] & (1u << (key & 7))) keyboard_report->keys[n++] = key;
++    }
++
++    // Use the normal QMK path on both sides so its two deduplication
++    // caches agree with the host, even across repeated protocol changes.
++    uint8_t mods = get_mods(), weak = get_weak_mods(), once = get_oneshot_mods();
++    clear_mods();
++    clear_weak_mods();
++    clear_oneshot_mods();
++    clear_keys_from_report();
++    send_keyboard_report();
++    keyboard_protocol = next;
++    set_mods(mods);
++    set_weak_mods(weak);
++    if (once) set_oneshot_mods(once);
++    send_keyboard_report();
++}
++
++static void nut_usb_retry(void) {
++    if (!nut_usb.seen) return;
++    if (get_transport() != TRANSPORT_USB) {
++        memset(&nut_usb, 0, sizeof(nut_usb));
++        return;
++    }
++    if (!nut_usb.pending || USB_DRIVER.state != USB_ACTIVE) return;
++    if (nut_usb.pending & NUT_BOOT) nut_usb_submit(NUT_BOOT, &nut_usb.boot, sizeof(nut_usb.boot));
++    if (nut_usb.pending & NUT_NKRO) nut_usb_submit(NUT_NKRO, &nut_usb.nkro, sizeof(nut_usb.nkro));
++    if (nut_usb.pending & NUT_SYSTEM) nut_usb_submit(NUT_SYSTEM, &nut_usb.system, sizeof(nut_usb.system));
++    if (nut_usb.pending & NUT_CONSUMER) nut_usb_submit(NUT_CONSUMER, &nut_usb.consumer, sizeof(nut_usb.consumer));
++    if (nut_usb.pending & NUT_MOUSE) nut_usb_submit(NUT_MOUSE, &nut_usb.mouse, sizeof(nut_usb.mouse));
++}
++
++static void nut_usb_resync(void) {
++    if (get_transport() != TRANSPORT_USB) return;
++    /* Power, media and mouse actions must not fire again on resume. */
++    nut_usb.system.usage = nut_usb.consumer.usage = 0;
++    nut_usb.mouse.buttons = 0;
++    nut_usb.batch = 0;
++    nut_usb.pending = nut_usb.seen;
++}
++
+ static inline void usb_event_suspend_handler(void) {
++    if (get_transport() == TRANSPORT_USB) nut_macro_cancel();
+     usb_device_state_set_suspend(USB_DRIVER.configuration != 0, USB_DRIVER.configuration);
+ #ifdef SLEEP_LED_ENABLE
+     sleep_led_enable();
+@@ -137,7 +253,13 @@
+ }
+ 
+ static inline void usb_event_wakeup_handler(void) {
+-    suspend_wakeup_init();
++    /* The generic wake helper clears modifiers/keys while matrix_previous
++     * still records them as held. Background USB probes must not touch the
++     * wireless keyboard at all. Restore only the wired board peripherals. */
++    if (get_transport() == TRANSPORT_USB) {
++        suspend_wakeup_init_quantum();
++        nut_usb_resync();
++    }
+     usb_device_state_set_resume(USB_DRIVER.configuration != 0, USB_DRIVER.configuration);
+ #ifdef SLEEP_LED_ENABLE
+     sleep_led_disable();
+@@ -161,12 +283,15 @@
+                 usb_event_wakeup_handler();
+                 break;
+             case USB_EVENT_CONFIGURED:
++                nut_usb_resync();
+                 usb_device_state_set_configuration(USB_DRIVER.configuration != 0, USB_DRIVER.configuration);
+                 break;
+             case USB_EVENT_UNCONFIGURED:
++                if (get_transport() == TRANSPORT_USB) nut_macro_cancel();
+                 usb_device_state_set_configuration(false, 0);
+                 break;
+             case USB_EVENT_RESET:
++                if (get_transport() == TRANSPORT_USB) nut_macro_cancel();
+                 usb_device_state_set_reset();
+                 break;
+             default:
+@@ -174,10 +299,13 @@
+                 break;
+         }
+     }
++    nut_usb_sync_protocol();
++    nut_usb_retry();
+ }
+ 
+ /* Handles the USB driver global events. */
+ static void usb_event_cb(USBDriver *usbp, usbevent_t event) {
++    if (event == USB_EVENT_RESET) requested_protocol = 1;
+     switch (event) {
+         case USB_EVENT_ADDRESS:
+             return;
+@@ -269,7 +397,8 @@
+                         return usb_get_report_cb(usbp);
+                     case HID_REQ_GetProtocol:
+                         if (setup->wIndex == KEYBOARD_INTERFACE) {
+-                            usbSetupTransfer(usbp, &keyboard_protocol, sizeof(uint8_t), NULL);
++                            protocol_reply = requested_protocol;
++                            usbSetupTransfer(usbp, &protocol_reply, sizeof(protocol_reply), NULL);
+                             return true;
+                         }
+                         break;
+@@ -292,7 +421,8 @@
+                         break;
+                     case HID_REQ_SetProtocol:
+                         if (setup->wIndex == KEYBOARD_INTERFACE) {
+-                            keyboard_protocol = setup->wValue.word;
++                            if (setup->wValue.word > 1) return false;
++                            requested_protocol = setup->wValue.word;
+                         }
+                         usbSetupTransfer(usbp, NULL, 0, NULL);
+                         return true;
+@@ -412,7 +542,7 @@
+  * @return false Failure
+  */
+ bool send_report(usb_endpoint_in_lut_t endpoint, void *report, size_t size) {
+-    return usb_endpoint_in_send(&usb_endpoints_in[endpoint], (uint8_t *)report, size, TIME_MS2I(100), false);
++    return usb_endpoint_in_send(&usb_endpoints_in[endpoint], (uint8_t *)report, size, TIME_IMMEDIATE, false);
+ }
+ 
+ /**
+@@ -457,17 +587,16 @@
+ }
+ 
+ void send_keyboard(report_keyboard_t *report) {
+-    /* If we're in Boot Protocol, don't send any report ID or other funky fields */
+-    if (!keyboard_protocol) {
+-        send_report(USB_ENDPOINT_IN_KEYBOARD, &report->mods, 8);
+-    } else {
+-        send_report(USB_ENDPOINT_IN_KEYBOARD, report, KEYBOARD_REPORT_SIZE);
+-    }
++    /* NUT65 uses a dedicated 8-byte boot-compatible keyboard endpoint. */
++    _Static_assert(sizeof(report_keyboard_t) == 8, "check NUT65 boot endpoint");
++    nut_usb.boot = *report;
++    nut_usb_submit(NUT_BOOT, &nut_usb.boot, sizeof(nut_usb.boot));
+ }
+ 
+ void send_nkro(report_nkro_t *report) {
+ #ifdef NKRO_ENABLE
+-    send_report(USB_ENDPOINT_IN_SHARED, report, sizeof(report_nkro_t));
++    nut_usb.nkro = *report;
++    nut_usb_submit(NUT_NKRO, &nut_usb.nkro, sizeof(nut_usb.nkro));
+ #endif
+ }
+ 
+@@ -478,7 +607,11 @@
+ 
+ void send_mouse(report_mouse_t *report) {
+ #ifdef MOUSE_ENABLE
+-    send_report(USB_ENDPOINT_IN_MOUSE, report, sizeof(report_mouse_t));
++    /* Never defer relative movement, wheels or a new unreported click. */
++    nut_usb_submit(NUT_MOUSE, report, sizeof(*report));
++    nut_usb.mouse.report_id = REPORT_ID_MOUSE;
++    if (nut_usb.pending & NUT_MOUSE) nut_usb.mouse.buttons &= report->buttons;
++    else nut_usb.mouse.buttons = report->buttons;
+ #endif
+ }
+ 
+@@ -489,7 +622,10 @@
+ 
+ void send_extra(report_extra_t *report) {
+ #ifdef EXTRAKEY_ENABLE
+-    send_report(USB_ENDPOINT_IN_SHARED, report, sizeof(report_extra_t));
++    bool system = report->report_id == REPORT_ID_SYSTEM;
++    report_extra_t *latest = system ? &nut_usb.system : &nut_usb.consumer;
++    *latest = *report;
++    nut_usb_submit(system ? NUT_SYSTEM : NUT_CONSUMER, latest, sizeof(*latest));
+ #endif
+ }
+ 
+@@ -544,7 +680,12 @@
+ 
+ void raw_hid_task(void) {
+     uint8_t buffer[RAW_EPSIZE];
+-    while (receive_report(USB_ENDPOINT_OUT_RAW, buffer, sizeof(buffer))) {
++    /* One request produces one reply. Leave OUT queued while IN is full
++     * and bound work per scan even during a full Studio backup. */
++    osalSysLock();
++    bool room = !obqIsFullI(&usb_endpoints_in[USB_ENDPOINT_IN_RAW].obqueue);
++    osalSysUnlock();
++    if (room && receive_report(USB_ENDPOINT_OUT_RAW, buffer, sizeof(buffer))) {
+         raw_hid_receive(buffer, sizeof(buffer));
+     }
+ }
+--- a/tmk_core/protocol/chibios/usb_main.h
++++ b/tmk_core/protocol/chibios/usb_main.h
+@@ -31,6 +31,12 @@
+ 
+ /* Restart the USB driver and bus */
+ void restart_usb_driver(USBDriver *usbp);
++
++/* Connection state is independent of HID queue pressure. */
++bool nut_usb_active(void);
++
++/* Space for the next macro step on both keyboard endpoints. */
++bool nut_usb_report_ready(void);
+ 
+ bool send_report(usb_endpoint_in_lut_t endpoint, void *report, size_t size);
+ 
+--- a/tmk_core/protocol/chibios/usb_report_handling.c
++++ b/tmk_core/protocol/chibios/usb_report_handling.c
+@@ -55,6 +55,11 @@
+     reports[report_id]->last_report = chVTGetSystemTimeX();
+     reports[report_id]->length      = length;
+     memcpy(&reports[report_id]->data, data, length);
++    /* IDLE/GET_REPORT may repeat buttons, never relative movement. */
++    if (report_id == REPORT_ID_MOUSE && length == sizeof(report_mouse_t)) {
++        report_mouse_t held = {.report_id = REPORT_ID_MOUSE, .buttons = ((const report_mouse_t *)data)->buttons};
++        memcpy(&reports[report_id]->data, &held, sizeof(held));
++    }
+ }
+ 
+ void usb_shared_get_report(usb_fs_report_t **reports, uint8_t report_id, usb_fs_report_t *report) {
+@@ -72,6 +77,7 @@
+             continue;
+         }
+         memset(&reports[i]->data, 0, reports[i]->length);
++        reports[i]->data[0] = i;
+         reports[i]->idle_rate   = 0;
+         reports[i]->last_report = 0;
+     }

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>NUT65 Open Studio</title>
+<style>{{studio.css}}
+{{mapping.css}}
+{{macros.css}}</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 19V3m-3 3 3-3 3 3M12 17l-6-4V9m6 5 6-4V8"/><circle cx="12" cy="20" r="2"/><circle cx="6" cy="8" r="1"/><path d="M17 5h2v2h-2z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.25M10 9h.25M14 9h.25M18 9h.25M6 12h.25M10 12h.25M14 12h.25M18 12h.25M8 15h8"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+<symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h4m4 0h8M4 17h9m4 0h3"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14a9 9 0 1 1-11-11A9 9 0 0 0 21 14Z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6l-3 3M3 4v5h5"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+<symbol id="i-strip" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="2.5"/><path d="M6 11v2m4-2v2m4-2v2m4-2v2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5m-10 4h6m-6 4h4"/></symbol>
+<symbol id="i-macro" viewBox="0 0 24 24"><path d="M9 7V5a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v14a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></symbol>
+<symbol id="i-test" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M4 9h10a6 6 0 0 1 0 12h-4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
+</svg>
+<header><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="32" aria-hidden="true"><path fill="currentColor" d="M0 33 11 3h10L10 33zm14 0L25 3h4l6 15L41 3h7L37 33h-6l-6-14-5 14z"/></svg><b>NUT65</b><span>OPEN STUDIO</span><small title="兼容 V4–V9 定制固件">V9 RC1</small></div>
+  <div class="tools"><button id="language" class="ghost" type="button" translate="no"></button><button class="ghost" id="downloads"><svg class="ico"><use href="#i-download"/></svg>下载中心</button>
+  <i class="sep"></i><span id="status" role="status">未连接</span>
+  <button id="connect" class="accent" disabled><svg class="ico"><use href="#i-usb"/></svg><span id="action">连接键盘</span></button></div>
+</div></header>
+<main>
+<div class="wrap command">
+  <div class="row toolbar">
+    <nav id="sections" aria-label="设置分类">
+      <button aria-controls="keyPane" aria-pressed="true"><svg class="ico"><use href="#i-map"/></svg>键位</button>
+      <button aria-controls="macroPane" aria-pressed="false"><svg class="ico"><use href="#i-macro"/></svg>宏</button>
+      <button aria-controls="lightPane" aria-pressed="false"><svg class="ico"><use href="#i-light"/></svg>灯光</button>
+      <button aria-controls="inputPane" aria-pressed="false"><svg class="ico"><use href="#i-sliders"/></svg>输入</button>
+      <button aria-controls="sleepPane" aria-pressed="false"><svg class="ico"><use href="#i-moon"/></svg>休眠</button>
+      <button aria-controls="testPane" aria-pressed="false"><svg class="ico"><use href="#i-test"/></svg>测试</button>
+    </nav>
+    <div class="tools actions">
+      <span id="editState">离线预览</span>
+      <button id="load" disabled><svg class="ico"><use href="#i-refresh"/></svg><span id="loadText">读取配置</span></button>
+      <button id="apply" class="accent" disabled><svg class="ico"><use href="#i-send"/></svg>应用到键盘</button>
+    </div>
+  </div>
+  <p id="sleepProblem" class="error" role="alert" hidden></p>
+  <p id="message" aria-live="polite"></p>
+</div>
+<section class="stage" id="stage" aria-label="实时灯效预览">
+  <div class="wrap">
+    <div class="row stage-top">
+      <div class="switcher" aria-label="预览型号" role="group">
+        <button data-model="std" aria-pressed="true">NUT65</button><button data-model="cu" aria-pressed="false">NUT65 CU</button>
+      </div>
+      <select id="variant" aria-label="型号" hidden><option value="std">标准版</option><option value="cu">CU 版</option></select>
+      <div id="layerBox">
+        <div id="layers" role="group" aria-label="选择要编辑的键层"></div>
+        <select id="layer" aria-label="当前键层" hidden></select>
+      </div>
+      <div class="tools preview-tools">
+        <button class="ghost" id="labels" title="显示或隐藏键标" aria-pressed="true"><svg class="ico"><use href="#i-key"/></svg>键标</button>
+        <i class="sep"></i>
+        <button id="motion" class="icon" aria-label="暂停灯效"><svg class="ico" viewBox="0 0 24 24"><path class="pause" d="M8 5v14m8-14v14" stroke-width="3.5"/><path class="play" fill="currentColor" d="M7 4l12 8-12 8z"/></svg></button>
+        <button id="focus" class="icon" aria-pressed="false" aria-label="放大预览" title="放大预览"><svg class="ico"><use href="#i-fit"/></svg></button>
+      </div>
+    </div>
+    <div class="tray">
+      <div id="board">
+        <div id="keys" role="group" aria-label="67 键物理位置"></div>
+        <div id="strip" role="img" aria-label="80 颗灯带预览"></div>
+      </div>
+    </div>
+    <div id="mapCaption"><div class="legend"><span class="comm">连接</span><span class="shine">灯光</span><span class="sys">系统</span><span class="warning">特殊</span><span class="inherit">继承</span><span class="changed">已修改</span></div>
+      <div class="tools history"><button id="undo" title="撤销上次改键" disabled><svg class="ico"><use href="#i-undo"/></svg>撤销</button><button id="redo" disabled><svg class="ico"><use href="#i-undo"/></svg>重做</button><button id="resetLayer">恢复本层</button></div>
+    </div>
+    <div id="testingCaption" hidden>点按键盘，逐一检查 67 个物理位置</div>
+    <div id="lightCaption" class="caption"><span id="previewInfo"></span><i></i><span id="stripInfo"></span></div>
+  </div>
+</section>
+<section class="wrap controls" aria-label="键盘设置">
+  <fieldset id="editor">
+    <div id="lightPane" class="panels" hidden>
+      <div id="mainPane" class="panel">
+        <h2><svg class="ico"><use href="#i-key"/></svg>主键区<span id="mainCount">71 LED</span></h2>
+        <label class="master">全部 RGB 灯光<input type="checkbox" role="switch" id="master" checked></label>
+        <p class="note" id="allOff" hidden>全局 RGB 已关闭。V8 和 V9 在无状态提示和音乐律动时切断灯珠供电及升压。</p>
+        <div class="fx"><i id="swatch"></i><select id="main" aria-label="主键区灯效"></select></div>
+        <p id="cuNote" class="note" hidden>CU 仅有 8 颗状态灯。这里的 RGB 设置可用于联动灯带。</p>
+        <div class="range"><label for="val">亮度 <output id="valOut"></output></label><input id="val" type="range" min="0" max="160"></div>
+        <div class="range"><label for="speed">速度 <output id="speedOut"></output></label><input id="speed" type="range" min="0" max="255"></div>
+        <div id="palette">
+          <div class="range" id="hueControl"><label for="hue">色相 <output id="hueOut"></output></label><input id="hue" type="range" min="0" max="255"></div>
+          <div class="range"><label for="sat">饱和度 <output id="satOut"></output></label><input id="sat" type="range" min="0" max="255"></div>
+        </div>
+        <p class="note" id="effectNote"></p>
+      </div>
+      <div id="stripPane" class="panel">
+        <h2><svg class="ico"><use href="#i-strip"/></svg>灯带<span>80 LED</span></h2>
+        <select id="mode" aria-label="灯带模式" hidden><option value="0">RGB 联动</option><option value="1">独立灯带</option><option value="2">电量显示</option></select>
+        <div id="stripModes" class="switcher" role="group" aria-label="灯带模式">
+          <button data-mode="0">RGB 联动</button><button data-mode="1">独立灯效</button><button data-mode="2">电量显示</button>
+        </div>
+        <div id="syncNote">
+          <div id="ribbon" aria-hidden="true"></div>
+          <p class="note">灯带跟随主键区的颜色、亮度和速度。</p>
+        </div>
+        <div id="independent" hidden>
+          <label for="effect">独立灯效</label>
+          <select id="effect"></select>
+        </div>
+        <div id="charge" hidden>
+          <div class="range"><label for="sample">模拟电量 <output id="sampleOut"></output></label><input id="sample" type="range" min="0" max="100" value="65"></div>
+          <p class="note">低于 25% 时变红。模拟值仅用于预览。</p>
+        </div>
+        <div class="range" id="stripBrightness"><label for="level">灯带亮度 <output id="levelOut"></output></label><input id="level" type="range" min="0" max="4"></div>
+        <p class="tip"><kbd>Fn</kbd> + <kbd>Backspace</kbd> 切换灯带模式</p>
+      </div>
+      <div class="panel mic">
+        <h2><svg class="ico"><use href="#i-wave"/></svg>音乐律动<span id="musicState"></span></h2>
+        <div id="wave" aria-hidden="true"></div>
+        <div class="music"><button id="musicNext" data-action="next" disabled>开启律动</button><button data-action="calibrate" disabled>校准</button><button id="musicOff" data-action="off" disabled>退出</button></div>
+        <p class="note">由键盘拾音，操作即时生效。切换灯带模式或独立灯效会退出律动。</p>
+        <p class="tip"><kbd>Fn</kbd> + <kbd>Home</kbd> 校准拾音</p>
+      </div>
+    </div>
+    <div id="inputPane" class="panels" hidden>
+      <div class="panel">
+        <h2>前去抖<span>按下</span></h2>
+        <div class="range"><label for="down">稳定时间<output id="downOut"></output></label><input id="down" type="range" min="0" max="8" step="0.1" value="4"></div>
+        <p class="note">每次按下独立计时。阈值越低，按下越快，也越容易受轴体抖动影响。</p>
+      </div>
+      <div class="panel">
+        <h2>后去抖<span>松开</span></h2>
+        <div class="range"><label for="up">稳定时间<output id="upOut"></output></label><input id="up" type="range" min="0" max="8" step="0.1" value="4"></div>
+        <p class="note">前后均为 0–8 ms，步进 0.1 ms。三种连接方式共用这两个数值。</p>
+        <button id="defaults" class="text-btn">两项恢复至 4.0 ms</button>
+      </div>
+      <div class="panel"><h2><label class="row" for="socd">SOCD 后按优先<input type="checkbox" role="switch" id="socd"></label></h2>
+        <p class="keyset"><kbd>W</kbd><kbd>S</kbd><i></i><kbd>A</kbd><kbd>D</kbd></p>
+        <p class="note">仅对这两组反向键生效。松开后按的键，之前按住的方向会恢复。应用前请松开四键。</p></div>
+    </div>
+    <div id="sleepPane" class="panels" hidden>
+      <div class="panel"><h2>USB 有线<span>1000 Hz</span></h2>
+        <p class="always"><svg class="ico"><use href="#i-usb"/></svg>始终唤醒</p>
+        <p class="note">电脑完成 USB 枚举后自动切到有线。仅充电时保持无线连接。</p>
+        <p class="note" id="powerSummary" hidden></p>
+      </div>
+      <div class="panel"><h2>2.4 GHz<span>1000 Hz</span></h2>
+        <div class="timers"><label>浅睡<select id="rfLight" aria-label="2.4 GHz 浅睡"></select></label><label>深睡<select id="rfDeep" aria-label="2.4 GHz 深睡"></select></label></div>
+        <p class="note">两档都从最后一次输入计时，可分别关闭。同时启用时深睡须晚于浅睡。</p>
+      </div>
+      <div class="panel"><h2>蓝牙<span>125 Hz</span></h2>
+        <div class="timers"><label>浅睡<select id="btLight" aria-label="蓝牙浅睡"></select></label><label>深睡<select id="btDeep" aria-label="蓝牙深睡"></select></label></div>
+        <p class="note">三个蓝牙槽共用时间。两档均熄灯且不主动断连，深睡时减少定时检查。</p>
+      </div>
+    </div>
+    <div id="keyPane">
+      <div class="panel inspect-card">
+        <div class="row"><h2>当前按键</h2><span id="keySource"></span></div>
+        <div class="binding"><kbd id="position">Q</kbd><svg class="ico"><use href="#i-arrow"/></svg><strong id="binding"></strong></div>
+        <p id="bindingDesc" aria-live="polite"></p>
+        <div class="code-line"><code id="token"></code><code id="code">—</code><span id="coord"></span></div>
+        <div class="quick"><button id="inherit">继承下层</button><button id="disableKey">禁用</button><button id="resetKey">恢复默认</button></div>
+        <p id="fnNote" class="note" hidden></p>
+        <div id="routeNote" class="caution" hidden></div>
+        <details id="advanced"><summary>键层工具与矩阵位置</summary>
+          <label for="matrixIndex">编辑位置</label><select id="matrixIndex"></select>
+          <p class="note">带 · 的位置是矩阵空位或虚拟位。两款键盘没有实体旋钮，编码器映射仅作预留。</p>
+          <div class="pair"><select id="copySource" aria-label="复制来源层"></select><button id="copyLayer">复制到本层</button></div>
+          <button id="stockKeys">恢复全部键层</button>
+        </details>
+      </div>
+      <div class="panel library">
+        <div class="row lib-top">
+          <h2>按键库</h2>
+          <div class="filter"><svg class="ico"><use href="#i-search"/></svg><input type="search" id="keySearch" autocomplete="off" placeholder="搜索功能、键名或键码" aria-label="搜索全部按键"></div>
+          <button id="capture" aria-pressed="false"><svg class="ico"><use href="#i-key"/></svg>按键录入</button>
+        </div>
+        <div id="groups" role="group" aria-label="键码分类"></div>
+        <div id="choices" aria-label="可分配的按键"></div>
+        <div id="anyBox" hidden>
+          <div class="any"><input id="any" aria-label="Any 键码" placeholder="例如 LCTL(KC_C)、LT(1, KC_SPC) 或 0x002C" spellcheck="false" autocomplete="off"><button id="useAny" class="accent">分配</button></div>
+          <div id="anyHelp" class="note" aria-live="polite"></div>
+          <div class="examples"><button>MO(1)</button><button>LSFT(KC_A)</button><button>LT(3,KC_SPC)</button><button>MT(MOD_LCTL,KC_ESC)</button></div>
+          <details id="composer"><summary>组合键与点按 / 长按设置</summary>
+            <div class="chord-fields">
+              <label>动作<select id="chordType"><option value="combo">组合键</option><option value="MT">点按发键，长按修饰键</option><option value="LT">点按发键，长按切层</option><option value="LM">切层并按住修饰键</option><option value="OSM">单次修饰键</option></select></label>
+              <label>基础键<select id="chordKey"></select></label>
+              <label hidden>目标层<select id="chordLayer"></select></label>
+            </div>
+            <div class="chord-mods"><select id="chordSide" aria-label="修饰键位置"><option value="L">左侧</option><option value="R">右侧</option></select>
+              <label><input type="checkbox" value="CTL" checked>Ctrl</label><label><input type="checkbox" value="SFT">Shift</label>
+              <label><input type="checkbox" value="ALT">Alt / Opt</label><label><input type="checkbox" value="GUI">Win / Cmd</label>
+            </div>
+          </details>
+        </div>
+        <div class="lib-bottom"><span id="choiceHelp">选择一项即可修改预览，应用后写入键盘。</span><label><input id="advance" type="checkbox">自动选下一键</label></div>
+      </div>
+    </div>
+    <div id="macroNotice" hidden><p id="macroWarning"></p><button id="rawMacros">导出原始宏区</button><button id="repair">在草稿中清空并修复</button></div>
+    <div id="macroPane" hidden></div>
+    <div id="testPane" class="panels" hidden>
+      <div class="panel"><h2>矩阵测试<span id="testCount">0 / 67</span></h2>
+        <div class="pair"><button id="matrixStart" class="accent" disabled>开始测试</button><button id="clearTest">清空高亮</button></div>
+        <p class="note">亮色表示按住，暗色表示已测。切页或失焦即停止测试。保存键位、宏或输入设置前也会检查是否已松键，不保存输入内容。</p>
+      </div>
+      <div class="panel"><h2>按键响应<span id="simultaneous"></span></h2>
+        <button id="browserTest" aria-pressed="false">聚焦此处测试系统键值</button>
+        <p id="browserResult" class="note">点击后按键，Esc 结束。仅显示系统传给浏览器的键值，系统快捷键可能被拦截。</p>
+      </div>
+      <div class="panel"><h2>设备信息<button id="identify" class="text-btn" disabled>闪灯识别</button></h2>
+        <dl><div><dt>VID / PID</dt><dd id="usb">—</dd></div><div><dt>VIA 协议</dt><dd id="protocol">—</dd></div>
+        <div><dt>固件版本</dt><dd id="identity">—</dd></div><div><dt>读取时运行时长</dt><dd id="uptime">—</dd></div>
+        <div><dt>电量</dt><dd id="batteryRead">—</dd></div><div><dt>采样距读取</dt><dd id="sampleAge">—</dd></div>
+        <div><dt>供电</dt><dd id="chargeStatus">—</dd></div><div><dt>系统模式</dt><dd id="systemStatus">—</dd></div>
+        <div><dt>Fn Lock</dt><dd id="lockStatus">—</dd></div></dl>
+        <p class="note">显示上次读取时的状态。V4 不提供采样时间、供电、系统模式和 Fn Lock。电量和充电指示仅供参考，无法据此确认充电电流。</p>
+        <details><summary>维护</summary><p class="note">重置会清除键位、宏、录色和设备设置。请先备份，完整备份不含录色图案。</p><button id="resetDevice" class="danger" disabled>重置键盘设置</button></details>
+      </div>
+    </div>
+  </fieldset>
+  <footer class="row"><span id="hint" aria-live="polite">通过 USB 有线连接，在桌面 Chrome 或 Edge 中授权键盘。</span><div class="tools">
+    <button id="import" class="ghost">导入配置</button><button id="export" class="ghost">导出参数</button><button id="quickBackup" class="ghost">完整备份</button><button id="help" class="ghost">说明书 PDF<svg class="ico"><use href="#i-download"/></svg></button>
+  </div></footer>
+</section>
+</main>
+<dialog id="center" aria-labelledby="centerTitle">
+  <div class="row dialog-head"><h1 id="centerTitle">下载中心</h1><button class="icon" id="closeCenter" aria-label="关闭下载中心"><svg class="ico"><use href="#i-close"/></svg></button></div>
+  <section>
+    <h2>我的配置<span id="fileModel"></span></h2>
+    <p class="note">完整备份包含键图、宏、灯光和输入休眠参数。VIA 布局仅含键图和宏。导入后先预览，再应用到键盘。</p>
+    <div class="file-actions"><button id="fullExport" class="accent">完整备份</button><button id="layoutExport">导出 VIA 布局</button><button id="importDraft">导入配置</button></div>
+    <div id="backupSource"><span>导出内容</span><label><input name="snapshot" value="current" type="radio" checked>当前草稿</label><label><input id="useSnapshot" name="snapshot" value="saved" type="radio" disabled>键盘已读值</label></div>
+    <p class="note" id="filePrivacy">宏可能包含私人文本，请妥善保管。完整备份不含录色图案和配对数据。</p>
+    <details><summary>单独保存 15 项参数</summary>
+    <div class="file-actions"><button id="saveDraft" class="accent">下载当前配置</button><button id="saveDevice" disabled>下载已读配置</button></div>
+    <p id="source" class="note"></p></details>
+    <p id="fileMsg" role="status"></p>
+  </section>
+  <section>
+    <div class="row"><h2>VIA 键盘定义</h2><a class="via text-btn" href="https://usevia.app/" target="_blank" rel="noopener noreferrer">打开 VIA<svg class="ico"><use href="#i-arrow"/></svg></a></div>
+    <p class="note">适用于 V4–V9。在 VIA 的 Design 中载入对应型号的 JSON。本页和 VIA 的 Save + Load 可互换布局文件。</p>
+    <div class="file-line"><svg class="ico"><use href="#i-key"/></svg><div><b>NUT65 标准版</b><small>342D · E51A</small></div><button data-asset="nut65-custom.json"><svg class="ico"><use href="#i-download"/></svg>JSON</button></div>
+    <div class="file-line"><svg class="ico"><use href="#i-key"/></svg><div><b>NUT65 CU 版</b><small>342D · E545</small></div><button data-asset="nut65cu-custom.json"><svg class="ico"><use href="#i-download"/></svg>JSON</button></div>
+    <a class="text-btn" href="https://weikav.com/waikv-software/" target="_blank" rel="noopener noreferrer">原厂 VIA 定义下载 ↗</a>
+  </section>
+  <section>
+    <div class="file-line"><svg class="ico"><use href="#i-file"/></svg><div><b>V9 User guide</b><small>English</small></div><button id="manualEn" data-asset="NUT65-Open-en.pdf"><svg class="ico"><use href="#i-download"/></svg>PDF</button></div>
+    <div class="file-line" translate="no" lang="zh-CN"><svg class="ico"><use href="#i-file"/></svg><div><b>V9 使用说明书</b><small>简体中文</small></div><button id="manualZh" data-asset="NUT65-Open-zh.pdf"><svg class="ico"><use href="#i-download"/></svg>PDF</button></div>
+  </section>
+</dialog>
+<dialog id="review" aria-labelledby="reviewTitle">
+  <div class="row dialog-head"><h1 id="reviewTitle">确认应用到键盘</h1><button class="icon" id="closeReview" aria-label="关闭"><svg class="ico"><use href="#i-close"/></svg></button></div>
+  <section><p id="reviewSummary"></p><ul id="reviewList"></ul><p id="reviewWarning" class="caution" hidden></p>
+  <div class="pair"><button id="cancelReview">返回编辑</button><button id="confirmApply" class="accent">确认写入</button></div></section>
+</dialog>
+<input id="fileInput" type="file" accept=".json,application/json" hidden>
+<script id="assets" type="application/json">{{assets}}</script>
+<script>
+{{language.js}}
+</script>
+<script id="via">
+{{protocol.js}}
+</script>
+<script>
+"use strict";
+{{keycodes.js}}
+{{macros.js}}
+{{editor.js}}
+{{via.js}}
+{{mapping.js}}
+{{files.js}}
+{{lights.js}}
+</script>
+</body>
+</html>

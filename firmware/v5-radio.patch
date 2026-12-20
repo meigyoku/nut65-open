@@ -1,0 +1,227 @@
+--- a/keyboards/linker/wireless/smsg.c
++++ b/keyboards/linker/wireless/smsg.c
+@@ -49,7 +49,9 @@
+ void smsg_reserve_switch(void) {
+     int used = smsg_instance.in_ptr - smsg_instance.out_ptr;
+     if (used < 0) used += SMSG_NUM;
+-    if (used + 10 < SMSG_NUM) return;
++    // Five releases (keyboard, NKRO, mouse, system, consumer), then up to
++    // six setup packets for a new 2.4 GHz pairing.
++    if (used + 11 < SMSG_NUM) return;
+     smsg_instance.in_ptr = smsg_instance.out_ptr;
+     smsg_instance.buffer = smsg_buffer;
+     if (smsg_instance.state != smsg_state_free) {
+@@ -59,17 +61,14 @@
+     }
+ }
+ 
++bool smsg_can_push(void) {
++    const smsg_ptr_t *next = smsg_instance.in_ptr == END_PTR ?
++                             smsg_instance.ptr : smsg_instance.in_ptr + 1;
++    return next != smsg_instance.out_ptr;
++}
++
+ bool smsg_push(uint8_t *buf, uint32_t size) {
+-
+-    if (smsg_instance.in_ptr == END_PTR) {
+-        if (smsg_instance.ptr == smsg_instance.out_ptr) {
+-            return false;
+-        }
+-    } else {
+-        if ((smsg_instance.in_ptr + 1) == smsg_instance.out_ptr) {
+-            return false;
+-        }
+-    }
++    if (!smsg_can_push()) return false;
+ 
+     if (FREE_SPACE < SMSG_PAYLOAD_LEN) {
+         smsg_instance.buffer = smsg_buffer;
+--- a/keyboards/linker/wireless/smsg.h
++++ b/keyboards/linker/wireless/smsg.h
+@@ -15,6 +15,7 @@
+ 
+ void smsg_init(void);
+ void smsg_reserve_switch(void);
++bool smsg_can_push(void);
+ bool smsg_push(uint8_t *buf, uint32_t size);
+ uint32_t smsg_peek(uint8_t *buf);
+ void smsg_pop(void);
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -44,64 +44,82 @@
+ 
+ #include "nut_radio.inc"
+ 
++enum { AUX_SYSTEM = 1, AUX_CONSUMER = 2, AUX_MOUSE = 4 };
++static uint8_t pending_releases, sent_buttons;
++
++// Never replay wheel motion or media presses. A missed release must still
++// reach the same slot when the UART has room or the radio reconnects.
++static bool nut_aux_ready(uint8_t page, bool active) {
++    if (wls_devs == DEVS_USB || lpwr_get_state() != LPWR_NORMAL) return false;
++    uint8_t link = *md_getp_state();
++    if (link == MD_STATE_CONNECTED && smsg_can_push()) {
++        pending_releases &= ~page;
++        return true;
++    }
++    if (link == MD_STATE_DISCONNECTED && active) retry_requested = true;
++    if (!active || page == AUX_MOUSE) pending_releases |= page;
++    return false;
++}
++
++static void nut_aux_task(void) {
++    if (*md_getp_state() != MD_STATE_CONNECTED) {
++        sent_buttons = 0;
++        return;
++    }
++    uint8_t data[MD_SND_CMD_MOUSE_LEN] = {0};
++    if ((pending_releases & AUX_SYSTEM) && nut_aux_ready(AUX_SYSTEM, false)) md_send_system(data);
++    if ((pending_releases & AUX_CONSUMER) && nut_aux_ready(AUX_CONSUMER, false)) md_send_consumer(data);
++    if ((pending_releases & AUX_MOUSE) && nut_aux_ready(AUX_MOUSE, false)) {
++        data[0] = sent_buttons;
++        md_send_mouse(data);
++    }
++}
++
+ void wireless_send_mouse(report_mouse_t *report) {
+-    
+-    if(MD_STATE_PAIRING == *md_getp_state()){
++    uint8_t data[MD_SND_CMD_MOUSE_LEN] = {0};
++    if (report) {
++        data[0] = report->buttons;
++        data[1] = report->x;
++        data[2] = report->y;
++        data[3] = report->h;
++        data[4] = report->v;
++    }
++    bool active = data[0] || data[1] || data[2] || data[3] || data[4];
++    if (active && pending_releases) nut_aux_task();
++    if (!nut_aux_ready(AUX_MOUSE, active)) {
++        // Preserve only buttons already held, never a new unreported click.
++        sent_buttons &= data[0];
+         return;
+     }
+-
+-    typedef struct {
+-        uint8_t buttons;
+-        int8_t x;
+-        int8_t y;
+-        int8_t z;
+-        int8_t h;
+-    } __attribute__((packed)) wls_report_mouse_t;
+-
+-    wls_report_mouse_t wls_report_mouse = {0};
+-
+-    if (*md_getp_state() != MD_STATE_CONNECTED) {
+-        wireless_devs_change(wls_devs, wls_devs, false);
+-        return;
+-    }
+-
+-    if (report != NULL) {
+-        wls_report_mouse.buttons = report->buttons;
+-        wls_report_mouse.x       = report->x;
+-        wls_report_mouse.y       = report->y;
+-        wls_report_mouse.z       = report->h;
+-        wls_report_mouse.h       = report->v;
+-    }
+-
+-    md_send_mouse((uint8_t *)&wls_report_mouse);
++    sent_buttons = data[0];
++    md_send_mouse(data);
+ }
+ 
+ void wireless_send_extra(report_extra_t *report) {
+-    if(MD_STATE_PAIRING == *md_getp_state()){
+-        return;
+-    }
+-
+-    uint16_t usage = 0;
+-
+-    if (*md_getp_state() != MD_STATE_CONNECTED) {
+-        wireless_devs_change(wls_devs, wls_devs, false);
+-        return;
+-    }
+-
+-    if (report != NULL) {
+-        usage = report->usage;
+-
+-        switch (usage) {
+-            case 0x81:
+-            case 0x82:
+-            case 0x83: { // system usage
+-                usage = 0x01 << (usage - 0x81);
+-                md_send_system((uint8_t *)&usage);
+-            } break;
+-            default: {
+-                md_send_consumer((uint8_t *)&usage);
+-            } break;
+-        }
++    if (!report) return;
++    uint16_t usage = report->usage;
++    // An ACK may have freed a slot since an earlier release was deferred.
++    if (usage && pending_releases) nut_aux_task();
++    if (report->report_id == REPORT_ID_SYSTEM) {
++        // A4 only supports Power, Sleep and Wake. Release on the same page.
++        if (usage && (usage < 0x81 || usage > 0x83)) return;
++        uint8_t bitmap = usage ? 1u << (usage - 0x81) : 0;
++        if (nut_aux_ready(AUX_SYSTEM, bitmap)) md_send_system(&bitmap);
++    } else if (report->report_id == REPORT_ID_CONSUMER && nut_aux_ready(AUX_CONSUMER, usage)) {
++        md_send_consumer((uint8_t *)&usage);
++    }
++}
++
++void nut_radio_prepare_cutoff(void) {
++    // Reserve space before explicit releases, even if clear_keyboard() had
++    // only queued the key-up in the MCU FIFO. The caller changes slots next.
++    nut_radio_leave();
++    pending_releases = sent_buttons = 0;
++    if (wls_devs != DEVS_USB && *md_getp_state() == MD_STATE_CONNECTED) {
++        uint8_t zero[MD_SND_CMD_MOUSE_LEN] = {0};
++        md_send_mouse(zero);
++        md_send_system(zero);
++        md_send_consumer(zero);
+     }
+ }
+ 
+@@ -112,15 +130,15 @@
+ void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) {}
+ 
+ void wireless_devs_change(uint8_t old_devs, uint8_t new_devs, bool reset) {
++    // Startup may force transport setup with a synthetic old_devs value.
++    // The board must only discard held keys for a real switch or pairing.
++    const uint8_t prior = wls_devs;
+     bool changed = (old_devs == DEVS_USB) ? (new_devs != DEVS_USB) : (new_devs == DEVS_USB);
+ 
+     if (wls_devs != new_devs || reset) {
+         nut_apple_release();
+-        clear_keys();
+-        clear_mods();
+-        clear_weak_mods();
+-        send_keyboard_report();
+-        nut_radio_leave();
++        clear_keyboard();
++        nut_radio_prepare_cutoff();
+     }
+     if (changed) {
+         set_transport((new_devs != DEVS_USB) ? TRANSPORT_WLS : TRANSPORT_USB);
+@@ -135,7 +153,7 @@
+     last_matrix_activity_trigger();
+ 
+     md_devs_change(new_devs, reset);
+-    wireless_devs_change_kb(old_devs, new_devs, reset);
++    wireless_devs_change_kb(prior, new_devs, reset);
+     wireless_devs_change_user(old_devs, new_devs, reset);
+ }
+ 
+@@ -195,7 +213,10 @@
+ 
+     wireless_pre_task();
+     lpwr_task();
+-    if (wls_devs != DEVS_USB) nut_radio_task();
++    if (wls_devs != DEVS_USB) {
++        nut_radio_task();
++        nut_aux_task();
++    }
+     md_main_task();
+     wireless_post_task();
+ 

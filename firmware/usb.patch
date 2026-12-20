@@ -1,0 +1,93 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -4,4 +4,5 @@
+ #include QMK_KEYBOARD_H
+ #include "wls/wls.h"
++#include "usb_auto.h"
+ #include "rgb_record/rgb_record.h"
+ #include "rgb_record/rgb_rgblight.h"
+@@ -314,5 +315,7 @@
+ void eeconfig_confinfo_update(void) {
+ 
+-    eeconfig_update_kb(confinfo.raw);
++    confinfo_t saved = confinfo;
++    saved.devs = usb_auto_saved_device(confinfo.devs);
++    eeconfig_update_kb(saved.raw);
+ }
+ 
+@@ -388,4 +391,5 @@
+ #endif
+ 
++    usb_auto_init();
+     eeconfig_confinfo_init();
+ 
+@@ -536,6 +540,5 @@
+ 
+ bool lpwr_is_allow_timeout_hook(void) {
+-
+-    return true;
++    return !usb_auto_pending();
+ }
+ 
+@@ -645,4 +648,10 @@
+ 
+     keycode_shadow = keycode;
++    if (record->event.pressed && (keycode == KC_USB || keycode == KC_2G4 ||
++                                  keycode == KC_BT1 || keycode == KC_BT2 || keycode == KC_BT3)) {
++        usb_auto_manual();
++        // Fn+T on an automatically selected USB connection pins it to USB.
++        if (keycode == KC_USB && confinfo.devs == DEVS_USB) eeconfig_confinfo_update();
++    }
+ 
+ #    ifndef WLS_KEYCODE_PAIR_TIME
+@@ -1509,4 +1518,5 @@
+     
+     charging_state = readPin(HS_BAT_CABLE_PIN);
++    if (!post_init_timer) usb_auto_task(charging_state);
+ 
+     bat_full_flag = readPin(BAT_FULL_PIN);
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -219,5 +219,5 @@
+     setPinInput(HS_BAT_CABLE_PIN);
+     waitInputPinDelay();
+-    palEnableLineEvent(HS_BAT_CABLE_PIN, PAL_EVENT_MODE_RISING_EDGE);
++    palEnableLineEvent(HS_BAT_CABLE_PIN, PAL_EVENT_MODE_BOTH_EDGES);
+     palEnableLineEvent(A12,PAL_EVENT_MODE_RISING_EDGE);
+     nvicEnableVector(USBP_WKUP_IRQn,6);
+--- a/keyboards/linker/wireless/transport.c
++++ b/keyboards/linker/wireless/transport.c
+@@ -47,11 +47,12 @@
+     if (enable) {
+         if (host_get_driver() != &chibios_driver) {
+-            extern bool last_suspend_state;
+-
+-            /* This flag is not set to 1 with probability after usb restart */
+-            last_suspend_state = true;
+ #if !defined(KEEP_USB_CONNECTION_IN_WIRELESS_MODE)
+-            usb_power_connect();
+-            restart_usb_driver(&USBD1);
++            /* A successful background probe is already enumerated. */
++            if (USB_DRIVER.state != USB_ACTIVE || !USB_DRIVER.configuration) {
++                extern bool last_suspend_state;
++                last_suspend_state = true;
++                usb_power_connect();
++                restart_usb_driver(&USBD1);
++            }
+ #endif
+             host_set_driver(&chibios_driver);
+@@ -59,6 +60,12 @@
+     } else {
+         if (USB_DRIVER.state == USB_ACTIVE) {
+-            chibios_driver.send_keyboard(NULL);
+-            chibios_driver.send_nkro(NULL);
++            /* ChibiOS requires actual buffers for the key-up reports. */
++            report_keyboard_t keys = {0};
++            report_nkro_t nkro = {.report_id = REPORT_ID_NKRO};
++#ifdef KEYBOARD_SHARED_EP
++            keys.report_id = REPORT_ID_KEYBOARD;
++#endif
++            chibios_driver.send_keyboard(&keys);
++            chibios_driver.send_nkro(&nkro);
+         }
+ 

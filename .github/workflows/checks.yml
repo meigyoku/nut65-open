@@ -1,0 +1,35 @@
+name: Host checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  updater:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B tests/test_flash.py
+      - run: node tests/keycodes.cjs
+      - run: node tests/macros.cjs
+  firmware:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -B tools/upstream.py
+      - run: python3 -B tools/prepare.py
+      - run: git diff --exit-code -- via/
+      - run: python3 -B tests/compare.py
+      - run: sh tests/run.sh
+      - run: sh tests/run.sh --sanitize
