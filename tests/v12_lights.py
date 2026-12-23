@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Compile the board and QMK speed/toggle paths in their real processing order."""
-import os, re, shlex, subprocess, sys, tempfile
+import json, os, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
@@ -20,9 +20,10 @@ def section(text, start, end):
 for name in ("nut65", "nut65cu"):
     board = tree / "keyboards/leku" / name
     src = (board / (name + ".c")).read_text()
-    info = (tree / ".build" / f"obj_leku_{name}_default/src/info_config.h").read_text()
-    step = re.search(r"define RGB_MATRIX_SPD_STEP\s+(\d+)", info)[1]
-    assert step == "40"
+    # Read the prepared source, so this needs no ARM build. CU has whole-line comments.
+    info = json.loads(re.sub(r"^\s*//.*$", "", (board / "keyboard.json").read_text(), flags=re.M))
+    step = info["rgb_matrix"]["speed_steps"]
+    assert step == 40
     cases = section(src, "        case RGB_SPI:", "        case RGB_VAI:")
     if "        case RGB_TOG:" in src:
         cases += section(src, "        case RGB_TOG:", "        case MUS_CUT:")
