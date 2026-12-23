@@ -114,7 +114,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_operator_boundaries(self):
         rules=(ROOT/"AGENTS.md").read_text(encoding="utf-8")
-        for value in ("342D:DFA0","4E36010A","4E36020A","RESULT=PASS", "Never run a write command"):
+        for value in ("342D:DFA0","4E36010D","4E36020D","RESULT=PASS", "Never run a write command"):
             self.assertIn(value,rules)
         for forbidden in ("flash.py flash", "FLASH E51A", "FLASH E545"):
             self.assertNotIn(forbidden,rules)

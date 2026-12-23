@@ -150,6 +150,11 @@ function inspect() {
     $("bindingDesc").textContent += code===stock().map[270+slot] ?
       tr("。锁定时输出 F")+slot+tr("。") : tr("。此键使用自定义映射，Fn Lock 不覆盖。");
   }
+  if (baseline.version>=12 && l<=1 && slot>=1 && slot<=12) {
+    $("bindingDesc").textContent += code===stock().map[90*l+slot] ?
+      (l===0 ? tr("。Windows Fn Lock 开启时输出 F")+slot+tr("。") : tr("。Windows Fn Lock 开启时输出对应的应用或媒体键。")) :
+      tr("。此键使用自定义映射，Windows Fn Lock 不覆盖。");
+  }
   $("code").textContent="0x"+hex(code);
   $("token").textContent=info.name;
   const note=routeWarning(l,slot);
@@ -479,7 +484,29 @@ async function pollMatrix() {
     if (matrixActive) matrixTimer=setTimeout(pollMatrix,20);
   }
 }
+const radioPrompt=$("radioMessage").textContent;
 function setupTests() {
+  $("readRadio").onclick=()=>run(async()=>{
+    const device=current;
+    $("radioResult").hidden=true;
+    $("radioMessage").classList.remove("error");
+    $("radioMessage").textContent=tr("正在读取…");
+    try {
+      const data=await readRadioSnapshot(device);
+      if (device!==current || !studioReady()) return;
+      $("radioChannel").textContent=data.channel;
+      $("radioLink").textContent=data.link;
+      $("radioStatus").textContent=data.status;
+      $("radioQueue").textContent=data.queued;
+      $("radioCounters").querySelectorAll("dd").forEach((el,i)=>el.textContent=data.counters[i]);
+      $("radioMessage").textContent=tr("上次读取 · ")+new Date().toLocaleTimeString(chinese?"zh-CN":"en",{hour12:false});
+      $("radioResult").hidden=false;
+    } catch(e) {
+      if (device!==current) return;
+      $("radioMessage").textContent=e.message;
+      $("radioMessage").classList.add("error");
+    }
+  });
   $("matrixStart").onclick=()=>{
     if (matrixActive) return stopMatrix();
     if (!studioReady() || busy) return;
@@ -538,6 +565,14 @@ function setupTests() {
 }
 function updateViaAccess(ready) {
   const legacy=linked && !mapDevice;
+  const diagnostics=ready && firmwareVersion>=11;
+  $("radioDiag").hidden=!diagnostics;
+  $("readRadio").disabled=!diagnostics || busy;
+  if (!diagnostics) {
+    $("radioResult").hidden=true;
+    $("radioMessage").textContent=radioPrompt;
+    $("radioMessage").classList.remove("error");
+  }
   $("matrixStart").disabled=$("identify").disabled=$("resetDevice").disabled=!ready || busy;
   $("keyPane").inert=legacy || busy;
   $("keyPane").classList.toggle("legacy",legacy);

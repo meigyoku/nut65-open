@@ -8,6 +8,15 @@ static void led_gate_test(uint8_t dev) {
     rgb_on=true;
     lpwr_task();
     assert(rgb_matrix_power_enabled());
+    effect=RGB_MATRIX_CUSTOM_NUT_DARK;
+    nut_settings.mode=NUT_SYNC;
+    lpwr_task(); assert(!pins[LED_POWER_EN_PIN] && !pins[HS_LED_BOOSTING_PIN]);
+    nut_settings.mode=NUT_STRIP; confinfo.rgb_light_mode=12;
+    lpwr_task(); assert(!rgb_matrix_power_enabled());
+    host_led.caps_lock=true; lpwr_task(); assert(rgb_matrix_power_enabled());
+    host_led.caps_lock=false; lpwr_task(); assert(!rgb_matrix_power_enabled());
+    confinfo.rgb_light_mode=11; lpwr_task(); assert(rgb_matrix_power_enabled());
+    confinfo.rgb_light_mode=0; effect=13;
     brightness=0;
     nut_settings.mode=NUT_SYNC;
     lpwr_task();
@@ -57,7 +66,8 @@ static void led_gate_test(uint8_t dev) {
     nut_keys_busy=nut_debouncing=false;
     assert(gpio_writes==start_edges && !parks && !reconnects && !stops);
     nut_idle();
-    assert(!requested && yield_us==(dev==DEVS_USB?0:dev==DEVS_2G4?400:600));
+    assert(!yield_us && requested==(dev==DEVS_USB?0:40)); // V13: 2 ms edge wait once dark.
+    requested=0;
     assert(!led_stops && !led_starts);
     charge_sent=0x65;
     nut_poll_battery(0x65); busy=false;
@@ -103,5 +113,5 @@ static void led_gate_test(uint8_t dev) {
         assert(!rgb_matrix_power_enabled() && !pins[HS_LED_BOOSTING_PIN]);
     }
     rgb_on=true;lpwr_task();
-    printf("V9 port %u: 2000 zero brightness + 2000 master off iterations, no rail churn, temporary status, music, SPI drain and sleep policy OK\n",dev);
+    printf("Port %u: 2000 zero brightness + 2000 master off iterations, no rail churn, temporary status, music, SPI drain and sleep policy OK\n",dev);
 }

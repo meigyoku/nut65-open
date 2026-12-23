@@ -44,7 +44,7 @@ static struct { unsigned state; const SPIConfig *config; } SPIDM2 = {SPI_READY, 
 
 static uint32_t ms = 1, post_init_timer, music_start;
 static uint8_t music_ms;
-static struct { bool hs_music_cut, hs_led_tog_flag; } confinfo;
+static struct { bool hs_music_cut, hs_led_tog_flag; uint8_t rgb_light_mode; } confinfo;
 static struct { bool no_gui; } keymap_config;
 static bool charging_state;
 static uint8_t voltage=75;
@@ -53,8 +53,10 @@ enum { ind_status=0, ind_state_none=0 };
 #define md_getp_bat() (&voltage)
 #define keymap_is_mac_system() false
 #define host_keyboard_led_state() ((struct {bool caps_lock;}){false})
-#define rgb_matrix_get_val() 96
-#define rgb_matrix_get_mode() 13
+enum { RGB_MATRIX_CUSTOM_NUT_DARK = 46 };
+static uint8_t brightness = 96, effect = 13;
+static uint8_t rgb_matrix_get_val(void) { return brightness; }
+#define rgb_matrix_get_mode() effect
 #define rgbrec_is_started() false
 static lpwr_state_t state;
 static lpwr_wakeupcd_t event;
@@ -102,6 +104,13 @@ void nut_led_reset_renderer(void) {}
 #define keyboard_post_init_user() ((void)0)
 #define suspend_wakeup_init_user() (++resumes)
 #define nut_boot_start() CHECK(!enabled || (level[A8] && level[A9] && rgb_matrix_power_enabled()))
+static struct { unsigned DEMCR; } core_debug;
+static struct { unsigned CTRL; } dwt;
+#define CoreDebug (&core_debug)
+void nut_storage_idle(void) {}
+#define DWT (&dwt)
+#define CoreDebug_DEMCR_TRCENA_Msk (1u<<24)
+#define DWT_CTRL_CYCCNTENA_Msk 1u
 #include "board.inc"
 
 static void check_pins(void) {
@@ -125,6 +134,33 @@ int main(int argc, char **argv) {
     keyboard_post_init_kb();
     check_pins();
 
+    if (enabled) {
+        phase = "dark main with synchronized or off strip";
+        effect = RGB_MATRIX_CUSTOM_NUT_DARK;
+        nut_settings.mode = NUT_SYNC;
+        nut_lights_sleep(false);
+        CHECK(!level[A8] && !level[A9]);
+        nut_settings.mode = NUT_STRIP;
+        for (unsigned n = 0; n <= 12; ++n) {
+            confinfo.rgb_light_mode = n;
+            nut_lights_sleep(false);
+            CHECK(level[A8] == (n != 12) && level[A9] == (n != 12));
+        }
+        effect = 13;
+        nut_lights_sleep(false);
+        CHECK(level[A8] == (NUT_MODEL == 1) && level[A9] == (NUT_MODEL == 1));
+        brightness = 0;
+        nut_lights_sleep(false);
+        CHECK(!level[A8] && !level[A9]);
+        nut_settings.mode = NUT_BATTERY;
+        nut_lights_sleep(false);
+        CHECK(level[A8] && level[A9]);
+        brightness = 96;
+        confinfo.rgb_light_mode = 0;
+        nut_settings.mode = NUT_SYNC;
+        nut_lights_sleep(false);
+        check_pins();
+    }
     phase = "USB resume";
     suspend_wakeup_init_kb();
     CHECK(resumes == 1);

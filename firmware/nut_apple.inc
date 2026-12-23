@@ -55,8 +55,12 @@ static bool nut_media_send(uint16_t keycode, bool pressed, uint8_t owner) {
     const uint8_t bit = 1u << (owner & 7);
     uint8_t *slot = &page->owners[owner >> 3];
     if (pressed) {
-        if (keycode >= MAC_SPOT && wireless_get_current_devs() != DEVS_USB && *md_getp_state() != MD_STATE_CONNECTED)
+        if (keycode >= MAC_SPOT && wireless_get_current_devs() != DEVS_USB && *md_getp_state() != MD_STATE_CONNECTED) {
+            // Ask the original slot to reconnect. Never queue a deferred
+            // Spotlight, Dictation, Globe, Siri or Mission Control action.
+            nut_radio_request();
             return true;
+        }
         if (page->usage == usage) {
             *slot |= bit;
             return true;

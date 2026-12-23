@@ -102,6 +102,14 @@
 .examples button{padding:0 9px;height:29px;font:12px var(--mono)}
 #anyBox{margin:4px 0 15px}
 #testPane h2 button{margin-left:auto}
+#radioDiag{grid-column:1/-1}
+#radioDiag h2{margin-bottom:8px}
+#radioMessage{font-size:13px;color:var(--sub)}
+#radioResult{display:grid;gap:12px 28px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+#radioCounters{grid-column:span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+#radioResult dd{padding-left:8px;text-align:right}
+@media(max-width:840px){#testPane .panel:nth-child(3){grid-column:1/-1}#radioResult{display:block}#radioCounters{padding-top:12px;border-top:1px solid var(--line)}}
+@media(max-width:570px){#radioCounters{display:block}}
 #testPane .pair{margin:0}
 #testPane .pair button{min-width:0;flex:1;padding:0 5px}
 #testingCaption{text-align:center;color:var(--sub);font-size:13px;margin:0 auto 17px}

@@ -1,8 +1,9 @@
 // Each generation shares one keymap across the two boards. Use the last
 // successful read as the reset template, even if a draft survives unplugging.
 const stocks = {10:{{defaults-v10}}, 4:{{defaults-v4}}, 5:{{defaults}}, 9:{{defaults-v9}}};
+stocks[13] = stocks[12] = stocks[11] = stocks[10]; // Same mapping and retired codes.
 stocks[8] = stocks[7] = stocks[6] = stocks[5]; // Same persisted layout and factory assignments.
-const stock = () => stocks[baseline.version];
+const stock = () => stocks[Math.min(baseline.version, LATEST)];
 function normalizeRollover(draft,revision) {
   if (revision<10) return;
   for (const field of ["map","encoders"]) {
@@ -17,7 +18,7 @@ const deltaIndices = (before,after) => after.flatMap((v,i)=>before[i]===v ? [] :
 const word = n => [n>>8, n&255];
 const validWord = n => Number.isInteger(n) && n>=0 && n<=65535;
 const blankStore = () => ({
-  version:10, map:[...stocks[10].map], macros:Array(SLOT_COUNT).fill(""), encoders:[...stocks[10].encoders],
+  version:LATEST, map:[...stocks[LATEST].map], macros:Array(SLOT_COUNT).fill(""), encoders:[...stocks[LATEST].encoders],
   masterOff:false, layout:0, uptime:0
 });
 const copyStore = v => ({...v,map:[...v.map],macros:[...v.macros],encoders:[...v.encoders]});

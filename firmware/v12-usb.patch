@@ -1,0 +1,22 @@
+--- a/tmk_core/protocol/chibios/usb_main.c
++++ b/tmk_core/protocol/chibios/usb_main.c
+@@ -198,6 +198,11 @@
+ 
+     // Use the normal QMK path on both sides so its two deduplication
+     // caches agree with the host, even across repeated protocol changes.
++    // A chord overlays the outgoing report. Suppress it only on the page
++    // we are releasing, without clearing the per-position ownership.
++    extern uint16_t nut_chord_mask;
++    uint16_t chords = nut_chord_mask;
++    nut_chord_mask = 0;
+     uint8_t mods = get_mods(), weak = get_weak_mods(), once = get_oneshot_mods();
+     clear_mods();
+     clear_weak_mods();
+@@ -213,6 +218,7 @@
+     set_mods(mods);
+     set_weak_mods(weak);
+     if (once) set_oneshot_mods(once);
++    nut_chord_mask = chords;
+     send_keyboard_report();
+ }
+ 

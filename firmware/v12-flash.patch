@@ -1,0 +1,45 @@
+--- a/drivers/flash/flash_spi.c
++++ b/drivers/flash/flash_spi.c
+@@ -59,9 +59,10 @@
+ 
+ static flash_status_t spi_flash_wait_while_busy_multiplier(int multiplier) {
+     flash_status_t response = FLASH_STATUS_SUCCESS;
+-    uint32_t       deadline = timer_read32() + ((EXTERNAL_FLASH_SPI_TIMEOUT)*multiplier);
++    const uint32_t start = timer_read32();
++    const uint32_t timeout = (uint32_t)EXTERNAL_FLASH_SPI_TIMEOUT * (uint32_t)multiplier;
+     do {
+-        if (timer_read32() >= deadline) {
++        if (timer_elapsed32(start) >= timeout) {
+             response = FLASH_STATUS_TIMEOUT;
+             break;
+         }
+--- a/quantum/wear_leveling/wear_leveling.c
++++ b/quantum/wear_leveling/wear_leveling.c
+@@ -4,6 +4,10 @@
+ #include "fnv.h"
+ #include "wear_leveling.h"
+ #include "wear_leveling_internal.h"
++#if defined(WIRELESS_ENABLE) && defined(WEAR_LEVELING_SPI_FLASH)
++#    include "timer.h"
++extern void nut_radio_flash_pause(uint32_t elapsed_ms);
++#endif
+ 
+ /*
+     This wear leveling algorithm is adapted from algorithms from previous
+@@ -334,7 +338,16 @@
+  */
+ static wear_leveling_status_t wear_leveling_consolidate_if_needed(void) {
+     if (wear_leveling.write_address >= (WEAR_LEVELING_BACKING_SIZE)) {
++#if defined(WIRELESS_ENABLE) && defined(WEAR_LEVELING_SPI_FLASH)
++        // No UART scheduling is possible during synchronous erase + writeback.
++        // Discount just this interval, preserving any preceding radio stall.
++        const uint32_t started = timer_read32();
++        wear_leveling_status_t status = wear_leveling_consolidate_force();
++        nut_radio_flash_pause(timer_elapsed32(started));
++        return status;
++#else
+         return wear_leveling_consolidate_force();
++#endif
+     }
+ 
+     return WEAR_LEVELING_SUCCESS;

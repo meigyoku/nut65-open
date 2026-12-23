@@ -1,0 +1,97 @@
+--- a/keyboards/linker/wireless/smsg.h
++++ b/keyboards/linker/wireless/smsg.h
+@@ -25,3 +25,5 @@
+ 
+ bool smsg_hid_ready(void);
+ void smsg_hid_commit(void);
++bool smsg_cancel_inputs(void);
++bool smsg_cancelled(void);
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -254,8 +254,13 @@
+                     continue;
+                 }
+ 
+-                // raw data
+-                if ((md_rev_payload[0] == MD_REV_CMD_RAW) && (md_rev_payload[1] == MD_REV_CMD_RAW_OUT)) {
++                // Only an actual RAW OUT frame carries a report. Other
++                // subcommands have no input payload and cannot be dispatched.
++                if (md_rev_payload[0] == MD_REV_CMD_RAW) {
++                    if (md_rev_payload[1] != MD_REV_CMD_RAW_OUT) {
++                        data_count = 0;
++                        continue;
++                    }
+                     if (data > MD_RAW_SIZE) { // Length byte: a raw packet is at most MD_RAW_SIZE.
+                         data_count = 0;
+                         continue;
+@@ -374,6 +379,16 @@
+             // Finish an ACK already in progress. A truncated prefix expires
+             // in md_receive_msg_task() after the usual 10 ms gap.
+             if (data_count && md_rev_payload[0] == 0x61) return;
++            if (smsg_cancelled()) {
++                // Input was retired while waiting for an untagged ACK.
++                // The current attempt timed out. Never retry this snapshot.
++                smsg_pop();
++                smsg_retry = 0;
++                smsg_set_state(smsg_state_free);
++                guard = true;
++                guard_at = timer_read32();
++                break;
++            }
+             uint8_t cmd = md_pkt_payload[0];
+             uint8_t op = md_pkt_payload[1];
+             bool background = cmd == MD_SND_CMD_DEVCTRL &&
+@@ -390,8 +405,6 @@
+                 md_diag.tx_dropped++;
+                 smsg_retry = 0;
+                 smsg_pop();
+-            } else {
+-                md_diag.tx_retries++;
+             }
+             smsg_set_state(smsg_state_free);
+             break;
+@@ -400,7 +413,7 @@
+             md_diag.acked++;
+             // ACKs have no sequence ID. Let closely spaced duplicates drain
+             // after an actual retransmission, never on the normal fast path.
+-            if (smsg_retry) {
++            if (smsg_retry || smsg_cancelled()) {
+                 guard = true;
+                 guard_at = timer_read32();
+             }
+@@ -420,6 +433,17 @@
+     if (md_tx_guarded()) return;
+     uint32_t size;
+     for (;;) {
++        if (smsg_cancelled()) {
++            smsg_pop();
++            // A retry may become obsolete after md_poll in this same scan.
++            if (smsg_retry) {
++                smsg_retry = 0;
++                guard = true;
++                guard_at = timer_read32();
++                return;
++            }
++            continue; // unsent second page has no ACK to drain
++        }
+         size = smsg_peek(md_pkt_payload);
+         if (!size) return;
+         // Wire opcodes all have bit 7 set. A local tag has bit 7 clear.
+@@ -440,6 +464,7 @@
+         memset(&md_pkt_payload[2], 0, MD_SND_CMD_MOUSE_LEN - 1);
+         md_calc_check_sum(md_pkt_payload, size - 1);
+     }
++    if (smsg_retry) ++md_diag.tx_retries;
+     md_send_pkt(md_pkt_payload, size);
+     smsg_timer = sync_timer_read32();
+     smsg_set_state(smsg_state_busy);
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -127,6 +127,7 @@
+             if (page == AUX_MOUSE) sent_buttons = data[0];
+             return;
+         }
++        if (aux_count == NUT_AUX_REPORTS || !smsg_can_push()) ++md_diag.queue_full;
+     }
+     if (active) nut_radio_request();
+     if (!active || page == AUX_MOUSE) pending_releases |= page;

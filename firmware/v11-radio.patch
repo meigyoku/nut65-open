@@ -1,0 +1,170 @@
+--- a/keyboards/linker/wireless/smsg.c
++++ b/keyboards/linker/wireless/smsg.c
+@@ -32,9 +32,11 @@
+ static smsg_ptr_t smsg_ptr[SMSG_NUM];
+ static uint8_t smsg_buffer[SMSG_BUF_SIZE];
+ static smsg_t smsg_instance;
++static bool head_started;
+ 
+ void smsg_init(void) {
+ 
++    head_started = false;
+     smsg_instance.buffer    = smsg_buffer;
+     smsg_instance.ptr       = smsg_ptr;
+     smsg_instance.ptr->head = smsg_instance.buffer;
+@@ -52,6 +54,7 @@
+     // Five releases (keyboard, NKRO, mouse, system, consumer), then up to
+     // six setup packets for a new 2.4 GHz pairing.
+     if (used + 11 < SMSG_NUM) return;
++    if (smsg_instance.state == smsg_state_free) head_started = false;
+     smsg_instance.in_ptr = smsg_instance.out_ptr;
+     smsg_instance.buffer = smsg_buffer;
+     if (smsg_instance.state != smsg_state_free) {
+@@ -94,6 +97,7 @@
+ uint32_t smsg_peek(uint8_t *buf) {
+ 
+     if (smsg_instance.out_ptr != smsg_instance.in_ptr) {
++        head_started = true;
+         uint32_t size;
+ 
+         size = smsg_instance.out_ptr->tail - smsg_instance.out_ptr->head;
+@@ -106,6 +110,7 @@
+ }
+ 
+ void smsg_pop(void) {
++    head_started = false;
+ 
+     if (smsg_instance.out_ptr != smsg_instance.in_ptr) {
+         if (smsg_instance.out_ptr == END_PTR) {
+@@ -134,3 +139,29 @@
+ 
+     return false;
+ }
++
++// An endless pipeline of VIA queries must not starve physical input. Allow
++// one HID snapshot before a single unstarted raw reply, never behind a select,
++// a retransmission, another HID snapshot or the first half of an A1/A2 pair.
++bool smsg_hid_ready(void) {
++    if (!smsg_is_busy()) return true;
++    smsg_ptr_t *p = smsg_instance.out_ptr;
++    return !head_started && smsg_instance.state == smsg_state_free &&
++           (p == END_PTR ? smsg_instance.ptr : p + 1) == smsg_instance.in_ptr &&
++           p->head[0] == 0xAF;
++}
++
++// Rotate descriptors, not payloads. The caller reserved only an empty queue
++// or one unsent VIA reply. Never move the packet that owns an untagged ACK.
++void smsg_hid_commit(void) {
++    smsg_ptr_t *p = smsg_instance.out_ptr;
++    if (!smsg_is_busy() || head_started || p->head[0] != 0xAF) return;
++    smsg_ptr_t reply = *p;
++    for (;;) {
++        smsg_ptr_t *next = p == END_PTR ? smsg_instance.ptr : p+1;
++        if (next == smsg_instance.in_ptr) break;
++        *p = *next;
++        p = next;
++    }
++    *p = reply;
++}
+--- a/keyboards/linker/wireless/smsg.h
++++ b/keyboards/linker/wireless/smsg.h
+@@ -22,3 +22,6 @@
+ smsg_states_t smsg_get_state(void);
+ void smsg_set_state(smsg_states_t state);
+ bool smsg_is_busy(void);
++
++bool smsg_hid_ready(void);
++void smsg_hid_commit(void);
+--- a/keyboards/linker/wireless/wireless.c
++++ b/keyboards/linker/wireless/wireless.c
+@@ -56,6 +56,7 @@
+ }
+ 
+ static void nut_aux_append(uint8_t page, const uint8_t *data, uint8_t after) {
++    if (!count && !aux_count) progress_at = timer_read32();
+     nut_aux_report_t *r = &aux_fifo[(aux_head + aux_count) % NUT_AUX_REPORTS];
+     r->after = after;
+     r->page = page;
+@@ -79,8 +80,9 @@
+ 
+ static void nut_aux_task(void) {
+     if (lpwr_get_state() != LPWR_NORMAL || *md_getp_state() != MD_STATE_CONNECTED) return;
++    if (repairing || md_select_pending() || md_tx_guarded()) return;
+     nut_aux_flush();
+-    if (smsg_is_busy() || (sleep_target && md_rx_pending())) return;
++    if (!smsg_hid_ready() || (sleep_target && md_rx_pending())) return;
+     if (aux_inflight) {
+         uint8_t page = aux_inflight;
+         aux_inflight = 0;
+@@ -102,6 +104,8 @@
+     aux_inflight = r->page;
+     aux_drops = md_diag.aux_dropped;
+     nut_aux_send(r->page, r->data);
++    progress_at = timer_read32();
++    smsg_hid_commit();
+     aux_head = (aux_head + 1) % NUT_AUX_REPORTS;
+     --aux_count;
+ }
+@@ -112,15 +116,18 @@
+     if (link == MD_STATE_CONNECTED) {
+         // Resolve reconnect or expiry before recording an ordering marker.
+         nut_radio_link();
+-        nut_aux_task();
++        if (repairing || md_select_pending()) {
++            if (active) nut_radio_request();
++            if (!active || page == AUX_MOUSE) pending_releases |= page;
++            return;
++        }
+         if (!pending_releases && aux_count < NUT_AUX_REPORTS && smsg_can_push()) {
+             nut_aux_append(page, data, key_seq + count);
+             if (page == AUX_MOUSE) sent_buttons = data[0];
+-            nut_aux_task();
+             return;
+         }
+     }
+-    if (link == MD_STATE_DISCONNECTED && active) retry_requested = true;
++    if (active) nut_radio_request();
+     if (!active || page == AUX_MOUSE) pending_releases |= page;
+     if (page == AUX_MOUSE) sent_buttons &= data[0];
+ }
+@@ -187,6 +194,13 @@
+         set_transport((new_devs != DEVS_USB) ? TRANSPORT_WLS : TRANSPORT_USB);
+     }
+ 
++    // A real short press on the current channel must recover a false online
++    // state. Do not discard held keys during the synthetic startup selection.
++    if (old_devs == new_devs && prior == new_devs && !reset && new_devs != DEVS_USB) {
++        nut_forget_history();
++        synced = was_online = repairing = probe_sent = verifying = attempted = retry_requested = false;
++        pending_releases |= AUX_MOUSE | AUX_SYSTEM | AUX_CONSUMER;
++    }
+     if ((wls_devs != new_devs) || reset) {
+         *md_getp_state()     = MD_STATE_DISCONNECTED;
+         *md_getp_indicator() = 0;
+@@ -221,6 +235,7 @@
+     md_poll();
+     lpwr_task();
+     if (wls_devs != DEVS_USB) {
++        nut_radio_link();
+         nut_aux_task();
+         nut_radio_task();
+     }
+@@ -246,3 +261,18 @@
+ void housekeeping_task_kb(void) {
+     wireless_task();
+ }
++
++// Volatile counts only. Never export key usages, payloads, or paired identities.
++void nut_radio_diagnostics(uint8_t *p) {
++    p[10] = wls_devs;
++    p[11] = *md_getp_state();
++    p[12] = count;
++    p[13] = (md_select_pending() ? 1 : 0) | (repairing || verifying || wake_target ? 2 : 0);
++    const uint16_t values[] = {md_diag.disconnects, md_diag.tx_retries, md_diag.tx_dropped,
++                               md_diag.bad_sum, recovery_count, stale_count, md_diag.select_failed,
++                               md_diag.queue_full, md_diag.key_dropped};
++    for (unsigned i = 0; i < sizeof(values) / sizeof(*values); ++i) {
++        p[14 + i * 2] = values[i];
++        p[15 + i * 2] = values[i] >> 8;
++    }
++}

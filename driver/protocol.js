@@ -58,7 +58,7 @@ function exchange(device, packet, prefix) {
     }
     function onReport({data, reportId}) {
       if (reportId !== 0 || data.byteLength !== 32) return;
-      if (data.getUint32(0)===0xff4e3657) return finish(null,new Error(tr("键盘报告存储写入失败，已停止保存。请重新上电并核对键位和设置。")));
+      if (data.getUint32(0)===0xff4e3657) return finish(null,new Error(tr("键盘报告存储写入失败或设置已损坏，已停止保存。请先重新上电再读取。若仍有此提示，v1.2 起可按住 Fn + Esc 5 秒恢复出厂，再导入备份。")));
       if (data.getUint8(0)===0xff) return finish(null,new Error(tr("键盘不支持本次请求，请检查型号与固件版本。")));
       if (prefix.every((value, i) => value === data.getUint8(i))) finish(data);
     }
@@ -97,8 +97,13 @@ function checkFields(values, fromDevice = false) {
   if (error) throw new Error(fromDevice ? tr("键盘返回的休眠设置无效，请检查固件版本并重新读取。") : error);
 }
 
+// Firmware newer than LATEST is treated like LATEST, so it must keep the packet
+// layout, key codes and factory keymap. Firmware that changes any of them sets
+// settings reply byte 31, which nutPacket() refuses before anything is written.
+const LATEST = 13;
+
 // The product release label is independent of the byte used by VIA and N65.
-const releaseLabel = revision => revision === 10 ? "v1.1" : revision === 9 ? "v1.0" : "V" + revision;
+const releaseLabel = revision => revision === 13 ? "v1.2" : revision === 10 ? "v1.1" : revision === 9 ? "v1.0" : "V" + revision;
 
 function firmwareID(pid, version) {
   return (pid === 0xe545 ? 0x4e360200 : 0x4e360100) + version;
@@ -109,7 +114,7 @@ async function checkFirmware(device) {
   const id = (await query(device, [2, 4])).getUint32(2);
   requireLive(device);
   const version = id & 255;
-  if (device.productId !== selectedPID() || ![4,5,6,7,8,9,10].includes(version) || id !== firmwareID(device.productId, version))
+  if (device.productId !== selectedPID() || version < 4 || id !== firmwareID(device.productId, version))
     throw new Error(tr("请确认型号和 NUT65 Open 固件。当前仅支持 VIA 键位检查。"));
   if (firmwareVersion !== null && firmwareVersion !== version)
     throw new Error(tr("固件版本已变化，已停止操作。请先备份草稿，再断开并重新连接。"));
@@ -153,7 +158,7 @@ async function nutPacket(device, op, values) {
   if (firmwareVersion >= 5) {
     const flags = reply.getUint8(27);
     if (flags & 0xc0 || reply.getUint16(29) || reply.getUint8(31))
-      throw new Error(tr("固件返回了未知的状态位，请核对版本。"));
+      throw new Error(tr("固件使用了此页面不认识的新协议，已停止操作。请更新 Studio。"));
     const age = reply.getUint8(28);
     if (age === 255 || result.battery > 100) result.battery = 255;
     result.status = {
@@ -182,4 +187,25 @@ async function nutMusic(device, action) {
   if (!Number.isInteger(op)) throw new Error(tr("未知的音乐操作。"));
   await nutRead(device);
   return nutPacket(device, op);
+}
+
+// Diagnostic reads use a distinct payload. Never poll on page load or while typing.
+async function readRadioSnapshot(device) {
+  if (!studioReady() || firmwareVersion<11 || device!==mapDevice)
+    throw Error(tr("无线诊断需要 NUT65 Open v1.2 或更新的固件。"));
+  await checkFirmware(device);
+  const model=device.productId===0xe545 ? 2:1;
+  const header=[0xda,78,54,53,firmwareVersion,model,5,++sequence & 255];
+  const packet=new Uint8Array(32);
+  packet.set(header);
+  const reply=await exchange(device,packet,[...header,0xac]);
+  requireLive(device);
+  const channel=["USB",tr("蓝牙 1"),tr("蓝牙 2"),tr("蓝牙 3"),null,null,"2.4 GHz"][reply.getUint8(10)];
+  const link=[tr("未知"),tr("配对中"),tr("已连接"),tr("已断开"),tr("已拒绝")][reply.getUint8(11)];
+  const queued=reply.getUint8(12);
+  const status=[tr("无恢复任务"),tr("选择通道或配对中"),tr("恢复中"),tr("恢复中 · 重选通道")][reply.getUint8(13)];
+  if (reply.getUint8(9) || !channel || !link || !status || queued>200)
+    throw Error(tr("无法识别无线诊断数据，请核对固件版本并重试。"));
+  return {channel,link,status,queued,
+    counters:Array.from({length:9},(_,i)=>reply.getUint16(14+i*2,true))};
 }

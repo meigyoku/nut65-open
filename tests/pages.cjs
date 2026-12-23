@@ -48,7 +48,7 @@ async function checkPage(browser, url, fragment, lang, model) {
       hid===navigator.hid && hid===window.rig?.mock), 'Unsafe or unmocked WebHID context');
     assert.equal(await p.locator('html').getAttribute('lang'), lang);
     assert.equal(await p.locator('.key').count(), 67);
-    assert.equal(await p.locator('.brand small').textContent(), 'v1.1');
+    assert.equal(await p.locator('.brand small').textContent(), 'v1.2');
     if (!model) {
       assert(await p.locator('#connect').isDisabled());
       assert(await p.locator('#apply').isDisabled());
@@ -57,15 +57,15 @@ async function checkPage(browser, url, fragment, lang, model) {
     } else {
       assert.equal(await p.locator('#action').textContent(), lang==='en'?'Connect':'连接键盘');
       await p.evaluate(m=>{
-        const device=rig.keyboard(m===1 ? 0xe51a : 0xe545, 10);
+        const device=rig.keyboard(m===1 ? 0xe51a : 0xe545, 13);
         device.model=m;
         rig.device=device;
         rig.mock.choice=[device];
       },model);
       await p.locator('#connect').click();
       await p.waitForFunction(()=>!busy && studioReady());
-      assert.equal(await p.locator('#identity').textContent(),model===1?'4E36010A':'4E36020A');
-      assert.match(await p.locator('#status').textContent(), /v1\.1/);
+      assert.equal(await p.locator('#identity').textContent(),model===1?'4E36010D':'4E36020D');
+      assert.match(await p.locator('#status').textContent(), /v1\.2/);
       await p.locator('[aria-controls="inputPane"]').click();
       await p.locator('#down').fill('3');
       assert.deepEqual(await p.evaluate(()=>rig.device.commands),[0]);
@@ -84,7 +84,7 @@ async function checkPage(browser, url, fragment, lang, model) {
       }
     }
     assert.deepEqual(errors,[]);
-    console.log(fragment || 'default',lang,'67 keys',model ? 'mock v1.1 read, write, verify and PDF/VIA downloads OK' : 'WebHID fallback OK');
+    console.log(fragment || 'default',lang,'67 keys',model ? 'mock v1.2 read, write, verify and PDF/VIA downloads OK' : 'WebHID fallback OK');
   } finally { await ctx.close(); }
 }
 

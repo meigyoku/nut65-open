@@ -11,9 +11,11 @@ enum { AC_SEARCH=0x221, AC_NEXT_KEYBOARD_LAYOUT_SELECT=0x29d, AC_DESKTOP_SHOW_AL
 enum { HS_RGB_BLINK_INDEX_BT1=4, HS_RGB_BLINK_INDEX_BT2=3, HS_RGB_BLINK_INDEX_BT3=2,
        HS_RGB_BLINK_INDEX_2G4=1, HS_RGB_BLINK_INDEX_USB=0, HS_RGB_INDEX_WIN_LOCK=7 };
 static struct { unsigned state, configuration; } USB_DRIVER = {1,1};
-static bool pressed_keys[6][15], battery_known = true, radio_setup_pending;
+static bool pressed_keys[6][15], battery_known = true, retain_link;
+static uint8_t radio_setup_pending;
 static uint8_t channel, link, default_layer, mac_cmd;
-static unsigned pairings, switches, connected, changes, n_consumer, n_system;
+static unsigned pairings, switches, connected, changes, n_consumer, n_system, radio_requests;
+void nut_radio_request(void) { ++radio_requests; }
 static uint16_t consumer, system_usage;
 #define USB_ACTIVE 1
 #define wireless_get_current_devs() channel
@@ -32,7 +34,6 @@ static uint16_t matrix_get_row(uint8_t r) {
 #define hs_rgb_blink_set_timer(x) ((void)0)
 #define usb_auto_manual() ((void)0)
 #define led_wakeup() (++connected)
-#define md_devs_change(d,r) assert((d)==channel && !(r))
 #define rgb_matrix_power_enabled() true
 static void host_consumer_send(uint16_t v) { consumer=v; ++n_consumer; }
 static void host_system_send(uint16_t v) { system_usage=v; ++n_system; }
@@ -68,7 +69,7 @@ static void wireless_devs_change(uint8_t old, uint8_t dest, bool reset) {
     assert(old == channel);
     nut_apple_release();
     channel = dest;
-    link = MD_STATE_DISCONNECTED;
+    if (!retain_link || old != dest || reset) link = MD_STATE_DISCONNECTED;
     if (reset) ++pairings;
     else ++switches;
     panel.hold = 0;
@@ -146,6 +147,24 @@ static void panel_test(void) {
         ms+=240; nut_status_task(); assert(panel.signal==SIGNAL_IDLE && !nut_pair_feedback());
     }
     assert(pairings==4 && switches==4);
+    for (int k=0; k<4; ++k) {
+        channel=dest[k]; link=MD_STATE_CONNECTED;
+        event(MO(_MFL),4,11,true);
+        event(KC_BT1+k,1,k+1,true);
+        assert(switches==5u+k && channel==dest[k] && panel.signal==SIGNAL_WAIT);
+        ms+=25; event(KC_BT1+k,1,k+1,false); event(MO(_MFL),4,11,false);
+        ms+=3100; nut_status_task();
+        assert(pairings==4 && !panel.hold && panel.signal==SIGNAL_WAIT);
+        link=MD_STATE_CONNECTED; nut_status_task(); assert(panel.signal==SIGNAL_OK);
+    }
+    // The module can leave CONNECTED unchanged during a same-slot selection.
+    // Send a real command but do not claim the host confirmed it.
+    retain_link=true;
+    event(MO(_MFL),4,11,true); event(KC_2G4,1,4,true);
+    assert(switches==9 && panel.signal==SIGNAL_IDLE && link==MD_STATE_CONNECTED);
+    ms+=30; event(KC_2G4,1,4,false); event(MO(_MFL),4,11,false);
+    assert(!panel.hold && pairings==4);
+    retain_link=false;
     event(MO(_MFL),4,11,true);
     event(KC_BT1,1,1,true); ms+=2999;
     event(MO(_MFL),4,11,false); ms+=100; nut_status_task();
@@ -243,7 +262,7 @@ static void apple_test(void) {
     assert(!consumer && !system_usage);
     unsigned total = n_consumer+n_system;
     nut_apple_key(MAC_GLOBE,true); nut_apple_key(MAC_GLOBE,false);
-    assert(n_consumer+n_system==total);
+    assert(n_consumer+n_system==total && radio_requests==1);
     channel=DEVS_USB;
     keypos_t p={4,0}, q={12,0};
     assert(nut_media_key(MAC_SPOT,true,p) && nut_media_key(0xa9,true,q));

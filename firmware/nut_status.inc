@@ -116,16 +116,20 @@ static bool nut_shortcut(uint16_t keycode, keyrecord_t *record) {
         panel.confirm = false;
     } else if (keycode != SYS_CUT) {
         uint8_t dev = nut_channel(keycode);
+        uint8_t current = wireless_get_current_devs();
         usb_auto_manual();
-        if (dev != wireless_get_current_devs()) {
-            wireless_devs_change(wireless_get_current_devs(), dev, false);
-        } else if (dev == DEVS_USB) {
+        if (dev == current && dev == DEVS_USB) {
             eeconfig_confinfo_update(); // Pin an automatically selected USB connection.
             nut_link_start(dev, false);
-        } else if (*md_getp_state() != MD_STATE_CONNECTED) {
-            md_devs_change(dev, false);
-            nut_link_start(dev, false);
-        } else nut_signal(SIGNAL_OK);
+        } else {
+            // The cached CONNECTED flag can outlive the host. A short press
+            // explicitly reselects even the current slot, without pairing.
+            wireless_devs_change(current, dev, false);
+            if (current == dev) {
+                panel.previous_link = nut_link(dev);
+                nut_signal(panel.previous_link == MD_STATE_CONNECTED ? SIGNAL_IDLE : SIGNAL_WAIT);
+            }
+        }
         hs_rgb_blink_set_timer(timer_read32());
         if (dev == DEVS_USB) return true;
     }

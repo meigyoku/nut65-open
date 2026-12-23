@@ -57,6 +57,7 @@ if __name__ == '__main__':
                       'nut_fill_boot_keys add_key_to_report del_key_from_report clear_keys_from_report '
                       'has_anykey get_first_key is_key_pressed') +
             functions(qmk / 'keyboards/linker/wireless/transport.c', 'pre_process_record_kb') +
+            section(qmk / 'quantum/action_util.c', 'uint16_t nut_chord_mask;', 'void send_6kro_report(') +
             functions(qmk / 'quantum/action_util.c', 'get_mods_for_report send_nkro_report send_6kro_report '
                       'send_keyboard_report get_mods add_mods del_mods clear_mods set_mods '
                       'get_weak_mods set_weak_mods clear_weak_mods') +

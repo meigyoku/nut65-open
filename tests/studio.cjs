@@ -62,6 +62,17 @@ mkdirSync(out, {recursive:true});
     for (const [variant,pid,index] of [['std',0xe51a,1],['cu',0xe545,2]]) {
       await click('[data-model="'+variant+'"]');
       await tab("light");
+      await p.locator('#main').selectOption('0');
+      await click('[data-mode="0"]');
+      const darkBar=()=>p.evaluate(()=>stripLEDs.every(el=>el.style.getPropertyValue('--led')==='transparent'));
+      assert(await darkBar(), 'dark main keeps synced strip dark');
+      await click('[data-mode="1"]');
+      await p.locator('#effect').selectOption('4');
+      assert(!await darkBar(), 'independent strip can light with a dark main area');
+      await p.locator('#effect').selectOption('12');
+      assert(await darkBar(), 'independent effect 12 is off');
+      await p.locator('#main').selectOption('13');
+      await p.locator('#effect').selectOption('0');
       await click('[data-mode="2"]');
       await p.locator('#sample').fill('24');
       assert.equal(await p.evaluate(()=>stripLEDs.filter(el=>el.style.getPropertyValue('--led')==='#ff2727').length),19);

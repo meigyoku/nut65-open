@@ -138,7 +138,10 @@ static void nut_draw_bar(bool temporary_battery) {
     } else if (nut_settings.mode == NUT_STRIP) {
         hs_rgblight_increase(confinfo.rgb_light_mode, rl_rgb_brightness_val, confinfo.rl_val);
     }
-    // The 80 strip LEDs share a supply. Keep the peak at the OEM bar limit.
+}
+
+// Clamp the final composition, including calibration, recording and test overlays.
+static inline void nut_limit_bar(void) {
     extern RGB rgb_matrix_ws2812_array[RGB_MATRIX_LED_COUNT];
     for (uint8_t i = NUT_FIRST; i < RGB_MATRIX_LED_COUNT; ++i) {
         RGB c = rgb_matrix_ws2812_array[i];
@@ -158,6 +161,11 @@ bool nut_command(uint8_t *p, uint8_t length) {
         p[4] != NUT_VERSION || p[5] != NUT_MODEL || p[8] != 0) return false;
     uint8_t status = NUT_OK;
     switch (p[6]) {
+        case NUT_DIAG:
+            p[8] = 0xAC;
+            p[9] = NUT_OK;
+            nut_radio_diagnostics(p);
+            return true;
         case NUT_READ: break;
         case NUT_WRITE: {
             nut_settings_t next = {p[10], p[11], p[12], p[13]};

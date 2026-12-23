@@ -83,6 +83,7 @@ static void nut_boot_cancel(void) {}
 static bool nut_led_power_on(void) { return true; }
 static bool nut_boot_active(void) { return false; }
 static void nut_report_power(uint8_t *p);
+void nut_radio_diagnostics(uint8_t *p) { memset(p+10,0x5a,22); }
 #include "../firmware/nut_controls.inc"
 
 enum { KEYBOARD_REPORT_KEYS = 6, NKRO_REPORT_BITS = 30, MD_SND_CMD_NKRO_LEN = 14 };
@@ -162,6 +163,9 @@ static void controls_test(void) {
     assert(nut_sleep.dongle.light_s == 30 && nut_sleep.dongle.deep_min == 10);
     assert(nut_sleep.bt.light_s == 15 && nut_sleep.bt.deep_min == 15);
     assert(lock_nv==NUT_FN_V5);
+    uint8_t diag[32]={0xda,'N','6','5',NUT_VERSION,NUT_MODEL,NUT_DIAG,99};
+    assert(nut_command(diag,32) && diag[7]==99 && diag[8]==0xac && diag[9]==0);
+    for (unsigned i=10;i<32;++i) assert(diag[i]==0x5a);
     uint8_t req[32] = {0xda,'N','6','5',NUT_VERSION,NUT_MODEL,NUT_WRITE,77,0,0,0,80,1,2,1,4,13,3,255,96,135,
                        0,0,90,2,0,30};
     uint8_t p[32];

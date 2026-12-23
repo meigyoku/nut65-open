@@ -16,7 +16,7 @@ static uint32_t ms;
 static bool enabled, powered, suspended, recording, lower_sleep, parking;
 static uint8_t mode, brightness, music_ms;
 bool nut_keys_busy, rk_bat_req_flag;
-static struct { bool hs_music_cut; } confinfo;
+static struct { bool hs_music_cut; uint8_t rgb_light_mode; } confinfo;
 #if NUT_MODEL == 2
 static uint8_t rl_rgb_brightness_val;
 #endif
@@ -200,6 +200,12 @@ int main(void) {
     nut_settings.mode = NUT_STRIP;
     mode = RGB_MATRIX_CUSTOM_NUT_DARK;
     rl_rgb_brightness_val = 8;
+    confinfo.rgb_light_mode = 12;
+    nut_boot_start();
+    stopped();
+    cold_start();
+    mode = RGB_MATRIX_CUSTOM_NUT_DARK;
+    confinfo.rgb_light_mode = 11;
     nut_boot_start();
     check_frame(0, 8);
     rl_rgb_brightness_val = 255;

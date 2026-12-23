@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 enum { NUT_SYNC, NUT_STRIP, NUT_BATTERY, NUT_MODES };
-enum { NUT_READ, NUT_WRITE, NUT_NEXT, NUT_CALIBRATE, NUT_OFF };
+enum { NUT_READ, NUT_WRITE, NUT_NEXT, NUT_CALIBRATE, NUT_OFF, NUT_DIAG };
 enum { NUT_OK, NUT_INVALID, NUT_BUSY };
 enum { NUT_FN_V5 = 0xA4 };
-enum { NUT_LED_COUNT = 80, NUT_LIMIT = 80, NUT_VERSION = 10, NUT_DEEP_OFF = 254 };
+enum { NUT_LED_COUNT = 80, NUT_LIMIT = 80, NUT_VERSION = 13, NUT_DEEP_OFF = 254 };
 
 typedef struct {
     uint8_t light_s, deep_min;
@@ -38,9 +38,12 @@ static inline bool nut_sleep_valid(nut_sleep_t s) {
 
 extern bool nut_keys_busy, nut_debouncing;
 bool nut_radio_pending(void);
+void nut_radio_request(void);
+void nut_radio_diagnostics(uint8_t *p);
 void nut_radio_resting(bool asleep);
 void nut_radio_reset(void);
 void nut_radio_prepare_cutoff(void);
+void nut_storage_idle(void);
 
 typedef struct {
     uint8_t down, up; // Units of 100 microseconds.

@@ -1,17 +1,17 @@
-# Flash NUT65 Open v1.1 over USB
+# Flash NUT65 Open v1.2 over USB
 
 [简体中文](FLASH.zh-CN.md)
 
 **Before you begin** · The updater has passed simulated USB tests. Physical flashing and recovery on both models and host platforms still need verification. Prepare a matching recovery image and use a board with a known recovery path. Keep another keyboard or the on-screen keyboard available for confirmation.
 
-The package includes an [AI setup guide](https://github.com/meigyoku/nut65-open/blob/v1.1/docs/AI-GUIDE.md), an offline host diagnostic and an optional DFU interface check. Only you should start and confirm the write.
+The package includes an [AI setup guide](https://github.com/meigyoku/nut65-open/blob/v1.2/docs/AI-GUIDE.md), an offline host diagnostic and an optional DFU interface check. Only you should start and confirm the write.
 
 ## 1. Identify the board and back up
 
 | PCB | Argument | Application USB ID | Image in `firmware/` | Expected firmware ID |
 | --- | --- | --- | --- | --- |
-| Standard | `standard` | `342D:E51A` | `NUT65-Standard-E51A.bin` | `4E36010A` |
-| CU | `cu` | `342D:E545` | `NUT65-CU-E545.bin` | `4E36020A` |
+| Standard | `standard` | `342D:E51A` | `NUT65-Standard-E51A.bin` | `4E36010D` |
+| CU | `cu` | `342D:E545` | `NUT65-CU-E545.bin` | `4E36020D` |
 
 Both bootloaders identify as `342D:DFA0`. The installed application supplies its own USB ID. **Confirm the physical PCB independently.** Stop if the revision or model is uncertain.
 
@@ -48,7 +48,7 @@ py -3 -I -B flash.py check standard
 
 For DFU, Windows needs [WinUSB for 342D:DFA0](https://github.com/qmk/qmk_firmware/blob/master/util/drivers.txt). If missing, use the [QMK Toolbox](https://github.com/qmk/qmk_toolbox) driver installer with Auto-Flash off, then close Toolbox. Leave keyboard and receiver HID drivers untouched.
 
-The `check` command never opens USB. It verifies the chosen file's SHA-256, size, vector table, application model and v1.1 device ID in the pinned ARM build. Continue only after `Offline check passed`.
+The `check` command never opens USB. It verifies the chosen file's SHA-256, size, vector table, application model and v1.2 device ID in the pinned ARM build. Continue only after `Offline check passed`.
 
 ## 3. Enter DFU and flash one board
 

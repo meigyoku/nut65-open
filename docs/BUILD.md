@@ -1,10 +1,10 @@
-# Build and check v1.1
+# Build and check v1.2
 
 ## Source layout
 
-The small Git repository contains custom source, ordered patches, Studio, two manual sources, the flasher and tests. Generated files belong in `build/` and `output/`. Keep local checkouts, toolchains and user backups out of commits. Use **NUT65-Open-v1.1-source.zip** for an offline source snapshot. Extract the whole archive including the hidden `.upstream/` directory. It includes the selected WB32 source trees and individual licenses. Compilers and Python/Node runtimes are external.
+The small Git repository contains custom source, ordered patches, Studio, two manual sources, the flasher and tests. Generated files belong in `build/` and `output/`. Keep local checkouts, toolchains and user backups out of commits. Use **NUT65-Open-v1.2-source.zip** for an offline source snapshot. Extract the whole archive including the hidden `.upstream/` directory. It includes the selected WB32 source trees and individual licenses. Compilers and Python/Node runtimes are external.
 
-The build host used for v1.1 is macOS arm64 with Git, Xcode command line tools, GNU Make 3.81, Python 3.12, QMK CLI 1.2.0, milc 2.1.0 and [Arm GNU Toolchain 13.3.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads/13-3-rel1). Put the bare-metal `arm-none-eabi` executables on PATH. Use a checkout path without spaces. Windows users can flash the same prebuilt images from [PowerShell](../flash/FLASH.md). The firmware build scripts target a POSIX host.
+The build host used for v1.2 is macOS arm64 with Git, Xcode command line tools, GNU Make 3.81, Python 3.12, QMK CLI 1.2.0, milc 2.1.0 and [Arm GNU Toolchain 13.3.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads/13-3-rel1). Put the bare-metal `arm-none-eabi` executables on PATH. Use a checkout path without spaces. Windows users can flash the same prebuilt images from [PowerShell](../flash/FLASH.md). The firmware build scripts target a POSIX host.
 
 ## Prepare a checkout
 
@@ -18,7 +18,7 @@ python3 -m pip install -r tools/requirements.txt
 sh tools/build.sh
 ```
 
-[tools/upstream.py](../tools/upstream.py) pins Hangsheng `3164abd3`, Colorfulshadow `a3a02cc1` and the QMK gitlinks for ChibiOS, ChibiOS-Contrib, LUFA, printf and V-USB. [prepare.py](../tools/prepare.py) applies the patches in order, ending with [board defaults](../firmware/open.patch) and the [fixed rollover policy](../firmware/fixed-nkro.patch). It regenerates both keyboard trees and the VIA JSONs. Local logic lives in [firmware](../firmware). `SKIP_VERSION=yes` removes the generated version timestamp. The build checks linked ARM instructions, VID/PID, version replies, 1 ms USB descriptors, all 450 default keycodes, SPI control and heap headroom. Inspect `build/SHA256SUMS`, `build/nut65.bin` and `build/nut65cu.bin`.
+[tools/upstream.py](../tools/upstream.py) pins Hangsheng `3164abd3`, Colorfulshadow `a3a02cc1` and the QMK gitlinks for ChibiOS, ChibiOS-Contrib, LUFA, printf and V-USB. [prepare.py](../tools/prepare.py) applies the patches in order, ending with [board defaults](../firmware/open.patch), the [fixed rollover policy](../firmware/fixed-nkro.patch) and the `v11-*`, `v12-*` and `v13-*` reliability patches. These file prefixes follow the protocol revision, not the release number. It regenerates both keyboard trees and the VIA JSONs. Local logic lives in [firmware](../firmware). `SKIP_VERSION=yes` removes the generated version timestamp. The build checks linked ARM instructions, VID/PID, version replies, 1 ms USB descriptors, all 450 default keycodes, SPI control and heap headroom. Inspect `build/SHA256SUMS`, `build/nut65.bin` and `build/nut65cu.bin`.
 
 ## Run checks
 
@@ -61,7 +61,7 @@ Publish the user and source ZIPs, standalone Studio, both PDF guides and SHA256S
 
 ## Guided setup and release pins
 
-**Open release numbers and wire protocol revisions are independent.** Open v1.1 uses N65 protocol revision 10 and the model-specific VIA IDs `4E36010A` and `4E36020A`. The final byte is a protocol discriminator. Never derive the public version from it. Use a new release tag for each published package. Preserve the model checks, protocol IDs and backup schema when their meaning is unchanged.
+**Open release numbers and wire protocol revisions are independent.** Open v1.2 uses N65 protocol revision 13 and the model-specific VIA IDs `4E36010D` and `4E36020D`. The final byte is a protocol discriminator. Never derive the public version from it. Revisions 11 and 12 were not released. Studio treats a newer revision like the latest one it knows. Firmware that changes the packet layout, keycodes or factory keymap must set byte 31 of the settings reply, which makes older pages refuse it before writing. Use a new release tag for each published package. Preserve the model checks, protocol IDs and backup schema when their meaning is unchanged.
 
 Printing a new PDF can change its metadata, the embedded HTML and the archive hashes. Render the manuals and Studio once per release, and use the exact same files for packaging and Pages.
 

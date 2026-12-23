@@ -10,7 +10,7 @@
 
 ## 需要 AI 协助安装固件
 
-使用[官方 v1.1 发布包](https://github.com/meigyoku/nut65-open/releases/tag/v1.1)或可信的项目源码。
+使用[官方 v1.2 发布包](https://github.com/meigyoku/nut65-open/releases/tag/v1.2)或可信的项目源码。
 
 手动下载的发布 ZIP（含源码包）须先按下文核对同名校验值，确认来源和完整性后再解压。已在 DFU 或写入中断时，先保持接线和供电，直接看下方的停止条件。
 
@@ -22,16 +22,16 @@
 
 | 看到的内容 | 下一步 |
 | --- | --- |
-| 仓库 ZIP 或源码包里有 `tools/get_release.py` | 按 AGENTS.md 先查环境。下载助手通过 HTTPS 获取指定版本，先核对固定的 SHA-256，再校验所有文件。它不会执行下载的程序。成功后切换到新生成的 `NUT65-Open-v1.1` 文件夹。 |
+| 仓库 ZIP 或源码包里有 `tools/get_release.py` | 按 AGENTS.md 先查环境。下载助手通过 HTTPS 获取指定版本，先核对固定的 SHA-256，再校验所有文件。它不会执行下载的程序。成功后切换到新生成的 `NUT65-Open-v1.2` 文件夹。 |
 | `flash.py` 和 `NUT65.html` 在同一层 | 这是用户包。手动下载时，解压前先用同一版本的 SHA256SUMS 核对 ZIP。进入解压目录后可跳过下载助手。 |
-| 只有 HTML、零散 BIN 或旧包 | HTML 可直接配置。刷写请获取 v1.1 完整包，不要手动拼凑或混用文件。 |
+| 只有 HTML、零散 BIN 或旧包 | HTML 可直接配置。刷写请获取 v1.2 完整包，不要手动拼凑或混用文件。 |
 
-手动下载时，将 **NUT65-Open-v1.1.zip** 的全部 64 位十六进制摘要与[发布校验清单](https://github.com/meigyoku/nut65-open/releases/download/v1.1/SHA256SUMS)中同名行逐位比较。macOS 用 `shasum -a 256 NUT65-Open-v1.1.zip`，Windows PowerShell 用 `Get-FileHash .\NUT65-Open-v1.1.zip -Algorithm SHA256`。助手无法联网时，可把原名 ZIP 放到源码根目录 AGENTS.md 旁边，再执行下载助手。它会优先校验本地文件，不会覆盖不匹配的目录。
+手动下载时，将 **NUT65-Open-v1.2.zip** 的全部 64 位十六进制摘要与[发布校验清单](https://github.com/meigyoku/nut65-open/releases/download/v1.2/SHA256SUMS)中同名行逐位比较。macOS 用 `shasum -a 256 NUT65-Open-v1.2.zip`，Windows PowerShell 用 `Get-FileHash .\NUT65-Open-v1.2.zip -Algorithm SHA256`。助手无法联网时，可把原名 ZIP 放到源码根目录 AGENTS.md 旁边，再执行下载助手。它会优先校验本地文件，不会覆盖不匹配的目录。
 
 ### 每步通过意味着什么？
 
 1. **电脑环境**只检查系统、架构、64 位 Python 3.11 以上和 libusb 1.0.27 以上。此时不查 USB。缺少依赖请看源码中的 `flash/FLASH.zh-CN.md` 或用户包中的 `FLASH.zh-CN.md` 第 2 节。
-2. **镜像检查**只核对选定的本地固件和校验清单。你需要根据实物或购买记录确认 PCB。普通版目标为 `4E36010A`，CU 版为 `4E36020A`。两者进入 DFU 都显示 `342D:DFA0`。
+2. **镜像检查**只核对选定的本地固件和校验清单。你需要根据实物或购买记录确认 PCB。普通版目标为 `4E36010D`，CU 版为 `4E36020D`。两者进入 DFU 都显示 `342D:DFA0`。
 3. **进入 DFU 前**，先完成本地备份，备好同型号恢复镜像、恢复工具和硬件恢复入口。准备另一把键盘或屏幕键盘。关掉 Studio 和 VIA，拔下接收器。进入 DFU 本身就可能使设置失效，应以当前固件的说明为准。单独长按 Fn + Esc 会清除设置。
 4. **DFU 诊断**由你手动进入 DFU 并同意后才执行。程序会短暂打开并释放唯一的目标接口，在 Windows 上还会检查 WinUSB，不发送闪存命令。通过只表示当前接口可访问。
 5. **写入**需要你在所有检查通过后明确决定继续。按 `FLASH.zh-CN.md` 第 3 节中与你的系统和型号匹配的那一项，在自己的交互终端手动执行并输入最终确认。不要让助手代输。等两次回读均匹配后，再用 USB 连接，在「测试」核对版本，检查按键和设置。

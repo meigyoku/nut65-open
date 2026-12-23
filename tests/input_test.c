@@ -30,8 +30,21 @@ void nut_macro_cancel(void) { macro_active = false; }
 static bool partial_rx;
 static bool md_rx_pending(void);
 static bool nut_pair_feedback(void) { return feedback; }
-static struct { uint16_t key_dropped; } md_diag;
-static struct { bool hs_music_cut, hs_cut_f_layer, hs_led_tog_flag; } confinfo;
+static struct { uint16_t key_dropped, aux_dropped, disconnects, queue_full; } md_diag;
+#define md_select_pending() false
+#define md_select_unanswered() false
+// Battery cutoff re-arms the cycle counter used by the per-key debounce.
+static struct { unsigned DEMCR; } core_debug;
+static struct { unsigned CTRL; } dwt;
+#define CoreDebug (&core_debug)
+void nut_storage_idle(void) {}
+#define DWT (&dwt)
+#define CoreDebug_DEMCR_TRCENA_Msk (1u<<24)
+#define DWT_CTRL_CYCCNTENA_Msk 1u
+#define md_tx_guarded() false
+#define smsg_hid_ready() (!busy)
+#define smsg_hid_commit() ((void)0)
+static struct { bool hs_music_cut, hs_cut_f_layer, hs_led_tog_flag; uint8_t rgb_light_mode; } confinfo;
 static nut_sleep_t nut_sleep = NUT_SLEEP_DEFAULTS;
 static report_keyboard_t log_base[256];
 static uint8_t log_extra[256][14];
@@ -73,7 +86,7 @@ enum { RGB_MATRIX_BLINK_COUNT=10, RGB_MATRIX_BLINK_INDEX_BAT=250, RGB_MATRIX_BLI
 static struct { unsigned index, remain_time, time, flip; } blink_rgbs[RGB_MATRIX_BLINK_COUNT];
 #define rgb_matrix_is_enabled() rgb_on
 static uint8_t brightness=96, effect=13, ind_status;
-enum { ind_state_none=0 };
+enum { ind_state_none=0, RGB_MATRIX_CUSTOM_NUT_DARK=46 };
 static struct { bool no_gui; } keymap_config;
 static struct { bool caps_lock; } host_led;
 #define host_keyboard_led_state() host_led
@@ -173,6 +186,7 @@ static void init(uint8_t target) {
 static void key(uint8_t mods, uint8_t k) {
     report_keyboard_t r = {.mods = mods, .keys = {k}};
     wireless_send_keyboard(&r);
+    nut_radio_task(); // post-poll phase of the same scan
 }
 #ifdef NUT_TEST_REAL_CLOCK
 #include "v7_clock.inc"
@@ -180,21 +194,22 @@ static void key(uint8_t mods, uint8_t k) {
 static void radio_test(uint8_t target) {
     init(target);
     report_nkro_t r = {.mods=2, .bits={1u<<4}};
-    wireless_send_nkro(&r);
+    wireless_send_nkro(&r); nut_radio_task();
     assert(bases == 1 && extras == 0 && log_base[0].mods == 2 && log_base[0].keys[0] == 4);
     r.bits[1] = 255;
-    wireless_send_nkro(&r);
+    wireless_send_nkro(&r); nut_radio_task();
     memset(&r,0,sizeof r);
-    wireless_send_nkro(&r);
+    wireless_send_nkro(&r); nut_radio_task();
     assert(bases == 1 && count == 2); // no waiting in the scan path
     drain();
     assert(bases == 3 && extras == 2 && log_extra[0][1] == 0xe0 && !log_extra[1][1]);
     assert(!log_base[2].keys[0] && !log_base[2].mods);
 
     busy = true;
+    uint16_t full_before = md_diag.queue_full;
     for (unsigned i=0; i<220; ++i) key(0,4+i%10);
     key(0,0);
-    assert(count == 192);
+    assert(count == 200 && (uint16_t)(md_diag.queue_full - full_before) == 21);
     drain();
     assert(!log_base[bases-1].keys[0]);
     key(1,0);
@@ -233,15 +248,19 @@ static void radio_test(uint8_t target) {
     ++md_diag.key_dropped;
     busy = false;
     nut_radio_task();
-    assert(busy && resyncing);
+    assert(busy && repairing && reconnects==1);
+    // Mock a completed selection, then lose the first resync. The next
+    // retry must respect backoff even when further input arrives.
+    busy = false; nut_radio_task();
+    assert(!repairing && busy && log_base[bases-1].keys[0]==7);
     ++md_diag.key_dropped;
-    busy = false;
-    nut_radio_task();
-    assert(!nut_radio_pending() && !busy && link_state == MD_STATE_CONNECTED);
+    busy = false; nut_radio_task();
     key(0,0);
-    assert(!reconnects && !count && busy);
-    key(0,8); key(0,0);
-    assert(!reconnects);
+    assert(!busy && repairing && reconnects==1);
+    ms+=2000; nut_radio_task();
+    assert(reconnects==2 && busy);
+    drain();
+    assert(!log_base[bases-1].keys[0] && !repairing);
 }
 static void sleep_test(uint8_t target) {
     init(target);
@@ -253,6 +272,16 @@ static void sleep_test(uint8_t target) {
     assert(!setup);
     post_init_timer = 0; busy = false;
     nut_poll_battery(0x65);
+    assert(setup == 0xff && radio_setup_pending && busy);
+    nut_poll_battery(0x65); // No second setup packet before the first completes.
+    assert(setup == 0xff);
+    busy=false; nut_debouncing=true;
+    nut_poll_battery(0x65); assert(setup == 0xff);
+    nut_debouncing=false;
+    nut_poll_battery(0x65);
+    assert(setup == 0xff56 && radio_setup_pending && busy);
+    busy=false;
+    nut_poll_battery(0x65);
     assert(setup == 0xff5658 && !radio_setup_pending);
     busy = false;
     ms = activity+light-1;
@@ -261,7 +290,7 @@ static void sleep_test(uint8_t target) {
     ++ms;
     lpwr_task(); assert(lights_asleep && !deep_idle && !pins[LED_POWER_EN_PIN] &&
                         !pins[HS_LED_BOOSTING_PIN] && !pins[HS_MUSIC_CUT_PIN]);
-    feedback = true; lpwr_task(); assert(rgb_matrix_power_enabled());
+    feedback = true; lpwr_task(); assert(rgb_matrix_power_enabled() && sleep_target==target);
     feedback = false; lpwr_task(); assert(!rgb_matrix_power_enabled());
     nut_idle(); assert(requested==40);
     nut_keys_busy = nut_debouncing = true;
@@ -478,6 +507,7 @@ static void battery_test(void) {
     busy = false; lpwr_task(); assert(parking && parks==1 && !stops);
     busy = false; ms+=14; lpwr_task(); assert(!stops);
     ++ms; uart_wake=true; lpwr_task(); assert(stops==1 && parking);
+    assert((core_debug.DEMCR>>24&1) && (dwt.CTRL&1));
     pins[HS_BAT_CABLE_PIN]=charging_state=true;
     nut_check_battery(); lpwr_task();
     assert(!lower_sleep && !parking && reconnects==1 && radio_setup_pending);

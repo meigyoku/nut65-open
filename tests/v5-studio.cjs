@@ -35,7 +35,7 @@ const mock = readFileSync(path.join(__dirname, 'driver.js'), 'utf8');
         };
         const writes = dev => dev.viaWrites.length + dev.commands.filter(op=>op!==0).length;
         const macKey = i => { layer.value=3; visit(i); };
-        for (const version of [4,5,6,7,8,9,10]) {
+        for (const version of [4,5,6,7,8,9,10,11,12,13]) {
           const row = version===4 ? legacy : apple;
           check(!linked && sameArray(macRow(),apple), 'offline defaults');
           const dev=keyboard(pid,version);
@@ -199,7 +199,7 @@ const mock = readFileSync(path.join(__dirname, 'driver.js'), 'utf8');
           }
         }
       },{pid,model});
-      console.log(pid.toString(16), 'V4/V5/V6/V7/V8/V9/V10 busy retry, independent lighting, keymaps, status, imports and generation changes OK');
+      console.log(pid.toString(16), 'V4 to V13 busy retry, independent lighting, keymaps, status, imports and generation changes OK');
     }
     assert.deepEqual(errors,[]);
   } finally {

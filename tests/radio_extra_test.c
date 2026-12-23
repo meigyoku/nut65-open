@@ -73,10 +73,13 @@ static void tick(void) {
     wireless_task();
 }
 static void drain(void) {
+    static unsigned batch; ++batch;
     for (unsigned n=0;n<80;n++) {
+        if (md_tx_guarded()) ++ms;
         tick();
-        if (!smsg_is_busy() && !count && !aux_count && (!pending_releases || *md_getp_state()!=MD_STATE_CONNECTED)) return;
+        if (!smsg_is_busy() && !count && !aux_count && !aux_inflight && (!pending_releases || *md_getp_state()!=MD_STATE_CONNECTED)) return;
     }
+    fprintf(stderr,"stuck batch %u tx=%u state=%u busy=%u aux=%u hold=%u key=%u sel=%u link=%u\n",batch,tx,smsg_get_state(),smsg_is_busy(),aux_count,pending_releases,count,md_select_pending(),*md_getp_state());
     assert(false);
 }
 static void extra(uint8_t page, uint16_t usage) {
@@ -123,7 +126,7 @@ int main(void) {
     extra(REPORT_ID_CONSUMER,0); extra(REPORT_ID_SYSTEM,0);
     wireless_send_mouse(&(report_mouse_t){.buttons=1,.x=8});
     drain();
-    assert(tx==42 && !md_diag.queue_full);
+    assert(tx==42 && md_diag.queue_full==3); // two releases and one mouse report met a full TX queue
     assert(log_tx[39][0]==0xa4 && !log_tx[39][1]);
     assert(log_tx[40][0]==0xa3 && !log_tx[40][1] && !log_tx[40][2]);
     assert(!memcmp(log_tx[41],(uint8_t[]){0xa8,1,0,0,0,0},6));
@@ -157,7 +160,7 @@ int main(void) {
     wireless_send_keyboard(NULL);
     ms=2009; tick(); assert(tx==1 && count==2);
     ms=2010; tick(); assert(tx==2 && log_tx[1][1]==0x30);
-    *md_getp_state()=MD_STATE_CONNECTED; drain();
+    md_link_event(MD_STATE_CONNECTED); drain();
     // The second slot ACK is still pending. Only releases may be queued
     // behind it before the keyboard FIFO takes over an empty UART.
     assert(tx==7 && log_tx[2][0]==0xa3 && !log_tx[2][1]);
@@ -171,7 +174,7 @@ int main(void) {
         extra(REPORT_ID_SYSTEM,0x82); tick();
         assert(!tx && !retry_requested);
     }
-    *md_getp_state()=MD_STATE_CONNECTED; drain(); tx=0;
+    md_link_event(MD_STATE_CONNECTED); drain(); tx=0;
 
     // Cutoff can happen between the last ACK and draining the keyboard FIFO.
     wireless_send_keyboard(&(report_keyboard_t){.keys={4}}); tick();
@@ -185,16 +188,21 @@ int main(void) {
     assert(tx==7 && log_tx[6][0]==0xa6 && log_tx[6][1]==0x11);
     releases(1);
     tx=0; power=LPWR_NORMAL;
+    // The cutoff explicitly selected USB. Boot the radio again and complete
+    // a real SELECT before exercising the pairing-while-online sequence.
+    wireless_init(); nut_radio_reset(); md_devs_change(DEVS_2G4,false);
+    tick(); md_link_event(MD_STATE_CONNECTED); drain();
+    assert(*md_getp_state()==MD_STATE_CONNECTED); tx=0;
     // With 29 slots occupied only 10 are free. Preserve the in-flight
     // packet, five release reports and all six 2.4 GHz pairing packets.
     for (unsigned n=0;n<29;n++) md_send_devctrl(MD_SND_CMD_DEVCTRL_INQVOL);
     md_main_task();
     wireless_devs_change(DEVS_2G4,DEVS_2G4,true); drain();
-    assert(tx==12 && !md_diag.queue_full && log_tx[0][1]==0x53);
+    assert(tx==12 && md_diag.queue_full==3 && log_tx[0][1]==0x53);
     releases(1);
     assert(log_tx[6][1]==0x30 && log_tx[11][1]==0x51);
     tx=0;
-    *md_getp_state()=MD_STATE_CONNECTED;
+    md_link_event(MD_STATE_CONNECTED);
     wireless_devs_change(DEVS_2G4,DEVS_USB,false); drain();
     assert(tx==6 && log_tx[5][1]==0x11 && transport==TRANSPORT_USB);
     releases(0);

@@ -23,7 +23,7 @@ function keyboard(productId, revision = 4) {
   return Object.assign(device, {
     vendorId: 0x342d, productId, opened: false, calls: [], version: 12, layers: 5,
     model: 0, revision, commands: [], values: [...settings], flags: 5, age: 0,
-    map: [...stocks[revision].map], macros: new Uint8Array(2382), macroSize: 2382, encoders: [...encoderDefaults],
+    map: [...(stocks[revision] || stocks[LATEST]).map], macros: new Uint8Array(2382), macroSize: 2382, encoders: [...encoderDefaults],
     rows: Array(6).fill(0), effect: 13, layout: 0, uptime: 123456, colors: new Uint8Array(720),
     viaWrites: [], rejectCmd: null, ignoreKeyWrite: false, ignoreMacroWrite: false,
     collections: [{usagePage: 0xff60, usage: 0x61, inputReports: [report], outputReports: [report]}],
@@ -57,7 +57,7 @@ function keyboard(productId, revision = 4) {
       }
       else if (cmd === 6 || cmd === 10) {
         if (!this.ignoreKeyWrite) {
-          this.map = [...stocks[this.revision].map];
+          this.map = [...(stocks[this.revision] || stocks[LATEST]).map];
           this.encoders = [...encoderDefaults];
         }
         if (cmd === 10) {
@@ -127,20 +127,32 @@ function keyboard(productId, revision = 4) {
         check(packet[21] === 0 && packet[22] === 0 && !packet.slice(27).some(Boolean), "reserved bytes");
         const op = packet[6];
         this.commands.push(op);
-        if (op === 1 && this.settingsBusy) {
-          result.setUint8(9,2);
-        } else if (op === 1) {
-          this.values.splice(0,11,...packet.slice(10,21));
-          this.effect = packet[16] || 46;
-          if (!this.ignoreSleep) this.values.splice(13,4,...packet.slice(23,27));
-        }
-        if (op >= 2) this.values[12] = Number(op !== 4);
-        this.values[6] = this.effect === 46 ? 0 : this.effect;
-        result.setUint8(8,0xac);
-        this.values.forEach((v,i) => result.setUint8(10+i,v));
-        if (this.revision >= 5) {
-          result.setUint8(27,this.flags);
-          result.setUint8(28,this.age);
+        if (op === 5) {
+          check(this.revision>=11 && packet.slice(8).every(v=>!v),"read-only diagnostics");
+          result.setUint8(8,0xac);
+          result.setUint8(9,this.diagFailure ? 1:0);
+          result.setUint8(10,this.diagChannel ?? 6);
+          result.setUint8(11,this.diagLink ?? 2);
+          result.setUint8(12,this.diagQueued ?? 17);
+          result.setUint8(13,this.diagFlags ?? 2);
+          [258,3,4,5,6,7,8,9,65535].forEach((n,i)=>result.setUint16(14+2*i,n,true));
+        } else {
+          if (op === 1 && this.settingsBusy) {
+            result.setUint8(9,2);
+          } else if (op === 1) {
+            this.values.splice(0,11,...packet.slice(10,21));
+            this.effect = packet[16] || 46;
+            if (!this.ignoreSleep) this.values.splice(13,4,...packet.slice(23,27));
+          }
+          if (op >= 2) this.values[12] = Number(op !== 4);
+          this.values[6] = this.effect === 46 ? 0 : this.effect;
+          result.setUint8(8,0xac);
+          this.values.forEach((v,i) => result.setUint8(10+i,v));
+          if (this.revision >= 5) {
+            result.setUint8(27,this.flags);
+            result.setUint8(28,this.age);
+            result.setUint8(31,this.protocolMark || 0);
+          }
         }
       }
       else throw new Error("unexpected command " + cmd);

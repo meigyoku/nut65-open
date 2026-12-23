@@ -226,7 +226,7 @@ static void interleaving(uint8_t slot, enum arrival when) {
     assert(nkeys >= 2 && nkeys <= 3 && !md_diag.tx_retries);
     expect(0, 0, 4);
     for (unsigned i = 1; i < nkeys; ++i) expect(i, 0, 0);
-    if (when == WAKE || when == BEFORE_REPORT || when == SPLIT_9) {
+    if (when == WAKE || when == BEFORE_REPORT || when == AFTER_REPORT || when == SPLIT_AFTER_REPORT || when == SPLIT_9) {
         assert(!early && selects == 1 && bitmaps == 1 && keys[0].at == 100);
     }
     if (when == LATE_40) {
@@ -273,7 +273,7 @@ static void duplicate_ack(uint8_t slot) {
     assert(nkeys == 2 && smsg_is_busy());
     feed(ack, sizeof ack); // stale ACK for the down, after the up went on wire
     step();
-    if (trace) printf("  Late duplicate ACK retired unconfirmed release=%u\n", !smsg_is_busy());
+    if (trace) printf("  Untagged duplicate ACK without prior MCU retry (protocol limit), unconfirmed release retired=%u\n", !smsg_is_busy());
     until(80);
     settled();
     expect(0, 0, 4);

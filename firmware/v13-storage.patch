@@ -1,0 +1,236 @@
+--- a/drivers/wear_leveling/wear_leveling_flash_spi.c
++++ b/drivers/wear_leveling/wear_leveling_flash_spi.c
+@@ -6,11 +6,136 @@
+ #include "timer.h"
+ #include "wear_leveling.h"
+ #include "wear_leveling_internal.h"
++#include "fnv.h"
++#include <string.h>
+ 
+ #ifndef WEAR_LEVELING_EXTERNAL_FLASH_BULK_COUNT
+ #    define WEAR_LEVELING_EXTERNAL_FLASH_BULK_COUNT 32
+ #endif // WEAR_LEVELING_EXTERNAL_FLASH_BULK_COUNT
+ 
++// The journal keeps its original layout in the first two 4 KB sectors.
++// Every earlier consolidation erased the whole 64 KB block, so the next two
++// sectors are ours: a spare image, then an append-only list of commit records.
++// A record is {hash, hash ^ mark} while its image is the only complete copy,
++// and all ones once the primary sectors have been verified again.
++_Static_assert(WEAR_LEVELING_LOGICAL_SIZE == EXTERNAL_FLASH_SECTOR_SIZE &&
++               WEAR_LEVELING_BACKING_SIZE == 2 * EXTERNAL_FLASH_SECTOR_SIZE &&
++               WEAR_LEVELING_EXTERNAL_FLASH_BLOCK_COUNT == 1, "Check the spare sectors");
++enum { STORE_WORDS = WEAR_LEVELING_LOGICAL_SIZE / 8, SPARE = 2 * EXTERNAL_FLASH_SECTOR_SIZE,
++       RECORDS = 3 * EXTERNAL_FLASH_SECTOR_SIZE, RECORD_COUNT = EXTERNAL_FLASH_SECTOR_SIZE / 16 };
++#define STORE_MARK 0x4E55543635563133ull
++static uint16_t next_record;
++static bool     spare_blank;
++
++static bool store_erase_sector(uint32_t address) {
++    return flash_erase_sector((WEAR_LEVELING_EXTERNAL_FLASH_BLOCK_OFFSET) * (EXTERNAL_FLASH_BLOCK_SIZE) + address) == FLASH_STATUS_SUCCESS;
++}
++
++// Reads back in small pieces: hash of one image, and whether it is erased.
++static bool store_scan(uint32_t address, uint64_t *hash, bool *blank) {
++    uint64_t part[8];
++    *hash  = FNV1A_64_INIT;
++    *blank = true;
++    for (uint32_t at = 0; at < WEAR_LEVELING_LOGICAL_SIZE; at += sizeof(part)) {
++        if (!backing_store_read_bulk(address + at, part, 8)) return false;
++        *hash = fnv_64a_buf(part, sizeof(part), *hash);
++        for (unsigned i = 0; i < 8; ++i) *blank &= !part[i];
++    }
++    return true;
++}
++
++static bool store_matches(uint32_t address, uint64_t expected) {
++    uint64_t hash;
++    bool     blank;
++    return store_scan(address, &hash, &blank) && hash == expected;
++}
++
++static bool store_write_primary(uint64_t *image, uint64_t hash) {
++    uint64_t check;
++    // The image goes first, so an old checksum can never cover a new one.
++    return store_erase_sector(0) && store_erase_sector(WEAR_LEVELING_LOGICAL_SIZE) &&
++           backing_store_write_bulk(0, image, STORE_WORDS) && store_matches(0, hash) &&
++           backing_store_write(WEAR_LEVELING_LOGICAL_SIZE, hash) &&
++           backing_store_read(WEAR_LEVELING_LOGICAL_SIZE, &check) && check == hash;
++}
++
++static void store_retire(uint16_t record) {
++    uint64_t done[2] = {UINT64_MAX, UINT64_MAX};
++    backing_store_write_bulk(RECORDS + record * 16, done, 2);
++}
++
++static bool store_write_spare(uint64_t *image, uint64_t hash) {
++    if (next_record >= RECORD_COUNT) {
++        if (!store_erase_sector(RECORDS)) return false;
++        next_record = 0;
++    }
++    if (!spare_blank && !store_erase_sector(SPARE)) return false;
++    spare_blank = false;
++    if (!backing_store_write_bulk(SPARE, image, STORE_WORDS) || !store_matches(SPARE, hash)) return false;
++    uint64_t       record[2] = {hash, hash ^ STORE_MARK}, check[2];
++    const uint32_t address   = RECORDS + next_record++ * 16;
++    return backing_store_write_bulk(address, record, 2) && backing_store_read_bulk(address, check, 2) &&
++           !memcmp(record, check, sizeof(record));
++}
++
++// Replaces the primary image without ever leaving fewer than one complete copy.
++bool nut_store_replace(uint64_t *image) {
++    const uint64_t hash = fnv_64a_buf(image, WEAR_LEVELING_LOGICAL_SIZE, FNV1A_64_INIT);
++    // An interrupted erase can look blank. The second try always erases again.
++    if (!store_write_spare(image, hash) && !store_write_spare(image, hash)) return false;
++    if (!store_write_primary(image, hash)) return false;
++    store_retire(next_record - 1);
++    return true;
++}
++
++bool nut_store_verify(const uint64_t *image) {
++    return store_matches(0, fnv_64a_buf((void *)image, WEAR_LEVELING_LOGICAL_SIZE, FNV1A_64_INIT));
++}
++
++// Erase ahead of time, while no key can be waiting for the next scan.
++void nut_store_prepare(void) {
++    if (!spare_blank) spare_blank = store_erase_sector(SPARE);
++}
++
++// Finds the newest record, and whether its image is the one to trust.
++static bool store_find_spare(uint64_t *hash, bool *pending) {
++    uint64_t record[2] = {0}, next[2];
++    for (next_record = 0; next_record < RECORD_COUNT; ++next_record) {
++        if (!backing_store_read_bulk(RECORDS + next_record * 16, next, 2)) return false;
++        if (!next[0] && !next[1]) break;
++        memcpy(record, next, sizeof(record));
++    }
++    if (!store_scan(SPARE, hash, &spare_blank)) return false;
++    *pending = next_record && record[1] == (record[0] ^ STORE_MARK) && record[0] == *hash;
++    return true;
++}
++
++// Once per boot, after reading the primary image. Finishes a replacement that
++// lost power. Anything unreadable is left alone and reported as a failure.
++wear_leveling_status_t nut_store_recover(uint64_t *image, bool readable) {
++    uint64_t hash, primary;
++    bool     pending = false;
++    if (!backing_store_read(WEAR_LEVELING_LOGICAL_SIZE, &primary)) return WEAR_LEVELING_FAILED;
++    const bool intact = readable && primary; // Zero: never consolidated, or just erased.
++    if (!store_find_spare(&hash, &pending)) {
++        // Unknown spare sectors: erase both before the next use.
++        next_record = RECORD_COUNT;
++        spare_blank = false;
++        return intact ? WEAR_LEVELING_SUCCESS : WEAR_LEVELING_FAILED;
++    }
++    wear_leveling_status_t status = readable ? WEAR_LEVELING_SUCCESS : WEAR_LEVELING_FAILED;
++    if (pending) {
++        // A verified primary is at least as new. Otherwise it was being rewritten.
++        if (!intact) {
++            if (!backing_store_read_bulk(SPARE, image, STORE_WORDS) || !store_write_primary(image, hash)) return WEAR_LEVELING_FAILED;
++            status = WEAR_LEVELING_CONSOLIDATED;
++        }
++        store_retire(next_record - 1);
++    }
++    if (status != WEAR_LEVELING_FAILED) nut_store_prepare();
++    return status;
++}
++
+ bool backing_store_init(void) {
+     bs_dprintf("Init\n");
+     flash_init();
+@@ -37,6 +162,10 @@
+         }
+     }
+ 
++    // The block also holds the spare image and its records.
++    spare_blank = ret;
++    next_record = ret ? 0 : RECORD_COUNT;
++
+     bs_dprintf("Backing store erase took %ldms to complete\n", ((long)(timer_read32() - start)));
+     return ret;
+ }
+--- a/drivers/eeprom/eeprom_wear_leveling.c
++++ b/drivers/eeprom/eeprom_wear_leveling.c
+@@ -7,7 +7,8 @@
+ #include "wear_leveling.h"
+ 
+ // Once the cache and the journal may disagree, never acknowledge further
+-// saves or append to the suspect log until the board has been restarted.
++// saves or append to the suspect log until the board has been restarted, or
++// the user explicitly holds the factory reset key (hs_reset_settings).
+ bool nut_storage_fault;
+ 
+ void eeprom_driver_init(void) {
+@@ -20,6 +21,12 @@
+     eeprom_driver_erase();
+ }
+ 
++// Called in deep idle. After a failure the spare may be the only good copy.
++void nut_storage_idle(void) {
++    extern void nut_store_prepare(void);
++    if (!nut_storage_fault) nut_store_prepare();
++}
++
+ void eeprom_driver_erase(void) {
+     if (!nut_storage_fault && wear_leveling_erase() == WEAR_LEVELING_FAILED) nut_storage_fault = true;
+ }
+--- a/quantum/wear_leveling/wear_leveling.c
++++ b/quantum/wear_leveling/wear_leveling.c
+@@ -8,6 +8,11 @@
+ #    include "timer.h"
+ extern void nut_radio_flash_pause(uint32_t elapsed_ms);
+ #endif
++#ifdef WEAR_LEVELING_SPI_FLASH
++bool                   nut_store_replace(uint64_t *image);
++bool                   nut_store_verify(const uint64_t *image);
++wear_leveling_status_t nut_store_recover(uint64_t *image, bool readable);
++#endif
+ 
+ /*
+     This wear leveling algorithm is adapted from algorithms from previous
+@@ -310,6 +315,14 @@
+ static wear_leveling_status_t wear_leveling_consolidate_force(void) {
+     wl_dprintf("Erasing backing store\n");
+ 
++#ifdef WEAR_LEVELING_SPI_FLASH
++    if (nut_store_replace((uint64_t *)wear_leveling.cache)) {
++        wear_leveling.write_address = (WEAR_LEVELING_LOGICAL_SIZE) + 8;
++        return WEAR_LEVELING_CONSOLIDATED;
++    }
++    // Sector erase or readback failed. Fall back to the whole block, as before.
++#endif
++
+     // Erase the backing store. Expectation is that any un-written values that are read back after this call come back as zero.
+     bool ok = backing_store_erase();
+     if (!ok) {
+@@ -322,6 +335,9 @@
+     if (status == WEAR_LEVELING_FAILED) {
+         wl_dprintf("Failed to write consolidated data\n");
+     }
++#ifdef WEAR_LEVELING_SPI_FLASH
++    if (status != WEAR_LEVELING_FAILED && !nut_store_verify((uint64_t *)wear_leveling.cache)) status = WEAR_LEVELING_FAILED;
++#endif
+ 
+     // Next write of the log occurs after the consolidated values at the start of the backing store.
+     wear_leveling.write_address = (WEAR_LEVELING_LOGICAL_SIZE) + 8; // +8 due to the FNV1a_64 of the consolidated area
+@@ -646,6 +662,9 @@
+ 
+     // Read the previous consolidated values, then replay the existing write log so that the cache has the "live" values
+     wear_leveling_status_t status = wear_leveling_read_consolidated();
++#ifdef WEAR_LEVELING_SPI_FLASH
++    status = nut_store_recover((uint64_t *)wear_leveling.cache, status != WEAR_LEVELING_FAILED);
++#endif
+     if (status == WEAR_LEVELING_FAILED) {
+         // If it failed, clear the cache and return with failure
+         wear_leveling_clear_cache();
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -1038,6 +1038,9 @@
+ }
+ 
+ void hs_reset_settings(void) {
++    // Only this deliberate action may erase settings that could not be read.
++    extern bool nut_storage_fault;
++    nut_storage_fault = false;
+     eeconfig_init();
+     
+ #ifdef RGBLIGHT_ENABLE

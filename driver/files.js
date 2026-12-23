@@ -1,4 +1,4 @@
-// V4 through V9 share the same 15 editable fields and backup schema. Device
+// V4 and every later revision share the same 15 editable fields and backup schema. Device
 // telemetry never travels in profiles, and imported keycodes stay literal.
 const bundled = JSON.parse($("assets").textContent);
 const profileType = "NUT65-Studio/V4";

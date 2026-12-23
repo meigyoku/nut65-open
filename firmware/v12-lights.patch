@@ -1,0 +1,105 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -94,9 +94,11 @@
+ blink_rgb_t blink_rgbs[RGB_MATRIX_BLINK_COUNT] = {
+     {.index = HS_RGB_BLINK_INDEX_VAI, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
++#if NUT_MODEL == 1
+     {.index = HS_RGB_BLINK_INDEX_VAD, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
+     {.index = HS_RGB_BLINK_INDEX_SPI, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
+     {.index = HS_RGB_BLINK_INDEX_SPD, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
+     {.index = HS_RGB_BLINK_INDEX_SYS_TEM, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
+     {.index = HS_RGB_BLINK_INDEX_DEB, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
+     {.index = HS_RGB_BLINK_INDEX_MUSIC, .interval = 250, .times = 1, .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF}, .blink_cb = NULL},
++#endif
+     {.index = RGB_MATRIX_BLINK_INDEX_BAT, .interval = 250, .times = 3, .color = {.r = 0x00, .g = 0x00, .b = 0x00}, .blink_cb = bat_indicators_hook},
+@@ -720,9 +722,2 @@
+         } break;
+-        case RGB_TOG: {
+-            if (record->event.pressed) {
+-                confinfo.hs_rgb_tog_flag = !confinfo.hs_rgb_tog_flag;
+-                eeconfig_confinfo_update();
+-            } 
+-            return false;
+-        } break;
+         case MUS_CUT:
+@@ -738,24 +733,26 @@
+         } break;
+-        case RGB_SPI: {
+-            if (rgbrec_is_started()) return false;
+-            if (record->event.pressed) {
+-                if (rgb_matrix_get_speed() >= (55 + RGB_MATRIX_SPD_STEP * 4)) {
+-                    rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_SPD, 0); 
+-                    rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_SPI, 250, 3);
+-                    rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_SPI);
+-                }
+-            }
+-        } break;
+-        case RGB_SPD: {
+-            if (rgbrec_is_started()) return false;
+-            if (!record->event.pressed) {
+-                if (rgb_matrix_get_speed() <= (55 + RGB_MATRIX_SPD_STEP*1)) {
+-                    rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_SPI, 0); 
+-                    rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_SPD, 250, 3);
+-                    rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_SPD);
+-                    rgb_matrix_set_speed(55 + (RGB_MATRIX_SPD_STEP*0));
+-                    return false;
+-                }
+-            }
+-        } break;
++        case RGB_SPI:
++        case RGB_SPD: {
++            if (rgbrec_is_started()) return false;
++            // QMK handles speed on release and Shift reverses the direction.
++            if (record->event.pressed) break;
++            const bool decrease = (keycode == RGB_SPD) != !!(get_mods() & MOD_MASK_SHIFT);
++            const uint8_t speed = rgb_matrix_get_speed();
++            if (decrease) {
++                // Keep the OEM 135 -> 95 -> 55 steps. Below 55 let QMK
++                // decrement Studio values toward zero without raising them.
++                if (!speed) return false;
++                if (speed >= 55 && speed <= 55 + RGB_MATRIX_SPD_STEP) {
++                    rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_SPI, 0);
++                    rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_SPD, 250, 3);
++                    rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_SPD);
++                    if (speed > 55) rgb_matrix_set_speed(55);
++                    return false;
++                }
++            } else if (speed >= 255 - RGB_MATRIX_SPD_STEP) {
++                rgb_matrix_blink_set_remain_time(HS_RGB_BLINK_INDEX_SPD, 0);
++                rgb_matrix_blink_set_interval_times(HS_RGB_BLINK_INDEX_SPI, 250, 3);
++                rgb_matrix_blink_set(HS_RGB_BLINK_INDEX_SPI);
++            }
++        } break;
+         case RGB_VAI: {
+@@ -1106,2 +1103,3 @@
+         nut_draw_status();
++        nut_limit_bar();
+         return true;
+--- a/keyboards/leku/nut65/config.h
++++ b/keyboards/leku/nut65/config.h
+@@ -53,3 +53,3 @@
+ #define RGB_MATRIX_BLINK_INDEX_IND          251
+-#define RGB_MATRIX_BLINK_COUNT              10
++#define RGB_MATRIX_BLINK_COUNT              ((NUT_MODEL == 2) ? 4 : 10)
+ 
+@@ -61,10 +61,13 @@
+ #define HS_RGB_BLINK_INDEX_REC              80
+-#define HS_RGB_BLINK_INDEX_VAI              21
+-#define HS_RGB_BLINK_INDEX_VAD              18
+-#define HS_RGB_BLINK_INDEX_SPI              19
+-#define HS_RGB_BLINK_INDEX_SPD              17
+-#define HS_RGB_BLINK_INDEX_DEB              36
+-#define HS_RGB_BLINK_INDEX_SYS_TEM          26
++// CU shares its T service indicator for the identical one-shot white hints.
++// NUT_MODEL is appended by prepare.py and expanded when this macro is used.
++#define NUT_HINT_LED(index) ((NUT_MODEL == 2) ? HS_RGB_BLINK_INDEX_USB : (index))
++#define HS_RGB_BLINK_INDEX_VAI              NUT_HINT_LED(21)
++#define HS_RGB_BLINK_INDEX_VAD              NUT_HINT_LED(18)
++#define HS_RGB_BLINK_INDEX_SPI              NUT_HINT_LED(19)
++#define HS_RGB_BLINK_INDEX_SPD              NUT_HINT_LED(17)
++#define HS_RGB_BLINK_INDEX_DEB              NUT_HINT_LED(36)
++#define HS_RGB_BLINK_INDEX_SYS_TEM          NUT_HINT_LED(26)
+ #define HS_RGB_BLINK_INDEX_FREQ             9
+-#define HS_RGB_BLINK_INDEX_MUSIC            70
++#define HS_RGB_BLINK_INDEX_MUSIC            NUT_HINT_LED(70)
+ 

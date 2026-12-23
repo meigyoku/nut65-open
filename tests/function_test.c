@@ -10,6 +10,12 @@
 #define MATRIX_COLS 15
 typedef struct { uint8_t col,row; } keypos_t;
 typedef struct { struct { keypos_t key; bool pressed; } event; } keyrecord_t;
+enum { KC_CUT=123,KC_COPY,KC_PASTE,KC_FIND,HS_RWCK=0x7e1a,HS_YYIN,HS_DESK,QK_GESC=0x7c16 };
+#define MOD_MASK_SHIFT 0x22
+#define MOD_MASK_GUI 0x88
+#define get_mods() 0
+uint16_t nut_chord_mask;
+static void send_keyboard_report(void) {assert(false);}
 enum { _BL, _FL, _MBL, _MFL, DEVS_USB=0, DEVS_2G4=6, MD_STATE_CONNECTED=1 };
 enum { KC_1=30, KC_0=39, KC_MINS=45, KC_EQL=46, KC_F1=58, KC_F6=63, KC_F11=68, KC_F12=69,
        KC_MYCM=0xb3, KC_WHOM=0xb5, KC_MAIL=0xb1, KC_CALC=0xb2, KC_MSEL=0xaf, KC_MSTP=0xad,
@@ -24,6 +30,7 @@ static uint16_t stored[12],output;
 static uint8_t lock_byte,source,dev,link=MD_STATE_CONNECTED;
 static bool mac;
 static unsigned writes,win_saves;
+void nut_radio_request(void) { assert(false); } // Good links never trigger recovery.
 static struct { bool hs_cut_f_layer; } confinfo;
 #define NUT_FN_ADDR (&lock_byte)
 #define eeprom_read_byte(ptr) (*(ptr))
@@ -36,7 +43,12 @@ static struct { bool hs_cut_f_layer; } confinfo;
 static unsigned idx(uint8_t l,uint8_t r,uint8_t c) {
     assert(l==3 && !r && c>0 && c<=12); return c-1;
 }
-static uint16_t keycode_at_keymap_location_raw(uint8_t l,uint8_t r,uint8_t c) {return apple[idx(l,r,c)];}
+static uint16_t keycode_at_keymap_location_raw(uint8_t l,uint8_t r,uint8_t c) {
+    assert(!r && c>0 && c<=12);
+    if(l==_BL) return numbers[c-1];
+    if(l==_FL) return KC_F1+c-1;
+    return apple[idx(l,r,c)];
+}
 static uint16_t dynamic_keymap_get_keycode(uint8_t l,uint8_t r,uint8_t c) {return stored[idx(l,r,c)];}
 static void dynamic_keymap_set_keycode(uint8_t l,uint8_t r,uint8_t c,uint16_t v) {
     stored[idx(l,r,c)]=v; ++writes;
@@ -106,12 +118,32 @@ int main(void) {
     mac=false; dev=DEVS_USB; source=_FL;
     for (int lock=0;lock<=1;lock++) {
         for (int i=0;i<12;i++) {
+            source=_BL;
             check_press(i,numbers[i],lock ? KC_F1+i : numbers[i]);
+            source=_FL;
             check_press(i,KC_F1+i,lock ? win[i] : KC_F1+i);
+            if (lock) {
+                keyrecord_t custom={.event={{5,3},true}};
+                source=4;
+                assert(!nut_row_press(KC_1,&custom));
+                assert(!nut_row_press(KC_F1,&custom));
+                for (source=0;source<5;source++) {
+                    keyrecord_t misplaced={.event={{i+1,0},true}};
+                    assert(!nut_row_press(KC_1,&custom));
+                    assert(!nut_row_press(KC_F1,&custom));
+                    if (source!=_FL) assert(!nut_row_press(KC_F1+i,&misplaced));
+                    if (source!=_BL) assert(!nut_row_press(numbers[i],&misplaced));
+                    assert(!nut_row_press(KC_F1+(i+1)%12,&misplaced));
+                    assert(!nut_row_press(numbers[(i+1)%12],&misplaced));
+                }
+            }
         }
         nut_toggle_fn_lock();
         assert(confinfo.hs_cut_f_layer==!lock && !nut_mac_lock);
     }
+    keyrecord_t dummy={.event={{1,2},true}};
+    assert(!nut_chord_press(KC_1,&dummy));
+    nut_chords_clear();
     assert(win_saves && !output);
     nut_apple_release();
     printf("Board %d: per-position V4 migration, Mac + Windows Fn Lock, Fn-up first, USB Focus, wireless F6 and VIA overrides OK\n",NUT_MODEL);

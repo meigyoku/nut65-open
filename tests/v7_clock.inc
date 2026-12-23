@@ -65,7 +65,10 @@ int main(void) {
         reconnect_at(slot, start, false);
         uint64_t resume = start + 3 * 65536u + 1;
         poll_at(resume, false);
-        check_tail(resume);
+        // A 9.83 s stall is stale. Do not burst old reports after timer wrap.
+        assert(bases==1 && count==0 && repairing && reconnects==2);
+        poll_at(resume + 1, false);
+        assert(bases==2 && !log_base[1].keys[0]);
         printf("BT%u: 20 phases at baseline, 16/32-bit wrap, immediate first, +159 held, "
                "+160 sent, UART busy to +204, long stall and online bypass OK\n", slot);
     }

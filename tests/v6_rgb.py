@@ -28,6 +28,7 @@ def generate(qmk, board, temp):
     spi = qmk / "platforms/chibios/drivers/ws2812_spi.c"
     matrix = rgb / "rgb_matrix.c"
     header = rgb / "rgb_matrix.h"
+    blink = qmk / "keyboards/linker/wireless/rgb_matrix_blink.c"
     record = board / "rgb_record/rgb_record.c"
     layout = json.loads((board / "keyboard.json").read_text())["rgb_matrix"]["layout"]
     # QMK uses the last LED at each coordinate, including the shared dummy cell.
@@ -63,7 +64,15 @@ def generate(qmk, board, temp):
         + function(matrix, "RGB rgb_matrix_hsv_to_rgb(")
         + function(matrix, "struct rgb_matrix_limits_t rgb_matrix_get_limits(")
         + section(board / "rgb_record/rgb_rgblight.c", "void hs_rgblight_increase(")
+        + '#pragma GCC diagnostic push\n#pragma GCC diagnostic ignored "-Wunused-parameter"\n'
+        + section(board / f"{board.name}.c", "blink_rgb_t blink_rgbs[", "void nkr_indicators_hook(uint8_t index) {")
+        + function(blink, "bool rgb_matrix_blink_set(")
+        + function(blink, "bool rgb_matrix_blink_set_color(")
+        + function(blink, "bool rgb_matrix_blink_set_interval_times(")
+        + function(blink, "bool rgb_matrix_blink_task(")
+        + '#pragma GCC diagnostic pop\n'
         + function(board / "nut_controls.inc", "static void nut_draw_bar(")
+        + function(board / "nut_controls.inc", "static inline void nut_limit_bar(")
         + function(board / "nut_status.inc", "bool nut_status_frame(")
         + function(board / "nut_status.inc", "static void nut_draw_status(")
         + function(board / f"{board.name}.c", "bool rgb_matrix_indicators_kb(")
@@ -87,7 +96,7 @@ def run(qmk, flags=()):
             env = dict(os.environ, TMPDIR=folder, CLANG_MODULE_CACHE_PATH=str(temp / "cache"))
             binary = temp / name
             subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                            *flags, "-I", temp, "-I", board, "-I", qmk / "quantum/rgb_matrix/animations",
+                            *flags, "-I", temp, "-I", board, "-I", qmk / "keyboards/linker/wireless", "-I", qmk / "quantum/rgb_matrix/animations",
                             ROOT / "tests/v6_rgb.c", "-o", binary], check=True, env=env)
             subprocess.run([binary], check=True, env=env, timeout=10)
 

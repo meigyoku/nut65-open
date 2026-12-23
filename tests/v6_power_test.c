@@ -33,6 +33,11 @@ void nut_macro_cancel(void) {}
 #define md_send_devctrl(cmd) ((void)0)
 #define wireless_init() ((void)0)
 #define hs_mode_scan(...) ((void)0)
+// Synthetic boot re-selection must never run manual channel recovery.
+#define nut_forget_history() assert(false)
+static bool synced,was_online,repairing,probe_sent,verifying,attempted,retry_requested;
+enum { AUX_MOUSE=4, AUX_SYSTEM=1, AUX_CONSUMER=2 };
+static uint8_t pending_releases;
 #include "startup.inc"
 
 static void startup_test(uint8_t slot) {

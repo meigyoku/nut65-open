@@ -186,7 +186,9 @@ static uint8_t mouse_physical, mouse_macro;
 #define clear_keys clear_keys_from_report
 #define add_key add_key_to_report
 #define del_key del_key_from_report
+enum { KC_C=6, KC_F=9, KC_H=11, KC_V=25, KC_X=27, KC_TAB=43, KC_ESCAPE=41, KC_GRAVE=53, KC_LEFT_ALT=0xe2, KC_LEFT_GUI=0xe3 };
 #include "keys.inc"
+void nut_chords_clear(void) { nut_chord_mask=0; }
 nut_settings_t nut_settings=NUT_DEFAULTS;
 #include "socd.inc"
 #define IS_BASIC_KEYCODE(k) ((k)>=KC_A && (k)<=KC_EXSEL)
@@ -548,6 +550,17 @@ static void test_protocol(void) {
     }
     scan(0); drain();
     assert(!cache[REPORT_ID_NKRO].data[1] && !cache[REPORT_ID_NKRO].data[2]);
+    // An old protocol page must be empty even with an active shortcut.
+    nut_chord_mask = 1u << 1; // Ctrl+C
+    send_keyboard_report(); drain();
+    set_protocol(0);
+    assert(!cache[REPORT_ID_NKRO].data[1] && !cache[REPORT_ID_NKRO].data[2]);
+    assert(wire[1][count[1]-1].bytes[0]==1 && wire[1][count[1]-1].bytes[2]==KC_C);
+    set_protocol(1);
+    assert(!memcmp(wire[1][count[1]-1].bytes,&(report_keyboard_t){0},sizeof(boot_report)));
+    assert(cache[REPORT_ID_NKRO].data[1]==1 && cache[REPORT_ID_NKRO].data[2]==(1u<<KC_C));
+    clear_keyboard(); drain(); assert(!nut_chord_mask && !cache[REPORT_ID_NKRO].data[1]);
+    puts("V12 USB chord release and protocol handoff OK");
     test_boot_subsets();
     test_boot_edges();
     // Boot admits six ordinary keys. A released seventh must not reappear.

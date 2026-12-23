@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""NUT65 Open v1.1. Offline image check and interactive WB32 USB update.
+"""NUT65 Open v1.2. Offline image check and interactive WB32 USB update.
 
 Independent implementation of Westberry's USB boot protocol v1.0, §4.2.1–5.
 See FLASH.md for the protocol, reference CLI and tested scope.
@@ -64,10 +64,10 @@ def load_image(target):
         raise Stop("Check the image size, SHA-256 and unique manifest entry.")
     validate_app(data, target, 256 * 1024)
     # Same pinned ARM build signature as tests/check_artifacts.py.
-    signature = bytes.fromhex(f"4e23 a370 3623 e370 {target.model:02x}23 2371 0a23 6371")
+    signature = bytes.fromhex(f"4e23 a370 3623 e370 {target.model:02x}23 2371 0d23 6371")
     if signature not in data:
-        raise Stop("The expected v1.1 VIA version response was not found.")
-    print(f"{name} | {len(data)} bytes | VIA 4E36{target.model:02X}0A | SHA-256 {digests[0]}")
+        raise Stop("The expected v1.2 VIA version response was not found.")
+    print(f"{name} | {len(data)} bytes | VIA 4E36{target.model:02X}0D | SHA-256 {digests[0]}")
     return data
 
 

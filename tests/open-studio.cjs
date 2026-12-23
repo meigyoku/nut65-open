@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// No real WebHID. Check localization, language persistence, and V9 packet boundaries.
+// No real WebHID. Check localization, language persistence, and packet boundaries.
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs"), path=require("node:path");
@@ -20,8 +20,8 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
     assert.deepEqual(errors,[]);
     assert.equal(await p.locator("html").getAttribute("lang"),"en");
     assert.equal(await p.locator("#action").textContent(),"Connect");
-    assert.equal(await p.locator(".brand small").textContent(),"v1.1");
-    assert.match(await p.locator("#keySource").textContent(),/^v1\.1 /);
+    assert.equal(await p.locator(".brand small").textContent(),"v1.2");
+    assert.match(await p.locator("#keySource").textContent(),/^v1\.2 /);
     const dir=path.join(root,"build/driver");
     fs.mkdirSync(dir,{recursive:true});
     for (const width of [1440,1024,850,768,390,320]) {
@@ -44,7 +44,7 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
     assert(await p.locator('[data-code="32278"]').count());
     await p.evaluate(()=>{
       const {check}=rig;
-      check(baseline.version===10 && [142,322].every(i=>work.map[i]===0), "Fn+N blank on both layers");
+      check(baseline.version===13 && [142,322].every(i=>work.map[i]===0), "Fn+N blank on both layers");
       check(!favorites.some(KC.retiredNKRO) && !KC.items.some(k=>KC.retiredNKRO(k.code)), "no picker entries");
       for(const name of ["NK_ON","NK_OFF","NK_TOGG","MAGIC_TOGGLE_NKRO","0x7012","28691"]) {
         $("any").value=name;
@@ -81,17 +81,67 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
         const {keyboard,check,mock}=rig;
         const counts=[];
         // Same PID and low byte alone cannot authorize an incompatible device.
-        const other=keyboard(pid,10);
-        other.model=model; other.family=0x4e500000; mock.choice=[other];
-        await run(connectBoard);
-        check(!studioReady() && !other.commands.length && !other.viaWrites.length && $("apply").disabled, "wrong firmware family");
-        await run(connectBoard); forgetSettings();
-        for (const version of [8,9,10]) {
+        for (const version of [10,13,14]) {
+          const other=keyboard(pid,version);
+          other.model=model; other.family=0x4e500000; mock.choice=[other];
+          await run(connectBoard);
+          check(!studioReady() && !other.commands.length && !other.viaWrites.length && $("apply").disabled && $("radioDiag").hidden, "wrong firmware family");
+          await run(connectBoard); forgetSettings();
+        }
+        for (const mismatch of ["model","protocol","old"]) {
+          const other=keyboard(pid,13);
+          other.model=mismatch==="model" ? 3-model : model;
+          if (mismatch==="protocol") { other.revision=14; other.protocolMark=1; } // Newer, incompatible protocol.
+          if (mismatch==="old") other.revision=3;
+          mock.choice=[other];
+          await run(connectBoard);
+          check(!studioReady() && other.commands.every(c=>mismatch==="protocol" && c===0) && !other.viaWrites.length &&
+                $("apply").disabled && $("radioDiag").hidden,"read-only identity mismatch "+mismatch);
+          check((mismatch==="protocol")===$("message").textContent.includes("Update Studio"),"new protocol explained");
+          await run(connectBoard); forgetSettings();
+        }
+        for (const version of [8,9,10,13,14,255]) {
           const dev=keyboard(pid,version);
           dev.model=model; mock.choice=[dev];
           await run(connectBoard);
           check(studioReady() && !dirty,$("message").textContent);
-          check($("keySource").textContent.startsWith(version===10?"v1.1 ":version===9?"v1.0 ":"V8 "), "release label");
+          check($("keySource").textContent.startsWith(({13:"v1.2 ",10:"v1.1 ",9:"v1.0 "})[version] || "V"+version+" "), "release label");
+          check($("radioDiag").hidden===(version<11) && !dev.commands.includes(5),"diagnostics never read automatically");
+          if (version>=11) {
+            const original=JSON.stringify([work,draft,dev.values,dev.map]);
+            tabFor("testPane").click();
+            check(!dev.commands.includes(5) && $("radioResult").hidden,"tab does not poll");
+            const snapshot=async()=>{
+              $("readRadio").click();
+              while (busy) await new Promise(r=>setTimeout(r,1));
+            };
+            await snapshot();
+            check(dev.commands.filter(c=>c===5).length===1 && !$("radioResult").hidden,"one manual read");
+            check($("radioChannel").textContent==="2.4 GHz" && $("radioLink").textContent==="Connected" &&
+              $("radioStatus").textContent==="Recovering" && $("radioQueue").textContent==="17","status fields");
+            check([...$("radioCounters").querySelectorAll("dd")].map(d=>d.textContent).join()==="258,3,4,5,6,7,8,9,65535","nine little endian counters");
+            dev.diagQueued=200; await snapshot();
+            check(!$("radioResult").hidden && $("radioQueue").textContent==="200","full keyboard queue");
+            dev.diagQueued=201; await snapshot();
+            check($("radioResult").hidden,"invalid keyboard queue depth");
+            dev.diagQueued=0; dev.diagFlags=4; await snapshot();
+            check($("radioResult").hidden && $("radioMessage").classList.contains("error"),"bad flags must hide old results");
+            dev.diagFlags=0; dev.diagChannel=4; await snapshot();
+            check($("radioResult").hidden,"unknown slot rejected");
+            dev.diagChannel=3; dev.diagFailure=true; await snapshot();
+            check($("radioResult").hidden,"error reply rejected");
+            dev.diagFailure=false; dev.diagLink=3; await snapshot();
+            check($("radioChannel").textContent==="Bluetooth 3" && $("radioLink").textContent==="Disconnected" &&
+              !$("radioResult").hidden && !$("radioMessage").classList.contains("error"),"BT3 snapshot");
+            check(!dirty && !dev.viaWrites.length && JSON.stringify([work,draft,dev.values,dev.map])===original,"read-only snapshot leaves editor untouched");
+            tabFor("keyPane").click();
+            for (const old of [9,10]) {
+              const imported=parseBundle(JSON.stringify({...profile(draft),format:fullType,map:stocks[old].map,macros:work.macros,encoders:stocks[old].encoders,masterOff:false}));
+              check(sameArray(imported.map,stock().map),"protocol "+old+" backup to "+version);
+            }
+          }
+          layer.value=0; visit(2);
+          check($("bindingDesc").textContent.includes("Windows Fn Lock")===(version>=12), "Win lock help scoped to v1.2");
           const apply=async()=>{
             dev.viaWrites.length=0;
             edit();
@@ -117,12 +167,13 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
             check(!studioReady() && readFailed && dirty,"ignored packet must fail verification");
           }
           await run(connectBoard);
+          check($("radioDiag").hidden && $("radioResult").hidden,"diagnostics cleared on release");
           forgetSettings();
         }
         return counts;
       },{pid,model});
-      assert.deepEqual(counts,[450,33,33]);
-      console.log(pid.toString(16),"450 changes, single-key / batched writes (two revisions)",counts);
+      assert.deepEqual(counts,[450,33,33,33,33,33]);
+      console.log(pid.toString(16),"450 changes, single-key / batched writes, diagnostics and newer protocols",counts);
     }
     await p.goto(url+"?clean");
     await p.locator("#language").click();

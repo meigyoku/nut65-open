@@ -101,10 +101,10 @@ const KC = (() => {
   key(0x78, "KC_STOP", "Stop", tr("停止"), tr("功能"), "Stop");
   key(0x79, "KC_AGAIN KC_AGIN", "Again", tr("重复上一步操作"), tr("功能"), "Again");
   key(0x7a, "KC_UNDO", "Undo", tr("撤销"), tr("功能"), "Undo");
-  key(0x7b, "KC_CUT", "Cut", tr("剪切键（独立键码）"), tr("功能"), "Cut");
-  key(0x7c, "KC_COPY", "Copy", tr("复制键（独立键码）"), tr("功能"), "Copy");
-  key(0x7d, "KC_PASTE KC_PSTE", "Paste", tr("粘贴键（独立键码）"), tr("功能"), "Paste");
-  key(0x7e, "KC_FIND", "Find", tr("查找键（独立键码）"), tr("功能"), "Find");
+  key(0x7b, "KC_CUT", "Cut", tr("剪切。直接映射为 Ctrl + X，v1.2 起 Mac 模式用 ⌘ + X。宏中保留独立键码"), tr("功能"), "Cut");
+  key(0x7c, "KC_COPY", "Copy", tr("复制。直接映射为 Ctrl + C，v1.2 起 Mac 模式用 ⌘ + C。宏中保留独立键码"), tr("功能"), "Copy");
+  key(0x7d, "KC_PASTE KC_PSTE", "Paste", tr("粘贴。直接映射为 Ctrl + V，v1.2 起 Mac 模式用 ⌘ + V。宏中保留独立键码"), tr("功能"), "Paste");
+  key(0x7e, "KC_FIND", "Find", tr("查找。直接映射为 Ctrl + F，v1.2 起 Mac 模式用 ⌘ + F。宏中保留独立键码"), tr("功能"), "Find");
   item(0x7f, "KC_KB_MUTE", "KB Mute", tr("键盘页静音"), tr("媒体"));
   item(0x80, "KC_KB_VOLUME_UP", "KB Vol +", tr("键盘页音量增加"), tr("媒体"));
   item(0x81, "KC_KB_VOLUME_DOWN", "KB Vol −", tr("键盘页音量减小"), tr("媒体"));
@@ -194,7 +194,7 @@ const KC = (() => {
   key(0xde, "KC_MS_ACCEL1 QK_MOUSE_ACCELERATION_1 MS_ACL1 KC_ACL1", "Accel 1", tr("鼠标速度档 1"), tr("鼠标"));
   key(0xdf, "KC_MS_ACCEL2 QK_MOUSE_ACCELERATION_2 MS_ACL2 KC_ACL2", "Accel 2", tr("鼠标速度档 2"), tr("鼠标"));
 
-  key(0x7820, "RGB_TOG QK_UNDERGLOW_TOGGLE UG_TOGG", "RGB Tog", tr("仅切换旧版灯光标志，控制主灯请使用灯效面板"), tr("灯效"));
+  key(0x7820, "RGB_TOG QK_UNDERGLOW_TOGGLE UG_TOGG", "RGB Tog", tr("v1.2 起切换全部 RGB 灯光，音乐律动独立。旧版仅切换内部标志"), tr("灯效"));
   key(0x7821, "RGB_MOD QK_UNDERGLOW_MODE_NEXT UG_NEXT", "Mode +", tr("下一个主灯效果，录制时取消录制"), tr("灯效"));
   key(0x7822, "RGB_RMOD QK_UNDERGLOW_MODE_PREVIOUS UG_PREV", "Mode −", tr("上一个主灯效果"), tr("灯效"));
   key(0x7823, "RGB_HUI QK_UNDERGLOW_HUE_UP UG_HUEU", "Hue +", tr("切换主灯颜色"), tr("灯效"));
@@ -325,7 +325,7 @@ const KC = (() => {
   board(3, "KC_2G4 2.4G", "2.4G", tr("切到 2.4 GHz 接收器，按住 3 秒配对"));
   board(4, "KC_USB USB", "USB", tr("手动选择有线连接"));
   board(5, "HS_BATQ IM_BATQ BATQ", tr("电量"), tr("按住查询电池电量"));
-  board(6, "KC_FTOG L_TOG", "Fn Lock", tr("切换功能锁。Windows 锁定后数字行输出 F1–F12。Open 分别记忆 Mac 和 Windows 的设置。"));
+  board(6, "KC_FTOG L_TOG", "Fn Lock", tr("Windows 锁定后数字行输出 F1–F12，v1.2 起只影响默认数字行和对应 Fn 键位。Mac 和 Windows 分别记忆"));
   board(7, "LED_TOG", "LED", tr("切换左 Ctrl 充电指示灯"), tr("灯效"));
   board(8, "BAR_FX", tr("灯带+"), tr("切到独立灯带，再按切换效果"), tr("灯效"));
   board(9, "KC_TEST KC_TESTW", tr("测灯"), tr("厂测灯色，空格换色，按其他键退出"), tr("系统"), true);

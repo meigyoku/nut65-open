@@ -1,0 +1,73 @@
+--- a/keyboards/linker/wireless/module.c
++++ b/keyboards/linker/wireless/module.c
+@@ -92,11 +92,15 @@
+     bool reset, started, blocked, enqueue, verified;
+     uint32_t since;
+ } routing;
++// Slot of the last accepted CONNECTED, while no other slot has been requested.
++static uint8_t proved_slot;
+ static bool tagged, guard;
+ static uint8_t tx_tag;
+ static uint32_t guard_at;
+ 
+ bool md_select_pending(void) { return routing.stage != MD_IDLE; }
++// The last SELECT got no answer at all, so the module cannot be acting on it.
++bool md_select_unanswered(void) { return routing.blocked; }
+ bool md_tx_guarded(void) {
+     if (guard && timer_elapsed32(guard_at) >= 3) guard = false;
+     return guard;
+@@ -143,7 +147,10 @@
+         }
+         return;
+     }
++    // After a failed SELECT this can only be the proved slot coming back by itself.
++    if (state == MD_STATE_CONNECTED && proved_slot && proved_slot == routing.slot) routing.blocked = false;
+     if (!routing.blocked) {
++        if (state == MD_STATE_CONNECTED) proved_slot = routing.slot;
+         md_info.state = state;
+         routing.verified = state == MD_STATE_CONNECTED;
+     }
+@@ -595,6 +602,7 @@
+         routing.blocked = true;
+         routing.verified = false;
+         routing.slot = DEVS_USB;
++        proved_slot = 0;
+         md_info.state = MD_STATE_DISCONNECTED;
+     }
+     uint8_t sdata[3] = {0x00};
+@@ -701,6 +709,7 @@
+             if (!routing.reset) {
+                 md_info.state = routing.result;
+                 routing.verified = routing.result == MD_STATE_CONNECTED;
++                if (routing.verified) proved_slot = routing.slot;
+                 routing.stage = MD_IDLE;
+                 return;
+             }
+@@ -747,6 +756,7 @@
+     }
+     if (devs > DEVS_2G4) return;
+     md_diag.selects++;
++    if (reset || devs != proved_slot) proved_slot = 0;
+     routing.tag = (routing.tag + 1) & 0x7f;
+     if (reset || (routing.slot != DEVS_USB && routing.slot != devs)) {
+         routing.verified = false;
+--- a/keyboards/linker/wireless/module.h
++++ b/keyboards/linker/wireless/module.h
+@@ -115,6 +115,7 @@
+ void md_start_tx(void);
+ bool md_rx_pending(void);
+ bool md_select_pending(void);
++bool md_select_unanswered(void);
+ bool md_tx_guarded(void);
+ uint32_t md_battery_time(void);
+ void md_send_kb(uint8_t *data);
+--- a/keyboards/leku/nut65/wls/wls.c
++++ b/keyboards/leku/nut65/wls/wls.c
+@@ -122,7 +122,6 @@
+     setPinInput(HS_BAT_CABLE_PIN);
+     waitInputPinDelay();
+     palEnableLineEventI(HS_BAT_CABLE_PIN, PAL_EVENT_MODE_BOTH_EDGES);
+-    palEnableLineEventI(A12,PAL_EVENT_MODE_RISING_EDGE);
+     // Battery cutoff wakes on the cable GPIO. USBP_WKUP has no handler here.
+ }
+ 

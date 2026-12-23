@@ -20,12 +20,12 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
             a, size, kind, name = parts
             symbols[name] = int(a, 16), int(size, 16)
     assert {"nut_command", "debounce", "via_init_kb", "usb_auto_task", "raw_hid_receive",
-            "nut_radio_resting", "nut_row_irq", "chEvtWaitAnyTimeout", "palSetLineCallbackI", "nut_radio_task", "lpwr_task", "matrix_output_unselect_delay",
+            "nut_radio_resting", "nut_row_irq", "chEvtWaitAnyTimeout", "palSetLineCallbackI", "nut_radio_link", "nut_radio_diagnostics", "md_select_pending", "md_tx_guarded", "smsg_hid_ready", "smsg_cancel_inputs", "nut_radio_flash_pause", "nut_store_replace", "nut_store_recover", "md_select_unanswered", "nut_chords_clear", "lpwr_task", "matrix_output_unselect_delay",
             "rgb_matrix_indicators_kb", "smsg_reserve_switch", "nut_status_frame",
             "nut_apple_release", "nut_boot_active", "nut_mac_lock", "nut_row_down",
             "nut_radio_prepare_cutoff", "md_battery_time", "pre_process_record_kb"} <= symbols.keys()
     assert symbols["md_pkt_payload"][1] >= 49
-    assert symbols["fifo"][1] == 192 * 22
+    assert symbols["fifo"][1] == 200 * 22
 
     def block(name):
         address, size = symbols[name]
@@ -82,14 +82,14 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
     assert all(f"<{f}>" in house for f in ("chEvtWaitAnyTimeout", "irqInit", "md_rx_pending"))
     # VIA response stores the board-specific version in bytes 2..5 (Thumb).
     model = 1 if board == "nut65" else 2
-    assert bytes.fromhex(f"4e23 a370 3623 e370 {model:02x}23 2371 0a23 6371") in block("raw_hid_receive")
+    assert bytes.fromhex(f"4e23 a370 3623 e370 {model:02x}23 2371 0d23 6371") in block("raw_hid_receive")
     assert "<usbWakeupHost>" in asm("pre_process_record_kb")
     assert "#2382" in asm("dynamic_keymap_macro_get_buffer_size")
     assert "#32" in asm("dynamic_keymap_macro_get_count")
     assert "<dynamic_keymap_set_keycode>" in asm("keyboard_post_init_kb")
-    for value in (86,88):
-        assert any(f"r0, #{value}" in line and "<md_send_devctrl>" in next_line
-                   for line,next_line in zip(house.splitlines(),house.splitlines()[1:]))
+    # The firmware dispatches these commands one at a time from a read-only table.
+    assert any(n.startswith("setup.") and block(n)==bytes((0xff,86,88)) for n in symbols)
+    assert "<md_send_devctrl>" in house and "<nut_radio_diagnostics>" in asm("nut_command")
     # Thumb WFI must be present in both the ChibiOS idle thread and STOP.
     for function in ("__idle_thread", "wb32_stop_mode"):
         assert b"\x30\xbf" in block(function)
@@ -161,4 +161,4 @@ for board, pid, leds in (("nut65", 0xE51A, 151), ("nut65cu", 0xE545, 88)):
         assert key(fn,0,13) == 0x7E0B and key(fn,3,6) == 0x7E08
         assert key(fn,2,3) == 1  # transparent Fn+D
         assert [key(fn,1,i) for i in range(1,6)] == list(range(0x7E00,0x7E05))
-    print(f"{board}: {len(data)} bytes, 342D:{pid:04X}, {leds} LEDs, v1.1 VIA, Fn + right Shift + Esc DFU, Mac Fn, startup, Apple HID, 1 ms USB, TIM2 tickless, IRQ vectors, WFI, LED SPI and radio FIFO OK")
+    print(f"{board}: {len(data)} bytes, 342D:{pid:04X}, {leds} LEDs, v1.2 VIA, Fn + right Shift + Esc DFU, Mac Fn, startup, Apple HID, 1 ms USB, TIM2 tickless, IRQ vectors, WFI, LED SPI and radio FIFO OK")

@@ -30,8 +30,10 @@ static void nut_boot_cancel(void) {
 static uint8_t nut_boot_value(void) {
 #if NUT_MODEL == 2
     if (confinfo.hs_music_cut || nut_settings.mode == NUT_BATTERY) return 0;
-    if (nut_settings.mode == NUT_STRIP)
+    if (nut_settings.mode == NUT_STRIP) {
+        if (confinfo.rgb_light_mode == 12) return 0;
         return rl_rgb_brightness_val > RGBLIGHT_LIMIT_VAL ? RGBLIGHT_LIMIT_VAL : rl_rgb_brightness_val;
+    }
 #endif
     if (rgb_matrix_get_mode() == RGB_MATRIX_CUSTOM_NUT_DARK) return 0;
     uint8_t value = rgb_matrix_get_val();

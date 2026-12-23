@@ -68,6 +68,8 @@ def make_target(name, model):
     for i, led in enumerate(info["rgb_matrix"]["layout"][-80:]):
         led.update(x=round(i * 224 / 79), y=64)
     info["debounce"] = 4
+    # Two 1 ms USB frames still separate a dual-role tap from its release.
+    info["tap_keycode_delay"] = 2
     info["keycodes"][8]["key"] = "BAR_FX"
     assert [x["key"] for x in info["keycodes"][22:26]] == ["RL_TOG", "HS_MUTE", "HS_VOLD", "HS_VOLU"]
     assert len(info["keycodes"]) == 30
@@ -83,7 +85,7 @@ def make_target(name, model):
                             "EECONFIG_RGBREC_USE_SIZE + EECONFIG_CONFINFO_USE_SIZE + 4)")
     config += f"""
 #define NUT_MODEL {model}
-#define VIA_FIRMWARE_VERSION (0x4E36000Au | (NUT_MODEL << 8))
+#define VIA_FIRMWARE_VERSION (0x4E36000Du | (NUT_MODEL << 8))
 #define VIA_EEPROM_MAGIC_FIXED 0xD6, {model}, 0x01
 #define NUT_SETTINGS_ADDR (EECONFIG_USER_DATABLOCK + EECONFIG_USER_DATA_SIZE - 4)
 #define NUT_FN_ADDR ((uint8_t *)(NUT_SETTINGS_ADDR - 1))
@@ -157,5 +159,9 @@ patch(fw / "v7-usb.patch")
 patch(fw / "v8-led-power.patch")
 patch(fw / "open.patch")
 patch(fw / "fixed-nkro.patch")
+for name in ("v11-module", "v11-radio", "v12-keys", "v12-lights", "v12-flash", "v12-radio", "v12-usb",
+             "v13-storage", "v13-module"):
+    patch(fw / (name + ".patch"))
+shutil.copy2(fw / "smsg.c", out / "keyboards/linker/wireless/smsg.c")
 make_target("nut65cu", 2)
 make_target("nut65", 1)

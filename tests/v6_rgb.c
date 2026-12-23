@@ -59,7 +59,12 @@ static uint8_t *md_getp_bat(void) { return &bat; }
 #define eeconfig_flush_rgb_matrix(force) ((void)0)
 #define rgb_matrix_indicators_advanced(p) ((void)0)
 #define rgb_matrix_indicators() (frames++, rgb_matrix_indicators_kb())
-#define rgb_matrix_blink_task(a,b) ((void)0)
+#include "rgb_matrix_blink.h"
+#define NUM_BLINK_RGBS RGB_MATRIX_BLINK_COUNT
+#define bat_indicators_hook NULL
+#define ind_indicators_hook NULL
+#define nkr_indicators_hook NULL
+bool rgb_matrix_blink_user(blink_rgb_t *blink) { (void)blink; return true; }
 #define nut_boot_active() false
 #define nut_boot_frame() ((void)0)
 #define hs_color_test() ((void)0)
@@ -243,6 +248,44 @@ static void test_playback(void) {
     }
 }
 
+static void test_overlay(void) {
+    // Legacy blink output occurs after the base effect and independent strip.
+    const uint8_t indices[] = {HS_RGB_BLINK_INDEX_VAI, HS_RGB_BLINK_INDEX_VAD,
+        HS_RGB_BLINK_INDEX_SPI, HS_RGB_BLINK_INDEX_SPD, HS_RGB_BLINK_INDEX_MUSIC,
+        HS_RGB_BLINK_INDEX_SYS_TEM, HS_RGB_BLINK_INDEX_DEB, RGB_MATRIX_BLINK_INDEX_ALL};
+    rgb_matrix_config.enable = true;
+    rgb_matrix_config.mode = RGB_MATRIX_CUSTOM_NUT_DARK;
+    nut_settings.mode = NUT_STRIP;
+    confinfo.rgb_light_mode = 12;
+    // Index-based lookup stops at the first match. CU uses a single shared
+    // timer, so overlapping white hints restart it instead of racing.
+    for (unsigned i = 0; i < NUM_BLINK_RGBS; ++i)
+        for (unsigned j = 0; j < i; ++j) assert(blink_rgbs[i].index != blink_rgbs[j].index);
+    for (unsigned n = 0; n < sizeof indices; ++n) {
+        uint8_t index = indices[n];
+        setled_all(0, 0, 0);
+        assert(rgb_matrix_blink_set_color(index, RGB_WHITE));
+        assert(rgb_matrix_blink_set_interval_times(index, 250, 3));
+        assert(rgb_matrix_blink_set(index));
+        rgb_matrix_indicators_kb();
+        bool all = index == RGB_MATRIX_BLINK_INDEX_ALL;
+        if (!all) {
+            assert(index < NUT_FIRST);
+            assert(NUT_MODEL == 1 || index == HS_RGB_BLINK_INDEX_USB);
+            assert(rgb_matrix_ws2812_array[index].r == 255);
+        }
+        for (unsigned i = NUT_FIRST; i < RGB_MATRIX_LED_COUNT; ++i) {
+            RGB c = rgb_matrix_ws2812_array[i];
+            assert(c.r == (all ? RGBLIGHT_LIMIT_VAL : 0) && c.g == c.r && c.b == c.r);
+        }
+        for (unsigned j = 0; j < 6; ++j) {
+            now_us += 250000;
+            rgb_matrix_indicators_kb();
+        }
+        for (unsigned i = 0; i < NUM_BLINK_RGBS; ++i) assert(!blink_rgbs[i].remain_time);
+    }
+}
+
 int main(void) {
     printf("NUT65 model %d. ", NUT_MODEL);
     rgb_matrix_config.enable = true;
@@ -255,5 +298,6 @@ int main(void) {
     test_animation();
     test_charge_indicator();
     test_playback();
+    test_overlay();
     puts("GRB, wake, music, SPI busy, explicit battery view, charge and playback OK");
 }

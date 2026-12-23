@@ -10,7 +10,7 @@ Choose **Downloads → Keyboard snapshot → Full backup** before changing setti
 
 ## I want help installing firmware
 
-Use the [official v1.1 package](https://github.com/meigyoku/nut65-open/releases/tag/v1.1) or a trusted copy of the project.
+Use the [official v1.2 package](https://github.com/meigyoku/nut65-open/releases/tag/v1.2) or a trusted copy of the project.
 
 Verify any manually downloaded release ZIP (including a source ZIP) against the matching published checksum before extraction. Already in DFU or interrupted during an update? Keep power and the cable connected and read the stop conditions first.
 
@@ -22,16 +22,16 @@ Open the **extracted folder** containing AGENTS.md as the assistant's workspace.
 
 | What you see | What to do |
 | --- | --- |
-| Repository ZIP or source archive with `tools/get_release.py` | Run the host check in AGENTS.md. The download helper fetches a fixed release over HTTPS, checks a pinned SHA-256, verifies all files and leaves a new folder named `NUT65-Open-v1.1`. It never executes the downloaded files. Change to that folder. |
+| Repository ZIP or source archive with `tools/get_release.py` | Run the host check in AGENTS.md. The download helper fetches a fixed release over HTTPS, checks a pinned SHA-256, verifies all files and leaves a new folder named `NUT65-Open-v1.2`. It never executes the downloaded files. Change to that folder. |
 | Release ZIP with `flash.py` beside `NUT65.html` | Check the ZIP against SHA256SUMS from the same release before extraction. Use this folder directly. Skip the download helper. |
-| Only Studio, loose BIN files or an older package | Use Studio for configuration. For guided installation, get the complete v1.1 package. Do not combine folders. |
+| Only Studio, loose BIN files or an older package | Use Studio for configuration. For guided installation, get the complete v1.2 package. Do not combine folders. |
 
-For a manual download, compare all 64 hex digits for **NUT65-Open-v1.1.zip** with the [published checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.1/SHA256SUMS). On macOS use `shasum -a 256 NUT65-Open-v1.1.zip`. In Windows PowerShell use `Get-FileHash .\NUT65-Open-v1.1.zip -Algorithm SHA256`. If the helper cannot get online, place that exact ZIP beside AGENTS.md in the source folder and rerun the source-only check. It checks the ZIP before extracting and refuses to replace a mismatched directory.
+For a manual download, compare all 64 hex digits for **NUT65-Open-v1.2.zip** with the [published checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.2/SHA256SUMS). On macOS use `shasum -a 256 NUT65-Open-v1.2.zip`. In Windows PowerShell use `Get-FileHash .\NUT65-Open-v1.2.zip -Algorithm SHA256`. If the helper cannot get online, place that exact ZIP beside AGENTS.md in the source folder and rerun the source-only check. It checks the ZIP before extracting and refuses to replace a mismatched directory.
 
 ### What the checks mean
 
 1. **Host** checks 64-bit Python 3.11+, OS, architecture and libusb 1.0.27+. It does not look for USB devices. For missing software see section 2 of `flash/FLASH.md` in source or `FLASH.md` in the user package.
-2. **Image** checks one local image and the manifest. Choose the PCB by physical model. Standard expects `4E36010A`, CU expects `4E36020A`. In DFU both are `342D:DFA0`.
+2. **Image** checks one local image and the manifest. Choose the PCB by physical model. Standard expects `4E36010D`, CU expects `4E36020D`. In DFU both are `342D:DFA0`.
 3. **Before DFU**, confirm a private backup, a compatible recovery image, recovery tool and known hardware entry method. Keep another keyboard or on-screen input ready. Close Studio and VIA and remove the receiver. Entering DFU can clear settings. Use the installed firmware's instructions. Holding Fn + Esc alone can reset settings.
 4. **DFU** is optional for manual installation and required for this guided flow. After you enter DFU and authorize it, the diagnostic briefly claims and releases one interface. It checks WinUSB on Windows. No flash commands are sent.
 5. **Write** only after all checks pass and you decide to proceed. Follow your row in section 3 of `FLASH.md` in your own interactive terminal. You type the confirmation. The assistant must never supply it. After two matching readbacks, reconnect over USB and verify the expected ID in **Test**, then check typing and settings.

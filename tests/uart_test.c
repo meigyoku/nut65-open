@@ -38,6 +38,13 @@ typedef struct { uint8_t mods, bits[NKRO_REPORT_BITS]; } report_nkro_t;
 static uint8_t wls_devs=DEVS_2G4;
 bool nut_debouncing, nut_keys_busy;
 #include "../firmware/nut_radio.inc"
+// The input callback only captures snapshots. Match wireless_task's order
+// when the test expects a key to have reached the UART in this scan.
+static void post_scan(void) {
+    md_poll();
+    nut_radio_task();
+    md_start_tx();
+}
 static void feed(const uint8_t *data, unsigned len) {
     assert(!uart_available() && len<=sizeof rx);
     in=len; out=0; memcpy(rx,data,len);
@@ -45,7 +52,7 @@ static void feed(const uint8_t *data, unsigned len) {
 }
 static void flush(void) {
     for (unsigned n=0; n<20; ++n) {
-        nut_radio_task(); md_main_task();
+        post_scan();
         if (smsg_is_busy()) feed((uint8_t[]){0x61,0x0d,0x0a},3);
         if (!smsg_is_busy() && !count) return;
     }
@@ -97,7 +104,7 @@ int main(void) {
     wireless_send_keyboard(NULL);
     nut_keys_busy=false; nut_radio_resting(false);
     assert(wake_target==wls_devs && count==2);
-    md_main_task(); feed((uint8_t[]){0x61,0x0d,0x0a},3);
+    post_scan(); feed((uint8_t[]){0x61,0x0d,0x0a},3);
     feed(online,3); flush();
     assert(sent_count==7 && reports[5]==58 && reports[6]==0 && slots==2);
     feed((uint8_t[]){0x5c,0,0x5c},3);
@@ -112,16 +119,17 @@ int main(void) {
     // A fragmented late ACK may still retire the original packet. A second
     // partial ACK must not be interpreted as confirming the next report.
     wireless_send_keyboard(&(report_keyboard_t){.keys={5}});
-    md_main_task();
+    post_scan();
     ms+=11; md_main_task();
     feed((uint8_t[]){0x61,0x0d},2);
     assert(smsg_get_state()==smsg_state_retry && sent_count==8);
     feed((uint8_t[]){0x0a,0x61,0x0d},3);
     assert(!smsg_is_busy() && md_rx_pending() && !md_diag.tx_retries);
     wireless_send_keyboard(NULL);
-    md_main_task();
+    post_scan();
     assert(sent_count==8);
     feed((uint8_t[]){0x0a},1);
+    post_scan();
     assert(sent_count==9 && !reports[8] && smsg_get_state()==smsg_state_busy);
     flush();
     nut_radio_leave();

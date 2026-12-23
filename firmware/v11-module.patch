@@ -1,0 +1,409 @@
+--- a/keyboards/linker/wireless/module.h	2026-12-23 18:33:31
++++ b/keyboards/linker/wireless/module.h	2026-12-23 18:36:32
+@@ -114,6 +114,8 @@
+ void md_poll(void);
+ void md_start_tx(void);
+ bool md_rx_pending(void);
++bool md_select_pending(void);
++bool md_tx_guarded(void);
+ uint32_t md_battery_time(void);
+ void md_send_kb(uint8_t *data);
+ void md_send_nkro(uint8_t *data);
+@@ -153,5 +155,9 @@
+     uint16_t queue_full; // enqueue rejected; not a radio loss counter
+     uint16_t key_dropped; // A1/A2 only: queries must not force keyboard replay
+     uint16_t aux_dropped; // A3/A4/A8 only
++    uint16_t disconnects; // Preserves disconnect edges even in a single RX batch.
++    uint16_t select_failed;
++    uint16_t selects;
++    uint16_t acked;
+ } md_diag_t;
+ extern md_diag_t md_diag;
+--- a/keyboards/linker/wireless/module.c	2026-12-23 18:33:31
++++ b/keyboards/linker/wireless/module.c	2026-12-23 18:42:56
+@@ -67,7 +67,7 @@
+ } md_info_t;
+ 
+ // Product/manufacturer setup packets can be larger than raw HID packets.
+-static uint8_t md_pkt_payload[MD_SND_CMD_PRODUCT_LEN + 3] = {0};
++static uint8_t md_pkt_payload[MD_SND_CMD_PRODUCT_LEN + 4] = {0};
+ static uint8_t md_rev_payload[MD_SEND_PKT_PAYLOAD_MAX] = {0};
+ static uint8_t md_raw_payload[MD_RAW_SIZE]             = {0};
+ 
+@@ -81,10 +81,74 @@
+     .state     = MD_STATE_NONE,
+ };
+ 
++// Only one stage of a channel change may wait for confirmation at a time.
++// Tag setup records inside the FIFO to cancel a superseded change, even
++// when it targeted the same slot. This byte never goes on the wire.
++enum md_stage { MD_IDLE, MD_SELECT, MD_MAKER, MD_PRODUCT, MD_VPID, MD_CLEAN,
++                MD_NAME, MD_PAIR, MD_WAIT_PAIR };
++static struct {
++    enum md_stage stage;
++    uint8_t slot, tag, result;
++    bool reset, started, blocked, enqueue, verified;
++    uint32_t since;
++} routing;
++static bool tagged, guard;
++static uint8_t tx_tag;
++static uint32_t guard_at;
++
++bool md_select_pending(void) { return routing.stage != MD_IDLE; }
++bool md_tx_guarded(void) {
++    if (guard && timer_elapsed32(guard_at) >= 3) guard = false;
++    return guard;
++}
++
++static void md_route_fail(void) {
++    md_diag.select_failed++;
++    routing.stage = MD_IDLE;
++    routing.blocked = true;
++    md_info.state = MD_STATE_DISCONNECTED;
++}
++
+ static void md_queue(uint8_t *data, uint32_t size) {
+-    if (!smsg_push(data,size)) md_diag.queue_full++;
++    if (!routing.enqueue) {
++        if (!smsg_push(data, size)) md_diag.queue_full++;
++        return;
++    }
++    uint8_t item[MD_SND_CMD_PRODUCT_LEN + 4];
++    if (size < sizeof(item)) {
++        item[0] = routing.tag;
++        memcpy(item + 1, data, size);
++        if (smsg_push(item, size + 1)) return;
++    }
++    md_diag.queue_full++;
++    md_route_fail();
+ }
+ 
++static void md_route_advance(void);
++
++static void md_link_event(uint8_t state) {
++    if (state == MD_STATE_DISCONNECTED) md_diag.disconnects++;
++    // An unanswered SELECT is ambiguous. Any actual negative link event
++    // revokes the previous same-slot proof, including during a failed probe.
++    if (state != MD_STATE_CONNECTED) routing.verified = false;
++    if (routing.stage == MD_WAIT_PAIR) {
++        if (state != MD_STATE_CONNECTED && state != MD_STATE_REJECT) return;
++        routing.stage = MD_IDLE;
++    } else if (routing.stage != MD_IDLE) {
++        // Ignore late notifications from the previous slot. A notification
++        // racing its SELECT or PAIR ACK is committed only after that ACK.
++        if ((routing.stage == MD_SELECT && !routing.reset) || routing.stage == MD_PAIR) {
++            if (routing.started) routing.result = state;
++            else if (state != MD_STATE_CONNECTED) routing.result = MD_STATE_DISCONNECTED;
++        }
++        return;
++    }
++    if (!routing.blocked) {
++        md_info.state = state;
++        routing.verified = state == MD_STATE_CONNECTED;
++    }
++}
++
+ static void md_send_ack(void) {
+ 
+     uint8_t sdata[0x03] = {0x61, 0x0D, 0x0A};
+@@ -129,7 +193,7 @@
+ 
+ md_diag_t md_diag;
+ 
+-static uint32_t data_count, last_rx;
++static uint32_t data_count, last_rx, ack_prefix_at;
+ static uint8_t data_remain;
+ 
+ bool md_rx_pending(void) {
+@@ -143,6 +207,14 @@
+     while (uart_available()) {
+         last_rx = timer_read32();
+         uint8_t data = uart_read();
++        if (!data_count && data == 0x61) ack_prefix_at = last_rx;
++        // A truncated ACK cannot consume the start of a following frame.
++        // Only inspect an ACK prefix, never bytes in an opaque raw payload.
++        if (data_count && md_rev_payload[0] == 0x61 &&
++            data != (data_count == 1 ? 0x0d : 0x0a)) {
++            md_diag.bad_sum++;
++            data_count = 0;
++        }
+ 
+         switch (data_count) {
+             case 0: { // cmd
+@@ -246,16 +318,16 @@
+                 case MD_REV_CMD_DEVCTRL: {
+                     switch (md_rev_payload[1]) {
+                         case MD_REV_CMD_DEVCTRL_PAIRING: {
+-                            md_info.state = MD_STATE_PAIRING;
++                            md_link_event(MD_STATE_PAIRING);
+                         } break;
+                         case MD_REV_CMD_DEVCTRL_CONNECTED: {
+-                            md_info.state = MD_STATE_CONNECTED;
++                            md_link_event(MD_STATE_CONNECTED);
+                         } break;
+                         case MD_REV_CMD_DEVCTRL_DISCONNECTED: {
+-                            md_info.state = MD_STATE_DISCONNECTED;
++                            md_link_event(MD_STATE_DISCONNECTED);
+                         } break;
+                         case MD_REV_CMD_DEVCTRL_REJECT: {
+-                            md_info.state = MD_STATE_REJECT;
++                            md_link_event(MD_STATE_REJECT);
+                         } break;
+                         default:
+                             break;
+@@ -277,6 +349,9 @@
+         }
+         data_count = 0;
+     }
++    // Repeating 0x61 prefixes must not indefinitely defer TX or retries.
++    if (data_count && md_rev_payload[0] == 0x61 && timer_elapsed32(ack_prefix_at) >= 10)
++        data_count = 0;
+ }
+ 
+ static uint32_t smsg_timer;
+@@ -286,6 +361,10 @@
+ // Keep at most one unacknowledged command on the wire (ACKs have no ID).
+ void md_poll(void) {
+     md_receive_msg_task();
++    if (routing.stage == MD_WAIT_PAIR && timer_elapsed32(routing.since) >= 30000u) {
++        routing.stage = MD_IDLE;
++        md_info.state = MD_STATE_DISCONNECTED;
++    }
+     switch (smsg_get_state()) {
+         case smsg_state_busy:
+             if (sync_timer_elapsed32(smsg_timer) > MD_SNED_PKT_TIMEOUT)
+@@ -296,10 +375,15 @@
+             // in md_receive_msg_task() after the usual 10 ms gap.
+             if (data_count && md_rev_payload[0] == 0x61) return;
+             uint8_t cmd = md_pkt_payload[0];
+-            bool query = cmd == MD_SND_CMD_DEVCTRL && md_pkt_payload[1] == MD_SND_CMD_DEVCTRL_INQVOL;
+-            // The board polls again. Do not hold a key behind 40 retries
+-            // of this read-only request. Setup and all releases keep their budget.
+-            if (query || ++smsg_retry > MD_SEND_PKT_RETRY) {
++            uint8_t op = md_pkt_payload[1];
++            bool background = cmd == MD_SND_CMD_DEVCTRL &&
++                (op == MD_SND_CMD_DEVCTRL_INQVOL || op == 0xff ||
++                 op == MD_SND_CMD_DEVCTRL_SLEEP_BT_DIS || op == MD_SND_CMD_DEVCTRL_SLEEP_2G4_DIS);
++            // Do not hold user input behind retries of a background command.
++            if (background || (tagged && tx_tag != routing.tag) || ++smsg_retry > MD_SEND_PKT_RETRY) {
++                if (tagged && tx_tag == routing.tag) md_route_fail();
++                guard = true;
++                guard_at = timer_read32();
+                 if (cmd == MD_SND_CMD_SEND_KB || cmd == MD_SND_CMD_SEND_NKRO) md_diag.key_dropped++;
+                 if (cmd == MD_SND_CMD_SEND_CONSUMER || cmd == MD_SND_CMD_SEND_SYSTEM ||
+                     cmd == MD_SND_CMD_SEND_MOUSE) md_diag.aux_dropped++;
+@@ -313,9 +397,17 @@
+             break;
+         }
+         case smsg_state_replied:
++            md_diag.acked++;
++            // ACKs have no sequence ID. Let closely spaced duplicates drain
++            // after an actual retransmission, never on the normal fast path.
++            if (smsg_retry) {
++                guard = true;
++                guard_at = timer_read32();
++            }
+             smsg_retry = 0;
+             smsg_pop();
+             smsg_set_state(smsg_state_free);
++            if (tagged && tx_tag == routing.tag) md_route_advance();
+             break;
+         default:
+             break;
+@@ -325,8 +417,23 @@
+ void md_start_tx(void) {
+     if (smsg_get_state() != smsg_state_free) return;
+     if (data_count && md_rev_payload[0] == 0x61) return;
+-    uint32_t size = smsg_peek(md_pkt_payload);
+-    if (!size) return;
++    if (md_tx_guarded()) return;
++    uint32_t size;
++    for (;;) {
++        size = smsg_peek(md_pkt_payload);
++        if (!size) return;
++        // Wire opcodes all have bit 7 set. A local tag has bit 7 clear.
++        tagged = md_pkt_payload[0] < 0x80;
++        if (!tagged) break;
++        tx_tag = md_pkt_payload[0];
++        if (tx_tag == routing.tag && md_select_pending()) {
++            memmove(md_pkt_payload, md_pkt_payload + 1, --size);
++            routing.started = true;
++            break;
++        }
++        smsg_pop();
++        smsg_retry = 0;
++    }
+     // Repeating a relative move or wheel delta would apply it twice if
+     // only the ACK was lost. Retry the button state with zero motion.
+     if (smsg_retry && md_pkt_payload[0] == MD_SND_CMD_SEND_MOUSE && size == MD_SND_CMD_MOUSE_LEN + 2) {
+@@ -342,7 +449,9 @@
+ 
+     uart_init(MD_BAUD_RATE);
+     smsg_init();
+-    smsg_retry = 0;
++    smsg_retry = data_count = 0;
++    guard = tagged = false;
++    memset(&routing, 0, sizeof routing);
+ 
+     memset(md_pkt_payload, 0, sizeof(md_pkt_payload));
+ }
+@@ -454,6 +563,15 @@
+ }
+ 
+ void md_send_devctrl(uint8_t cmd) {
++    // A low battery cutoff selects USB directly. Cancel a pending pair too.
++    if (cmd == MD_SND_CMD_DEVCTRL_USB) {
++        routing.tag = (routing.tag + 1) & 0x7f;
++        routing.stage = MD_IDLE;
++        routing.blocked = true;
++        routing.verified = false;
++        routing.slot = DEVS_USB;
++        md_info.state = MD_STATE_DISCONNECTED;
++    }
+     uint8_t sdata[3] = {0x00};
+ 
+     sdata[0] = MD_SND_CMD_DEVCTRL;
+@@ -545,73 +663,81 @@
+     md_queue(sdata, sizeof(sdata));
+ }
+ 
+-void md_devs_change(uint8_t devs, bool reset) __attribute__((weak));
+-void md_devs_change(uint8_t devs, bool reset) {
+-
+-    switch (devs) {
+-        case DEVS_USB: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
+-        } break;
+-        case DEVS_2G4: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_2G4);
+-            if (reset) {
+-                // if (md_get_version() < 48) {
+-                //     md_send_manufacturer(MD_DONGLE_MANUFACTURER, strlen(MD_DONGLE_MANUFACTURER));
+-                //     md_send_product(MD_DONGLE_PRODUCT, strlen(MD_DONGLE_PRODUCT));
+-                // } else { // Add Unicode character support starting from v48.
+-                    md_send_manufacturer((char *)USBSTR(MD_DONGLE_MANUFACTURER), sizeof(USBSTR(MD_DONGLE_MANUFACTURER)));
+-                    md_send_product((char *)USBSTR(MD_DONGLE_PRODUCT), sizeof(USBSTR(MD_DONGLE_PRODUCT)));
+-                // }
+-                md_send_vpid(VENDOR_ID, PRODUCT_ID);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
++// The previous command is already acknowledged and removed from the FIFO.
++// A failed SELECT must never fall through to CLEAN on the old target.
++static void md_route_advance(void) {
++    static const char *const names[] = {MD_BT1_NAME, MD_BT2_NAME, MD_BT3_NAME, MD_BT4_NAME, MD_BT5_NAME};
++    bool rf = routing.slot == DEVS_2G4;
++    routing.started = false;
++    switch (routing.stage) {
++        case MD_IDLE:   routing.stage = MD_SELECT; break;
++        case MD_SELECT:
++            routing.blocked = false;
++            if (!routing.reset) {
++                md_info.state = routing.result;
++                routing.verified = routing.result == MD_STATE_CONNECTED;
++                routing.stage = MD_IDLE;
++                return;
+             }
+-        } break;
+-        case DEVS_BT1: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT1);
+-            if (reset) {
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
+-                md_send_devinfo(MD_BT1_NAME);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
+-            }
+-        } break;
+-        case DEVS_BT2: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT2);
+-            if (reset) {
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
+-                md_send_devinfo(MD_BT2_NAME);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
+-            }
+-        } break;
+-        case DEVS_BT3: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT3);
+-            if (reset) {
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
+-                md_send_devinfo(MD_BT3_NAME);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
+-            }
+-        } break;
+-        case DEVS_BT4: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT4);
+-            if (reset) {
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
+-                md_send_devinfo(MD_BT4_NAME);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
+-            }
+-        } break;
+-        case DEVS_BT5: {
+-            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT5);
+-            if (reset) {
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
+-                md_send_devinfo(MD_BT5_NAME);
+-                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
+-            }
+-        } break;
+-        default:
++            routing.stage = rf ? MD_MAKER : MD_CLEAN;
+             break;
++        case MD_MAKER:  routing.stage = MD_PRODUCT; break;
++        case MD_PRODUCT: routing.stage = MD_VPID; break;
++        case MD_VPID:   routing.stage = MD_CLEAN; break;
++        case MD_CLEAN:  routing.stage = rf ? MD_PAIR : MD_NAME; break;
++        case MD_NAME:   routing.stage = MD_PAIR; break;
++        case MD_PAIR:
++            routing.stage = MD_WAIT_PAIR;
++            routing.since = timer_read32();
++            if (routing.result == MD_STATE_CONNECTED || routing.result == MD_STATE_REJECT)
++                md_link_event(routing.result);
++            return;
++        default: return;
+     }
++    routing.enqueue = true;
++    switch (routing.stage) {
++        case MD_SELECT:
++            md_send_devctrl(rf ? MD_SND_CMD_DEVCTRL_2G4 : MD_SND_CMD_DEVCTRL_BT1 + routing.slot - DEVS_BT1);
++            break;
++        case MD_MAKER:
++            md_send_manufacturer((char *)USBSTR(MD_DONGLE_MANUFACTURER), sizeof(USBSTR(MD_DONGLE_MANUFACTURER)));
++            break;
++        case MD_PRODUCT:
++            md_send_product((char *)USBSTR(MD_DONGLE_PRODUCT), sizeof(USBSTR(MD_DONGLE_PRODUCT)));
++            break;
++        case MD_VPID:  md_send_vpid(VENDOR_ID, PRODUCT_ID); break;
++        case MD_CLEAN: md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN); break;
++        case MD_NAME:  md_send_devinfo(names[routing.slot - DEVS_BT1]); break;
++        case MD_PAIR:  md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR); break;
++        default: break;
++    }
++    routing.enqueue = false;
+ }
+ 
++void md_devs_change(uint8_t devs, bool reset) __attribute__((weak));
++void md_devs_change(uint8_t devs, bool reset) {
++    if (devs == DEVS_USB) {
++        md_send_devctrl(MD_SND_CMD_DEVCTRL_USB);
++        return;
++    }
++    if (devs > DEVS_2G4) return;
++    md_diag.selects++;
++    routing.tag = (routing.tag + 1) & 0x7f;
++    if (reset || (routing.slot != DEVS_USB && routing.slot != devs)) {
++        routing.verified = false;
++        md_info.state = reset ? MD_STATE_PAIRING : MD_STATE_DISCONNECTED;
++    } else if (!routing.blocked) {
++        // The transport clears state on a real switch, even when an initial
++        // CONNECTED arrived before the first SELECT was issued.
++        routing.verified = md_info.state == MD_STATE_CONNECTED;
++    }
++    routing.slot = devs;
++    routing.reset = reset;
++    routing.result = routing.verified ? MD_STATE_CONNECTED : MD_STATE_DISCONNECTED;
++    routing.stage = MD_IDLE;
++    md_route_advance();
++}
++
+ bool md_inquire_bat(void) {
+ 
+     if (smsg_is_busy()) {

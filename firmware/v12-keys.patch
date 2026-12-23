@@ -1,0 +1,217 @@
+--- a/keyboards/leku/nut65/nut65.c
++++ b/keyboards/leku/nut65/nut65.c
+@@ -523,7 +523,7 @@
+         } break;
+     }
+ 
+-    if (rgbrec_is_started() && (!(keycode == RP_P0 || keycode == RP_P1 || keycode == RP_P2 || keycode == RP_END || keycode == RGB_MOD || keycode == MO(_FL) || keycode == MO(_MFL)))) {
++    if (record->event.pressed && rgbrec_is_started() && (!(keycode == RP_P0 || keycode == RP_P1 || keycode == RP_P2 || keycode == RP_END || keycode == RGB_MOD || keycode == MO(_FL) || keycode == MO(_MFL)))) {
+ 
+         return false;
+     }
+@@ -534,10 +534,21 @@
+ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
+     if (record->event.pressed) nut_boot_cancel();
+     nut_observe(keycode, record);
++    // Only consume releases of presses actually captured by the recorder.
++    // Held keys from before recording still own their QMK/SOCD releases.
++    static matrix_row_t captured[MATRIX_ROWS];
++    keypos_t pos = record->event.key;
++    bool physical = pos.row < MATRIX_ROWS && pos.col < MATRIX_COLS;
++    matrix_row_t bit = physical ? (matrix_row_t)1 << pos.col : 0;
++    if (physical && (captured[pos.row] & bit)) {
++        captured[pos.row] &= ~bit;
++        if (!record->event.pressed) return false;
++    }
+     if (nut_row_release(record)) return false;
+     if (!record->event.pressed && nut_media_key(keycode, false, record->event.key)) return false;
+ 
+     if (process_record_user(keycode, record) != true) {
++        if (physical && record->event.pressed) captured[pos.row] |= bit;
+         return false;
+     }
+ 
+@@ -551,6 +562,7 @@
+ #endif
+ 
+     if (nut_direction(keycode, record->event.pressed)) return false;
++    if (nut_chord_press(keycode, record)) return false;
+ 
+     switch (keycode) {
+         case RL_VAI:{
+@@ -580,16 +592,6 @@
+             }
+             return false;
+         } break;
+-        case QK_GESC: {
+-            static bool grave_esc_was_shifted = false;
+-            if (record->event.pressed) {
+-                grave_esc_was_shifted = (get_mods() & (MOD_MASK_SHIFT | MOD_MASK_GUI)) != 0;
+-                register_code16(grave_esc_was_shifted ? KC_GRAVE : KC_ESCAPE);
+-            } else {
+-                unregister_code16(grave_esc_was_shifted ? KC_GRAVE : KC_ESCAPE);
+-            }
+-            return false;   
+-        } break;
+         case KC_FTOG:{
+             if (record->event.pressed) {
+                 nut_toggle_fn_lock();
+@@ -597,46 +599,6 @@
+             return false;
+             break;
+         }
+-        case KC_CUT: { 
+-            if(record->event.pressed){
+-                register_code16(KC_LCTL);
+-                register_code16(KC_X);
+-            } else{
+-                unregister_code16(KC_LCTL);
+-                unregister_code16(KC_X);
+-            }
+-            return false;
+-        } break;
+-        case KC_COPY: {
+-            if(record->event.pressed){
+-                register_code16(KC_LCTL);
+-                register_code16(KC_C);
+-            } else{
+-                unregister_code16(KC_LCTL);
+-                unregister_code16(KC_C);
+-            }
+-            return false;
+-        } break;
+-        case KC_PASTE: { 
+-            if(record->event.pressed){
+-                register_code16(KC_LCTL);
+-                register_code16(KC_V);
+-            } else{
+-                unregister_code16(KC_LCTL);
+-                unregister_code16(KC_V);
+-            }
+-            return false;
+-        } break;
+-        case KC_FIND: { 
+-            if(record->event.pressed){
+-                register_code16(KC_LCTL);
+-                register_code16(KC_F);
+-            } else{
+-                unregister_code16(KC_LCTL);
+-                unregister_code16(KC_F);
+-            }
+-            return false;
+-        } break;
+         // Reserve legacy VIA indices without executing factory actions.
+         case BT_TEST: case KC_TEST: case EX_RATE: case HS_FREQ:
+             return false;
+@@ -644,37 +606,7 @@
+             if (record->event.pressed) {
+                 dprintf("into boot!!!\r\n");
+                 bootloader_jump();
+-            }
+-        } break;
+-        case HS_RWCK: { 
+-            if (record->event.pressed && !rgbrec_is_started()) {
+-                register_code(KC_LALT);
+-                register_code(KC_TAB);
+-            } else {
+-                unregister_code(KC_LALT);
+-                unregister_code(KC_TAB);
+-            }
+-            return true;
+-        } break;
+-        case HS_YYIN: { 
+-            if (record->event.pressed && !rgbrec_is_started()) {
+-                register_code(KC_LCMD);
+-                register_code(KC_H);
+-            } else {
+-                unregister_code(KC_LCMD);
+-                unregister_code(KC_H);
+-            }
+-            return true;
+-        } break;
+-        case HS_DESK: { 
+-            if (record->event.pressed && !rgbrec_is_started()) {
+-                register_code(KC_LCMD);
+-                register_code(KC_D);
+-            } else {
+-                unregister_code(KC_LCMD);
+-                unregister_code(KC_D);
+             }
+-            return true;
+         } break;
+         case RGB_TOG: {
+             if (record->event.pressed) {
+--- a/quantum/action_util.c
++++ b/quantum/action_util.c
+@@ -285,14 +285,44 @@
+ extern bool nut_macro_active(void);
+ extern void nut_macro_merge6(report_keyboard_t *report);
+ extern void nut_macro_merge_nkro(report_nkro_t *report);
++
++// Order must match nut_chord_press. Overlay only the transient report, so a
++// release can never clear an independently held physical key or macro.
++uint16_t nut_chord_mask;
++static void nut_chord_merge(report_keyboard_t *boot, report_nkro_t *nkro) {
++    static const uint8_t keys[] = {KC_X, KC_C, KC_V, KC_F, KC_X, KC_C, KC_V, KC_F, KC_TAB, KC_H, KC_D, KC_ESCAPE, KC_GRAVE};
++    uint16_t remaining = nut_chord_mask;
++    while (remaining) {
++        uint8_t i = __builtin_ctz(remaining);
++        remaining &= remaining - 1;
++        uint8_t key = keys[i];
++        uint8_t mod = 0;
++        if (i < 11) {
++            uint8_t modifier = i < 4 ? KC_LEFT_CTRL : (i == 8 ? KC_LEFT_ALT : KC_LEFT_GUI);
++            mod = 1u << (modifier - KC_LEFT_CTRL);
++        }
++        if (nkro) {
++            nkro->bits[key >> 3] |= 1u << (key & 7);
++            nkro->mods |= mod;
++        } else {
++            uint8_t *dest = memchr(boot->keys, key, sizeof(boot->keys));
++            if (!dest) dest = memchr(boot->keys, 0, sizeof(boot->keys));
++            if (!dest) continue; // No room. Never emit a bare modifier instead.
++            *dest = key;
++            boot->mods |= mod;
++        }
++    }
++}
+ 
+ void send_6kro_report(void) {
+     keyboard_report->mods = get_mods_for_report();
+     report_keyboard_t combined;
+     report_keyboard_t *out = keyboard_report;
+-    if (nut_macro_active()) {
++    bool macro = nut_macro_active();
++    if (macro || nut_chord_mask) {
+         combined = *keyboard_report;
+-        nut_macro_merge6(&combined);
++        if (nut_chord_mask) nut_chord_merge(&combined, NULL);
++        if (macro) nut_macro_merge6(&combined);
+         out = &combined;
+     }
+ 
+@@ -314,9 +344,11 @@
+     nkro_report->mods = get_mods_for_report();
+     report_nkro_t combined;
+     report_nkro_t *out = nkro_report;
+-    if (nut_macro_active()) {
++    bool macro = nut_macro_active();
++    if (macro || nut_chord_mask) {
+         combined = *nkro_report;
+-        nut_macro_merge_nkro(&combined);
++        if (nut_chord_mask) nut_chord_merge(NULL, &combined);
++        if (macro) nut_macro_merge_nkro(&combined);
+         out = &combined;
+     }
+ 
+--- a/quantum/action.c
++++ b/quantum/action.c
+@@ -1089,6 +1089,8 @@
+  * FIXME: Needs documentation.
+  */
+ void clear_keyboard(void) {
++    extern void nut_chords_clear(void);
++    nut_chords_clear();
+     extern void nut_macro_cancel(void);
+     nut_macro_cancel();
+     mouse_physical = mouse_macro = 0;

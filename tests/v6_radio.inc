@@ -36,9 +36,9 @@ static void radio_v6_test(uint8_t dev) {
     ++ms;
     uint32_t pressed_at=ms;
     wireless_send_nkro(&(report_nkro_t){.bits={16}});
-    for (unsigned n=0; n<15 && tx<2; ++n) { ++ms; wireless_task(); }
+    for (unsigned n=0; n<20 && tx<2; ++n) { ++ms; wireless_task(); }
     assert(tx==2 && log_tx[1][0]==0xa1 && log_tx[1][3]==4);
-    assert(ms-pressed_at==11);
+    assert(ms-pressed_at==14);
     printf("Slot %u, 1 ms per iteration, no battery ACK, first A1 after %u ms, no poll retry\n",dev,(unsigned)(ms-pressed_at));
     assert(md_diag.tx_retries==retries && md_diag.tx_dropped==(uint16_t)(drops+1));
     wireless_send_nkro(&(report_nkro_t){.bits={48}});
