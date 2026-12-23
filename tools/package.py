@@ -13,7 +13,7 @@ import upstream
 
 root = Path(__file__).resolve().parents[1]
 out = root / "output"
-tag = "NUT65-Open-v1.2"
+tag = "NUT65-Open-v1.2.1"
 
 
 def sums(items):

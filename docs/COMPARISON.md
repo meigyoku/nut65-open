@@ -2,6 +2,8 @@
 
 [简体中文概览](../README.zh-CN.md) · [Raw traces](debounce.csv) · [Replay](../tests/compare.py) · [Studio test](../tests/open-studio.cjs)
 
+v1.2.1 changes only Studio. It ships the v1.2 firmware images, so every result below applies to both.
+
 ## Two overlapping switches
 
 The host harness compiles the three C functions below with the same synthetic 6 × 15 matrix. It samples every 100 µs. The global filters use their integer millisecond timers. Open uses a simulated cycle counter. For the community implementation, the adapter supplies the selected interval and stubs the activity notification. Each run starts in a fresh process. No host, switch mechanics, USB or radio latency enters this measurement.

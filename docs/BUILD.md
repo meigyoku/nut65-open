@@ -1,10 +1,10 @@
-# Build and check v1.2
+# Build and check v1.2.1
 
 ## Source layout
 
-The small Git repository contains custom source, ordered patches, Studio, two manual sources, the flasher and tests. Generated files belong in `build/` and `output/`. Keep local checkouts, toolchains and user backups out of commits. Use **NUT65-Open-v1.2-source.zip** for an offline source snapshot. Extract the whole archive including the hidden `.upstream/` directory. It includes the selected WB32 source trees and individual licenses. Compilers and Python/Node runtimes are external.
+The small Git repository contains custom source, ordered patches, Studio, two manual sources, the flasher and tests. Generated files belong in `build/` and `output/`. Keep local checkouts, toolchains and user backups out of commits. Use **NUT65-Open-v1.2.1-source.zip** for an offline source snapshot. Extract the whole archive including the hidden `.upstream/` directory. It includes the selected WB32 source trees and individual licenses. Compilers and Python/Node runtimes are external.
 
-The build host used for v1.2 is macOS arm64 with Git, Xcode command line tools, GNU Make 3.81, Python 3.12, QMK CLI 1.2.0, milc 2.1.0 and [Arm GNU Toolchain 13.3.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads/13-3-rel1). Put the bare-metal `arm-none-eabi` executables on PATH. Use a checkout path without spaces. Windows users can flash the same prebuilt images from [PowerShell](../flash/FLASH.md). The firmware build scripts target a POSIX host.
+The build host used for v1.2 and v1.2.1 is macOS arm64 with Git, Xcode command line tools, GNU Make 3.81, Python 3.12, QMK CLI 1.2.0, milc 2.1.0 and [Arm GNU Toolchain 13.3.Rel1](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads/13-3-rel1). Put the bare-metal `arm-none-eabi` executables on PATH. Use a checkout path without spaces. Windows users can flash the same prebuilt images from [PowerShell](../flash/FLASH.md). The firmware build scripts target a POSIX host.
 
 ## Prepare a checkout
 
@@ -48,6 +48,7 @@ node tests/v5-studio.cjs
 node tests/via-studio.cjs
 node tests/studio.cjs
 node tests/open-studio.cjs
+node tests/page-studio.cjs
 python3 -B tools/package.py
 node tests/pages.cjs
 (cd output && shasum -a 256 -c SHA256SUMS)
@@ -61,9 +62,9 @@ Publish the user and source ZIPs, standalone Studio, both PDF guides and SHA256S
 
 ## Guided setup and release pins
 
-**Open release numbers and wire protocol revisions are independent.** Open v1.2 uses N65 protocol revision 13 and the model-specific VIA IDs `4E36010D` and `4E36020D`. The final byte is a protocol discriminator. Never derive the public version from it. Revisions 11 and 12 were not released. Studio treats a newer revision like the latest one it knows. Firmware that changes the packet layout, keycodes or factory keymap must set byte 31 of the settings reply, which makes older pages refuse it before writing. Use a new release tag for each published package. Preserve the model checks, protocol IDs and backup schema when their meaning is unchanged.
+**Open release numbers and wire protocol revisions are independent.** Open v1.2 and v1.2.1 share the same firmware images. They use N65 protocol revision 13 and the model-specific VIA IDs `4E36010D` and `4E36020D`. The final byte is a protocol discriminator. Never derive the public version from it. Revisions 11 and 12 were not released. Studio treats a newer revision like the latest one it knows. Firmware that changes the packet layout, keycodes or factory keymap must set byte 31 of the settings reply, which makes older pages refuse it before writing. Use a new release tag for each published package. Preserve the model checks, protocol IDs and backup schema when their meaning is unchanged.
 
-Printing a new PDF can change its metadata, the embedded HTML and the archive hashes. Render the manuals and Studio once per release, and use the exact same files for packaging and Pages.
+Printing a new PDF can change its metadata, the embedded HTML and the archive hashes. Render the manuals and Studio once per release, and use the exact same files for packaging and Pages. v1.2.1 reuses the v1.2 PDFs unchanged, so skip `tools/print_manual.cjs` when rebuilding it.
 
 Both ZIPs include the root instructions, doctor and English and Chinese setup guides. Only the source tree carries the downloader. It contains the reviewed user ZIP digest and its inner SHA256SUMS digest. For a new release, update the tag, file list, links and package names. Review the user ZIP first. Set both pins from that exact final ZIP, then generate the corresponding source archive. Never infer the pins from a network response at download time. Keep the release assets and tags immutable. A local rebuild with different bytes must fail the public downloader’s check.
 

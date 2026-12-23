@@ -154,10 +154,10 @@ if (hid) {
     revision++;
     await release(true);
     refresh();
-    hint(tr("键盘已断开。重新接入 USB 后可以继续。"));
+    message(draftNote || tr("键盘已断开。重新接入 USB 后可以继续。"), Boolean(draftNote));
   });
   discover();
 } else {
-  hint(tr("当前浏览器不支持 WebHID。请用桌面 Chrome 或 Edge 打开本文件。"), true);
+  message(tr("当前浏览器不支持 WebHID。请用桌面 Chrome 或 Edge 打开本文件。"), true);
   $("status").textContent = tr("仅预览");
 }

@@ -216,12 +216,13 @@ const winQ = 90 + 16, macQ = 3 * 90 + 16;
     await chooseQ();
     await assignAny("KC_A");
     await click("#downloads");
-    await click("#useSnapshot");
-    const previous=await download("#fullExport");
-    assert.equal(previous.map[macQ],0x7e00);
+    assert(await p.locator("#useSnapshot").isChecked());
+    assert.equal((await download("#fullExport")).map[macQ],0x7e00);
+    await click('[name="snapshot"][value="current"]');
+    assert.equal((await download("#fullExport")).map[macQ],4);
     await click("#closeCenter");
-    const next=await download("#quickBackup");
-    assert.equal(next.map[macQ],4);
+    // A backup holds what is on the keyboard, never an unapplied draft.
+    assert.equal((await download("#quickBackup")).map[macQ],0x7e00);
     await p.evaluate(()=>rig.emit(rig.mock,"disconnect",{device:rig.device}));
     await p.waitForFunction(()=>!linked && dirty && !busy);
     assert.equal((await download("#quickBackup")).map[macQ],4);

@@ -4,7 +4,7 @@
 .command #sections button{font-size:14px;height:58px;padding-inline:2px}
 .command #sections .ico{width:18px;height:18px}
 .command #sections button[aria-pressed=true]:after{box-shadow:0 0 15px #adbcff66}
-.command #message,.command #sleepProblem{margin:0;padding:7px 0;border-bottom:1px solid #ffffff10}
+.command #message,.command #sleepProblem,.command #hint{margin:0;padding:7px 0;border-bottom:1px solid #ffffff10}
 .command .actions button{font-size:13px;height:34px}
 .stage{background:radial-gradient(ellipse at 50% 47%,#21263d90,transparent 78%),linear-gradient(#0e1018,#101320 50%,var(--bg))}
 .stage-top{position:relative}
@@ -19,10 +19,10 @@
 #board.inspect .key,#board.testing .key,#board.no-rgb .key{--lamp:transparent!important}
 #board.inspect .key span,#board.testing .key span{opacity:1}
 #board.inspect{background:linear-gradient(150deg,#323748 0%,#191d2d 24%,#10131e 70%,#2a2e3b);border-color:#444b60}
-#board.inspect .key{--tone:#b8c6fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.36cqw;font-size:1.39cqw;line-height:1.1;font-weight:600;color:var(--tone);background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 11%,#151929),color-mix(in srgb,var(--tone) 5%,#141826));box-shadow:inset 0 0 0 .13cqw color-mix(in srgb,var(--tone) 23%,#151b2a);border-radius:.75cqw}
+#board.inspect .key{--tone:#b8c6fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.36cqw;line-height:1.1;font-weight:600;color:var(--tone);background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 11%,#151929),color-mix(in srgb,var(--tone) 5%,#141826));box-shadow:inset 0 0 0 .13cqw color-mix(in srgb,var(--tone) 23%,#151b2a);border-radius:.75cqw}
 #board.inspect .key:before{display:none}
-#board.inspect .key small:not(:empty){display:block;font:500 1.05cqw/1 "Helvetica Neue",Arial,sans-serif;color:color-mix(in srgb,var(--tone) 65%,#202945)}
-#board.inspect .key span.tiny{font-size:1.15cqw}
+#board.inspect .key small:not(:empty){display:block;font:500 max(1.3cqw,min(10px,1.7cqw))/1 "Helvetica Neue",Arial,sans-serif;color:color-mix(in srgb,var(--tone) 65%,#202945)}
+#board.inspect .key span:has(br){--cap:1.5cqw;line-height:1.05}
 #board.inspect .key span{text-shadow:none;max-width:95%;overflow:hidden;text-overflow:ellipsis}
 #board.inspect .key[data-tone=comm],.legend .comm{--tone:#76e6d3}
 #board.inspect .key[data-tone=shine],.legend .shine{--tone:#ffd493}
@@ -30,10 +30,10 @@
 #board.inspect .key[data-tone=warning],.legend .warning{--tone:#ffafac}
 #board.inspect .key[data-tone=inherit],.legend .inherit{--tone:#8691ac}
 #board.inspect .key[data-tone=disabled]{--tone:#707891;background:#12151d}
-#board.inspect .key[data-tone=inherit]{color:#818ca7;background:#191d2a;box-shadow:inset 0 0 0 .1cqw #555f781f;font-weight:400}
+#board.inspect .key[data-tone=inherit]{--room:2.5cqw;color:#818ca7;background:#191d2a;box-shadow:inset 0 0 0 .1cqw #555f781f;font-weight:400}
 #board.inspect .key[data-tone=inherit] span:before{content:"↓";font-size:.95cqw;opacity:.65;margin-right:.16cqw}
 #board.inspect .key.remapped:after,.legend .changed{--tone:#ed96be}
-#board.inspect .key.remapped:after{content:"";position:absolute;top:.45cqw;right:.5cqw;left:auto;bottom:auto;background:var(--tone);width:.6cqw;height:.6cqw;border-radius:50%;box-shadow:0 0 .5cqw #f779ad44}
+#board.inspect .key.remapped:after{content:"";position:absolute;top:auto;right:.35cqw;left:auto;bottom:.4cqw;background:var(--tone);width:.55cqw;height:.55cqw;border-radius:50%;box-shadow:0 0 .5cqw #f779ad44}
 #board.inspect .key:is(:hover,:focus-visible){outline:.15cqw solid var(--tone);background-color:#28374a}
 #board.inspect .key[aria-pressed=true]{color:#0d1529;background:var(--tone);outline:1px solid #eef5ff;box-shadow:0 0 2.3cqw color-mix(in srgb,var(--tone) 36%,transparent);z-index:2}
 #board.inspect .key[aria-pressed=true] small{color:#151b2bb3}
@@ -182,11 +182,7 @@ body.big #mapCaption{display:none}
   #mapCaption{flex-wrap:wrap;justify-content:center;gap:4px;margin-bottom:10px}
   .legend{width:100%;justify-content:space-around}
   .history{justify-content:center;width:100%}
-  #board.inspect .key span{font-size:1.95cqw}
-  #board.inspect .key small:not(:empty){font-size:1.28cqw}
   #board.inspect .key[data-tone=inherit] span:before{display:none}
-  #board.inspect .key[data-tone]:not([data-tone=plain]) span{font-size:1.53cqw}
-  #board.inspect .key[data-tone] span.tiny{font-size:1.18cqw}
   #keyPane .lib-top{gap:6px;flex-wrap:wrap}
   #keyPane .panel{padding:15px}
   #keyPane .lib-top h2{display:none}

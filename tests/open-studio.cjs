@@ -20,7 +20,7 @@ const mock=fs.readFileSync(path.join(__dirname,"driver.js"),"utf8");
     assert.deepEqual(errors,[]);
     assert.equal(await p.locator("html").getAttribute("lang"),"en");
     assert.equal(await p.locator("#action").textContent(),"Connect");
-    assert.equal(await p.locator(".brand small").textContent(),"v1.2");
+    assert.equal(await p.locator(".brand small").textContent(),"v1.2.1");
     assert.match(await p.locator("#keySource").textContent(),/^v1\.2 /);
     const dir=path.join(root,"build/driver");
     fs.mkdirSync(dir,{recursive:true});

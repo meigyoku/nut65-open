@@ -43,9 +43,21 @@ function query(device, bytes) {
   return exchange(device, packet, bytes);
 }
 
+// Requests that change nothing on the keyboard, so a lost one can be sent again.
+// Writes are sent once: after a lost reply only a fresh read tells what was stored.
+const repeatable = packet => packet[0] === 0xda ? [0,5].includes(packet[6]) :
+  [1,2,4,8,0x0c,0x0d,0x0e,0x11,0x12,0x14].includes(packet[0]);
+
 function exchange(device, packet, prefix) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => finish(null, new Error(tr("读取超时。请确认已切换有线模式，并关闭其他键盘驱动。"))), 1500);
+    const attempts = repeatable(packet) ? 3 : 1;
+    let sent = 0, timer;
+    function send() {
+      sent++;
+      timer = setTimeout(() => sent < attempts ? send() :
+        finish(null, new Error(tr("读取超时。请确认已切换有线模式，并关闭其他键盘驱动。"))), attempts > 1 ? 700 : 1500);
+      device.sendReport(0, packet).catch(error => finish(null, error));
+    }
     function disconnected(event) {
       if (event.device === device) finish(null, new Error(tr("键盘已断开，请重新接入 USB。")));
     }
@@ -60,11 +72,17 @@ function exchange(device, packet, prefix) {
       if (reportId !== 0 || data.byteLength !== 32) return;
       if (data.getUint32(0)===0xff4e3657) return finish(null,new Error(tr("键盘报告存储写入失败或设置已损坏，已停止保存。请先重新上电再读取。若仍有此提示，v1.2 起可按住 Fn + Esc 5 秒恢复出厂，再导入备份。")));
       if (data.getUint8(0)===0xff) return finish(null,new Error(tr("键盘不支持本次请求，请检查型号与固件版本。")));
-      if (prefix.every((value, i) => value === data.getUint8(i))) finish(data);
+      if (!prefix.every((value, i) => value === data.getUint8(i))) return;
+      if (sent < 2) return finish(data);
+      // The first reply may only have been late. Let its twin pass unheard,
+      // or a later identical request could take it for a fresh answer.
+      clearTimeout(timer);
+      device.removeEventListener("inputreport", onReport);
+      setTimeout(finish, 100, data);
     }
     device.addEventListener("inputreport", onReport);
     navigator.hid.addEventListener("disconnect", disconnected);
-    device.sendReport(0, packet).catch(error => finish(null, error));
+    send();
   });
 }
 
@@ -117,7 +135,7 @@ async function checkFirmware(device) {
   if (device.productId !== selectedPID() || version < 4 || id !== firmwareID(device.productId, version))
     throw new Error(tr("请确认型号和 NUT65 Open 固件。当前仅支持 VIA 键位检查。"));
   if (firmwareVersion !== null && firmwareVersion !== version)
-    throw new Error(tr("固件版本已变化，已停止操作。请先备份草稿，再断开并重新连接。"));
+    throw new Error(tr("固件版本已变化，已停止操作。请先导出草稿，再断开并重新连接。"));
   firmwareVersion = version;
 }
 

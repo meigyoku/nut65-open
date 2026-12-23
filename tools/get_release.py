@@ -13,11 +13,11 @@ import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "NUT65-Open-v1.2"
-URL = f"https://github.com/meigyoku/nut65-open/releases/download/v1.2/{NAME}.zip"
+NAME = "NUT65-Open-v1.2.1"
+URL = f"https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/{NAME}.zip"
 # Pinned in the source tree, never learned from a download or included in the user ZIP.
-ZIP_SHA256 = "9fe0b447ea1642ba38d4d98bd84cdf03aee3b584eddf4767d92ac7db4dbfae5f"
-MANIFEST_SHA256 = "65fe90102387113f78a945af77af14f11d852120fe8b376c1759ef95de7b2e59"
+ZIP_SHA256 = "ef90f1f097a2b2086a46f35f619de2701f12e1d70d792a1b33719fc0c053983e"
+MANIFEST_SHA256 = "69c0d37fb1af48cd0bda0b1d8e8b8f2442e97a4af5e5a6ac76f647e21a18b203"
 LIMIT = 8 * 1024 * 1024
 FILES = frozenset({
     "AGENTS.md", "doctor.py", "flash.py", "FLASH.md", "FLASH.zh-CN.md",

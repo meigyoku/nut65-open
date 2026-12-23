@@ -1,8 +1,8 @@
 # Source and notices
 
-NUT65 Open v1.2 is an independent modification for two Weikav keyboards. It is unaffiliated with Weikav, LEKU, Hangsheng, Westberry, QMK, VIA and the upstream maintainers. Product names identify hardware compatibility. No warranty is provided.
+NUT65 Open v1.2.1 is an independent modification for two Weikav keyboards. It is unaffiliated with Weikav, LEKU, Hangsheng, Westberry, QMK, VIA and the upstream maintainers. Product names identify hardware compatibility. No warranty is provided.
 
-The NUT65 Open additions are licensed under GPL-2.0-or-later. See [LICENSE](LICENSE). The combined ARM builds are distributed under [GPL version 3](LICENSE-GPL-3.0) with the original notices and any applicable exceptions retained. The upstream files in the source archive retain their own licenses. Distribute the matching **NUT65-Open-v1.2-source.zip** alongside the release zip. It includes the original source files used by the build, patches, build scripts, Studio, tests, manual sources and USB updater. No proprietary receiver firmware or retail recovery image is supplied.
+The NUT65 Open additions are licensed under GPL-2.0-or-later. See [LICENSE](LICENSE). The combined ARM builds are distributed under [GPL version 3](LICENSE-GPL-3.0) with the original notices and any applicable exceptions retained. The upstream files in the source archive retain their own licenses. Distribute the matching **NUT65-Open-v1.2.1-source.zip** alongside the release zip. It includes the original source files used by the build, patches, build scripts, Studio, tests, manual sources and USB updater. No proprietary receiver firmware or retail recovery image is supplied.
 
 ## Attribution
 

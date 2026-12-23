@@ -156,7 +156,7 @@ function keyboard(productId, revision = 4) {
         }
       }
       else throw new Error("unexpected command " + cmd);
-      if (this.offline) return;
+      if (this.offline || this.lose?.(packet)) return; // A lost reply: the request was still carried out.
       if (this.badReply) {
         emit(this, "inputreport", {reportId: 1, data: result});
         emit(this, "inputreport", {reportId: 0, data: new DataView(new ArrayBuffer(2))});
@@ -245,7 +245,7 @@ async function testDriver(boards) {
   other.version = 11;
   mock.choice = [other];
   await run(connectBoard);
-  check(!linked && other.calls.length === 1 && $("hint").textContent.includes("000B"), "unsupported version");
+  check(!linked && other.calls.length === 1 && $("message").textContent.includes("000B"), "unsupported version");
   other.version = 12;
   other.layers = 0;
   await run(connectBoard);
@@ -254,7 +254,7 @@ async function testDriver(boards) {
   await run(connectBoard);
   other.badReply = true;
   await run(readKey);
-  check(!linked && !other.opened && $("hint").textContent.includes("超时"), "invalid replies and timeout");
+  check(!linked && !other.opened && $("message").textContent.includes("超时"), "invalid replies and timeout");
   const packets = [...std.calls, ...cu.calls, ...other.calls];
   check(packets.every(p => [1, 17, 4].includes(p[0]) || (p[0]===2 && p[1]===4)), "write command detected");
   for (const [model, pid] of [[1,0xe51a],[2,0xe545]]) {

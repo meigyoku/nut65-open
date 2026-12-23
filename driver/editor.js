@@ -9,6 +9,7 @@ let linked = false;
 let selected;
 let busy = false;
 let revision = 0;
+let draftNote = ""; // Says that a lost connection left a draft behind, until it is read back or dropped.
 
 const legends = [
   "Esc 1 2 3 4 5 6 7 8 9 0 - = Backspace Home",
@@ -74,10 +75,12 @@ columns.forEach((cols, row) => {
   $("keys").append(line);
 });
 
-function hint(message, error = false) {
-  $("hint").textContent = message;
-  $("hint").classList.toggle("error", error);
+// Standing advice, shown while message() has no result or error to show.
+function hint(text) {
+  $("hint").textContent = text;
 }
+
+const noteThen = text => draftNote ? draftNote + (chinese ? "" : " ") + text : text;
 
 function refresh() {
   const model = current && modelOf(current);
@@ -107,7 +110,8 @@ async function release(keep=false) {
     if (saved) for(const id of fields) if (saved[id]!==draft[id]) offlineFields.add(id);
     settingsDevice=saved=mapDevice=null;
     readFailed=false;
-    message((wasWriting?tr("写入中断（")+writeStage+tr("），部分设置可能已生效。"):tr("连接中断。"))+tr("已保留本页草稿，请先导出备份，重连后核对。"),true);
+    draftNote=(wasWriting?tr("写入中断（")+writeStage+tr("），部分设置可能已生效。"):tr("连接中断。"))+tr("已保留本页草稿，请先导出草稿，重连后核对。");
+    message(draftNote,true);
   } else forgetSettings();
   setupLayers(5,keepDraft?oldLayer:1);
   visit(keepDraft?slot:16);
@@ -128,10 +132,10 @@ async function run(task) {
     await task();
   } catch (error) {
     if (current) await release(true);
-    if (error.name === "NotFoundError") hint(tr("未选择设备。可重新点击连接键盘。"));
-    else if (error.name === "SecurityError") hint(tr("浏览器限制了 HID 访问，请使用桌面 Chrome 或 Edge 直接打开本文件。"), true);
-    else if (error instanceof DOMException) hint(tr("无法访问键盘。请检查 USB 连接与授权，并关闭其他驱动后重试。"), true);
-    else hint(error.message, true);
+    const reason = error.name === "NotFoundError" ? tr("未选择设备。可重新点击连接键盘。") :
+      error.name === "SecurityError" ? tr("浏览器限制了 HID 访问，请使用桌面 Chrome 或 Edge 直接打开本文件。") :
+      error instanceof DOMException ? tr("无法访问键盘。请检查 USB 连接与授权，并关闭其他驱动后重试。") : error.message;
+    message(noteThen(reason), true);
   } finally {
     busy = false;
     refresh();
@@ -155,7 +159,7 @@ async function connectBoard() {
   if (!current) {
     const devices = (await hid.requestDevice({filters})).filter(modelOf);
     if (devices.length !== 1) {
-      hint(devices.length ? tr("发现多个接口。请暂时拔下接收器或另一把键盘，再重新连接。") : tr("未选择兼容的键盘，可重新连接。"));
+      message(noteThen(devices.length ? tr("发现多个接口。请暂时拔下接收器或另一把键盘，再重新连接。") : tr("未选择兼容的键盘，可重新连接。")), Boolean(devices.length || draftNote));
       return;
     }
     current = devices[0];
@@ -163,7 +167,7 @@ async function connectBoard() {
   const device = current;
   if (dirty && boardDraftPID && boardDraftPID!==device.productId) {
     current=null;
-    message(tr("当前草稿属于另一型号，请先导出备份，再主动切换型号。"),true);
+    message(tr("当前草稿属于另一型号，请先导出草稿，再主动切换型号。"),true);
     return;
   }
   updateAccess(); // Match the selected PID before reading any model-specific data.
@@ -197,7 +201,10 @@ async function discover() {
     if (scan !== revision) return;
     current = known.length === 1 ? known[0] : null;
     if (current && dirty && boardDraftPID && current.productId!==boardDraftPID) current=null;
-    if (current) hint(tr("已识别授权接口。确认是 USB 有线连接后，点击「读取 VIA」查询键码。"));
+    if (current) {
+      hint(tr("已识别授权接口。确认是 USB 有线连接后，点击「读取 VIA」查询键码。"));
+      message(draftNote, Boolean(draftNote)); // Plugged back in.
+    }
     else if (known.length > 1) hint(tr("检测到多个已授权接口，请点击「连接键盘」选择本次使用的设备。"));
     else hint(initialHint);
   } catch {
@@ -309,10 +316,12 @@ function updateAccess() {
   showDeviceStatus(ready);
   $("editState").classList.toggle("dirty", dirty);
   $("musicState").textContent = ready ? (saved.music ? tr("已开启") : tr("未开启")) : tr("需连接");
-  $("saveDraft").disabled = $("export").disabled = Boolean(problem) || busy;
+  $("saveDraft").disabled = Boolean(problem) || busy;
+  $("export").disabled = busy || (Boolean(problem) && !liveExport());
+  $("export").textContent = liveExport() ? tr("导出参数") : tr("导出草稿参数");
   $("import").disabled = $("importDraft").disabled = busy;
   $("saveDevice").disabled = !canWrite;
-  $("source").textContent = ready ? tr("当前配置含页面修改。已读配置保留上次从键盘读取的值。") : tr("当前配置来自页面预览。连接并读取后可另存键盘配置。");
+  $("source").textContent = ready ? tr("草稿含页面上未应用的改动。键盘参数是上次读取的值。") : tr("草稿来自页面预览。连接并读取后可保存键盘参数。");
   for (const el of document.querySelectorAll(".via")) {
     el.setAttribute("aria-disabled", String(linked || busy));
     el.title = linked ? tr("请先断开键盘连接") : tr("在新标签页打开 VIA");
@@ -391,6 +400,7 @@ function edit() {
 }
 
 function forgetSettings() {
+  draftNote="";
   lastOnMain=null;
   settingsDevice=saved=mapDevice=null;
   boardDraftPID=pendingProfile=null;
@@ -422,6 +432,7 @@ function acceptRead(device,received,result,preserve) {
   }
   baseline=result;work=fresh;macroFault=result.fault;macroError="";
   pendingProfile=boardDraftPID=null;
+  draftNote="";
   keepAllMap=keepAllMacros=keepAllEncoders=keepMaster=repairMacros=readFailed=false;
   offlineFields.clear();
   saved=received;
@@ -440,11 +451,12 @@ async function transfer(action) {
   try {
     if (action==="read" || action==="apply") {
       const preserve=action==="read" && !mapDevice && !readFailed;
-      const {actual,result}=action==="apply" ? await Via.apply(device) :
+      const {actual,result,rewrote}=action==="apply" ? await Via.apply(device) :
         {actual:await nutRead(device), result:await Via.read(device)};
       if (current!==device || !linked) return;
       acceptRead(device,actual,result,preserve);
-      message(macroFault || (work.retiredNKRO && tr("旧版全键无冲控制键已在草稿中设为禁用。")) || (action==="apply" ? tr("已写入，键图、宏和设置回读一致。") :
+      message(macroFault || (work.retiredNKRO && tr("旧版全键无冲控制键已在草稿中设为禁用。")) || (action==="apply" ?
+        rewrote ? tr("已写入，键图、宏和设置回读一致。") : tr("已写入，设置回读一致。") :
         dirty ? tr("已读取键盘原值，保留离线草稿。请核对后再应用。") : tr("已读取 5 个键层、32 个宏和设备配置。")),!!macroFault);
     } else {
       const result=await nutMusic(device,action);
@@ -512,4 +524,5 @@ $("focus").onclick = () => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.body.classList.contains("big")) $("focus").click();
 });
-
+// Closing or reloading would lose the draft, or cut a write short.
+window.addEventListener("beforeunload", e => { if (dirty || (busy && writeStage)) e.preventDefault(); });

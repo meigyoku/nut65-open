@@ -42,12 +42,24 @@ function getAsset(name) {
   const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
   return new Blob([bytes],{type:name.endsWith(".pdf") ? "application/pdf" : "application/json"});
 }
+// Export what the keyboard reported whenever it is known. A draft is never
+// called a backup: the button, the file name and the notice all say so.
+const liveExport = () => studioReady() && !baseline.fault;
+function exportName(fromDevice, extension) {
+  const now = new Date();
+  const local = new Date(now - now.getTimezoneOffset()*60000).toISOString(); // 2026-12-24T08:30:00.000Z
+  const time = local.slice(0,19).replace(/[-:]/g,"").replace("T","-");
+  return modelTag() + (fromDevice ? "" : "-draft") + "-" + releaseLabel(baseline.version) + "-" + time + extension;
+}
+function exported(fromDevice) {
+  fileNotice(fromDevice ? dirty ? tr("已导出键盘里的设置，不含未应用的改动。") : tr("已导出键盘里的设置。") :
+    studioReady() ? tr("已导出本页草稿，不是键盘里的设置。") : tr("已导出本页草稿，不是键盘里的设置。要备份键盘，请先连接并读取。"));
+}
 function saveProfile(fromDevice) {
   if (busy || (fromDevice && (!saved || settingsDevice !== current || !linked))) return;
-  const prefix = selectedPID() === 0xe545 ? "NUT65CU" : "NUT65";
   const file = profile(fromDevice ? saved : draft);
-  download(prefix + "-" + releaseLabel(baseline.version) + "-" + (fromDevice ? "device" : "profile") + ".json",
-    new Blob([JSON.stringify(file,null,2)+"\n"], {type:"application/json"}));
+  download(exportName(fromDevice,".params.json"), new Blob([JSON.stringify(file,null,2)+"\n"], {type:"application/json"}));
+  exported(fromDevice);
 }
 function fileNotice(text, error) {
   $("fileMsg").textContent = text;
@@ -63,7 +75,6 @@ function exportLayout(full, fromDevice=false) {
   try {
     const data=fromDevice?baseline:work;
     const macros=Macros.decode(Macros.encode(data.macros,MACRO_CAPACITY),SLOT_COUNT);
-    const name=modelTag();
     let result;
     if (full) {
       result={...profile(fromDevice?saved:draft),format:fullType,map:data.map,encoders:data.encoders,macros,masterOff:data.masterOff};
@@ -73,9 +84,10 @@ function exportLayout(full, fromDevice=false) {
         [Array.from({length:5},(_,i)=>data.encoders.slice(i*2,i*2+2).map(n=>KC.format(n)))];
       if ([...layers.flat(),...encoders.flat(2)].some(t=>/^0x/i.test(t)) &&
           !confirm(tr("包含 VIA 字典外的键码。官方 VIA 可能无法载入这些位置，建议同时保存完整备份。继续导出布局？"))) return;
-      result={name:name+" Custom",vendorProductId:productKey(),macros,layers,encoders};
+      result={name:modelTag()+" Custom",vendorProductId:productKey(),macros,layers,encoders};
     }
-    download(name+(fromDevice?"-device":"")+(full?"-"+releaseLabel(baseline.version)+".studio.json":".layout.json"),new Blob([JSON.stringify(result,null,2)+"\n"],{type:"application/json"}));
+    download(exportName(fromDevice,full?".studio.json":".layout.json"),new Blob([JSON.stringify(result,null,2)+"\n"],{type:"application/json"}));
+    exported(fromDevice);
   } catch(e) { fileNotice(e.message,true); }
 }
 function parseBundle(text) {
@@ -149,12 +161,12 @@ async function importProfile(file) {
   } catch (e) { fileNotice(e.message,true); }
 }
 $("fullExport").onclick=()=>exportLayout(true,$("useSnapshot").checked);
-$("quickBackup").onclick=()=>exportLayout(true);
+$("quickBackup").onclick=()=>exportLayout(true,liveExport());
 $("layoutExport").onclick=()=>exportLayout(false,$("useSnapshot").checked);
 $("backupSource").onchange=()=>updateViaAccess(studioReady());
 $("downloads").onclick = () => {
   stopInteractions();
-  document.querySelector('[name="snapshot"][value="current"]').checked=true;
+  document.querySelector('[name="snapshot"][value="'+(liveExport() ? "saved":"current")+'"]').checked=true;
   updateViaAccess(studioReady());
   $("fileMsg").textContent = "";
   $("center").showModal();
@@ -172,7 +184,8 @@ $("fileInput").onchange = () => {
   importProfile(file);
 };
 $("saveDevice").onclick = () => saveProfile(true);
-$("saveDraft").onclick = $("export").onclick = () => saveProfile(false);
+$("saveDraft").onclick = () => saveProfile(false);
+$("export").onclick = () => saveProfile(liveExport());
 for (const button of document.querySelectorAll("[data-asset]"))
   button.onclick = () => download(button.dataset.asset, getAsset(button.dataset.asset));
 $("help").onclick = () => document.getElementById(chinese ? "manualZh" : "manualEn").click();

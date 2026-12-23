@@ -97,6 +97,7 @@ const Via = (() => {
     if (effect>46) throw Error(tr("无法识别主灯效编号。"));
     return effect;
   }
+  const readUptime=async device=>(await packet(device,[2,1])).getUint32(2);
   async function read(device) {
     await checkDevice(device);
     const map=await readMap(device);
@@ -112,7 +113,7 @@ const Via = (() => {
     }
     const masterOff=(await readEffect(device))===0;
     const layout=(await packet(device,[2,2])).getUint32(2);
-    const uptime=(await packet(device,[2,1])).getUint32(2);
+    const uptime=await readUptime(device);
     await checkFirmware(device);
     return {version:firmwareVersion,map,encoders,macros,raw,fault,masterOff,layout,uptime};
   }
@@ -143,18 +144,22 @@ const Via = (() => {
     if (!work.map.every(validWord) || !work.encoders.every(validWord)) throw Error(tr("无效键码。"));
     const settings={...draft};
     checkFields({...settings,socd:Number(settings.socd)});
+    // Settings travel in one packet of their own. Unless keys or macros change
+    // too, leave those unread. Checking them before and after takes some 260
+    // more replies, and a single lost one would stop the whole job.
+    const rewrote=Boolean(changes.length || enc.length || changingMacros);
     await checkDevice(device);
     const stale=()=>{throw Error(tr("键盘内容已变化。请先导出草稿，重新读取后再应用。"));};
-    if (!sameArray(await readMap(device),baseline.map) ||
+    if ((rewrote && (!sameArray(await readMap(device),baseline.map) ||
         !sameArray(await readEncoders(device),baseline.encoders) ||
-        !sameArray(await readMacros(device),baseline.raw) ||
+        !sameArray(await readMacros(device),baseline.raw))) ||
         (await readEffect(device))!==(baseline.masterOff ? 0 : saved.main || 46)) stale();
     const latest=await nutRead(device);
     if (fields.some(k=>saved[k]!==latest[k]) || saved.music!==latest.music) stale();
     // Check the cooked matrix before the first write, including the macro sentinel.
     // V7 also checks raw key activity when committing input settings.
     const inputChanged=["down","up","socd"].some(k=>settings[k]!==saved[k]);
-    if ((inputChanged || changes.length || enc.length || changingMacros) && (await matrix(device)).some(Boolean))
+    if ((inputChanged || rewrote) && (await matrix(device)).some(Boolean))
       throw new ApplyBlocked(tr("请松开所有按键，再点「应用到键盘」。"));
     // Send the potentially busy command first. No keymap or macro edit has
     // reached the board if it refuses. Lost replies still require a fresh read.
@@ -189,12 +194,13 @@ const Via = (() => {
     }
     if (writeStage) writeStage=tr("最终回读");
     const actual=await nutRead(device);
-    const result=await read(device);
+    const result=rewrote ? await read(device) :
+      {...baseline,masterOff:(await readEffect(device))===0,uptime:await readUptime(device)};
     if (fields.some(k=>actual[k]!==((k==="main" && work.masterOff) ? 0:settings[k])) || !sameArray(result.map,work.map) ||
         !sameArray(result.encoders,work.encoders) || result.masterOff!==work.masterOff ||
         !sameArray(result.raw,changingMacros?bytes:baseline.raw))
       throw Error(tr("回读值与提交值不一致。"));
-    return {actual,result};
+    return {actual,result,rewrote};
   }
   async function identify(device) {
     await checkDevice(device);

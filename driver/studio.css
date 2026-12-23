@@ -51,11 +51,11 @@ header .tools{gap:21px}
 #board{padding:1.55cqw 1.58cqw 1.22cqw;background:linear-gradient(155deg,#272a39,#10121d 25%,#0a0c13 78%,#202532);border:1px solid #474d60;border-radius:2.2cqw;box-shadow:inset 0 0 0 .37cqw #171a24,inset 0 0 0 .48cqw #ffffff0c,0 .38cqw .1cqw #060810,0 .49cqw 0 #2d3140,0 1.8cqw 3.3cqw #0008;position:relative}
 #keys{background:#090b12;border-radius:1cqw;padding:.13cqw}
 .line{display:flex}
-button.key{--glow:color-mix(in srgb,var(--lamp) 55%,transparent);height:5.51cqw;width:calc(6.25% * var(--w) - .54cqw);margin:.27cqw;flex:none;padding:0;border:0;border-radius:.76cqw;font:550 1.48cqw/1 "Helvetica Neue",Arial,sans-serif;color:#ffffffde;transition:none;position:relative;isolation:isolate;background:linear-gradient(to bottom,#ffffff0a,#ffffff00),#181c28;box-shadow:inset 0 0 0 1px #303746;outline-offset:0}
+button.key{--cap:max(1.55cqw,min(12px,2cqw));--room:1.35cqw;--glow:color-mix(in srgb,var(--lamp) 55%,transparent);height:5.51cqw;width:calc(6.25% * var(--w) - .54cqw);margin:.27cqw;flex:none;padding:0;border:0;border-radius:.76cqw;font:550 1.48cqw/1 "Helvetica Neue",Arial,sans-serif;color:#ffffffde;transition:none;position:relative;isolation:isolate;background:linear-gradient(to bottom,#ffffff0a,#ffffff00),#181c28;box-shadow:inset 0 0 0 1px #303746;outline-offset:0}
 .key:before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;background:linear-gradient(155deg,color-mix(in srgb,var(--lamp) 36%,transparent),color-mix(in srgb,var(--lamp) 17%,transparent));box-shadow:inset 0 0 0 .14cqw var(--lamp),inset 0 0 1.35cqw var(--glow),0 0 .72cqw var(--glow)}
 button.key:enabled:hover,button.key:focus-visible,#board.inspect .key[aria-pressed=true]{background:#32384d;outline:.21cqw solid #fff;z-index:2}
-button.key.wide{font-size:1.12cqw}
-button.key span{text-shadow:0 1px 3px #000a}
+/* --em is the measured width of the label, so a long one shrinks only as far as its key requires. */
+button.key span{font-size:max(1.15cqw,min(var(--cap),calc((6.04cqw*var(--w) - var(--room))/var(--em,1))));white-space:nowrap;text-shadow:0 1px 3px #000a}
 #board.blank .key span{opacity:0}
 #board.blank .key:is(:hover,:focus-visible) span,#board.blank.inspect .key[aria-pressed=true] span{opacity:1}
 #board.cu .indicator:after{content:"";position:absolute;width:.48cqw;height:.48cqw;background:#98a3bb;border-radius:50%;bottom:.68cqw}
@@ -65,6 +65,7 @@ button.key span{text-shadow:0 1px 3px #000a}
 #strip i:after{content:"";position:absolute;inset:0;background:var(--led);box-shadow:0 .95cqw 3.5cqw var(--led);opacity:.55}
 .caption{gap:15px;justify-content:center;color:#abb3cb;font-size:13px;min-height:22px;padding-bottom:18px}
 .caption i{width:3px;height:3px;border-radius:50%;background:#77809c}
+body:not(.big) .stage.compact .tray{width:min(100%,max(480px,50vh));margin-block:10px 16px}
 body.big{overflow:hidden}
 body.big .stage{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background-color:var(--bg);overflow:auto}
 body.big .stage .wrap{width:min(95%,218vh)}
@@ -78,7 +79,11 @@ body.big .tray{width:100%;margin:5vh auto}
 #load:disabled{opacity:.65}
 #editState{margin-right:5px}
 #editState.dirty{color:#ffcc99}
-#message,#sleepProblem{margin:-4px 0 15px;color:var(--ice);font-size:13px}
+.notice{position:sticky;top:0;z-index:3;background:var(--bg)}
+#message,#sleepProblem,#hint{padding:9px 0;color:var(--ice);font-size:13px}
+/* The hint fills the line whenever the others are gone, so the page below never moves. */
+.notice #hint{display:none;color:var(--sub)}
+#sleepProblem[hidden]+#message:empty+#hint{display:block}
 #message:empty,#fileMsg:empty{display:none}
 .error{color:#ffacae!important}
 fieldset{border:0;min-width:0;padding:0}
@@ -135,7 +140,7 @@ kbd{background:#222633;border:1px solid #373d4b;border-radius:5px;font:12px var(
 dl>div{font-size:13px;margin:0 0 11px}
 #keyPane .note:first-of-type{margin-top:12px}
 .pair{margin-top:18px}
-footer.row{padding:18px 0 28px}
+footer.row{padding:18px 0 28px;justify-content:flex-end}
 footer .ghost{height:30px;font-size:13px}
 footer .tools{flex:none}
 footer .ico,.text-btn .ico{width:15px;height:15px}
@@ -207,7 +212,6 @@ summary:hover{color:var(--text)}
   .panel h2{margin-bottom:13px}.tip{padding-top:16px}#wave{height:58px}
 }
 @media(max-width:620px){
-  button.key span{font-size:1.95cqw}button.key.wide span{font-size:1.42cqw}
   #editState{max-width:28vw}.tip{padding-top:16px}
 }
 

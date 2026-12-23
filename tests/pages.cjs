@@ -48,11 +48,11 @@ async function checkPage(browser, url, fragment, lang, model) {
       hid===navigator.hid && hid===window.rig?.mock), 'Unsafe or unmocked WebHID context');
     assert.equal(await p.locator('html').getAttribute('lang'), lang);
     assert.equal(await p.locator('.key').count(), 67);
-    assert.equal(await p.locator('.brand small').textContent(), 'v1.2');
+    assert.equal(await p.locator('.brand small').textContent(), 'v1.2.1');
     if (!model) {
       assert(await p.locator('#connect').isDisabled());
       assert(await p.locator('#apply').isDisabled());
-      assert.match(await p.locator('#hint').textContent(), /WebHID/);
+      assert.match(await p.locator('#message').textContent(), /WebHID/);
       assert.equal(await p.locator('#status').textContent(), 'Preview only');
     } else {
       assert.equal(await p.locator('#action').textContent(), lang==='en'?'Connect':'连接键盘');

@@ -4,7 +4,7 @@
 
 **Before you begin** · The updater has passed simulated USB tests. Physical flashing and recovery on both models and host platforms still need verification. Prepare a matching recovery image and use a board with a known recovery path. Keep another keyboard or the on-screen keyboard available for confirmation.
 
-The package includes an [AI setup guide](https://github.com/meigyoku/nut65-open/blob/v1.2/docs/AI-GUIDE.md), an offline host diagnostic and an optional DFU interface check. Only you should start and confirm the write.
+The package includes an [AI setup guide](https://github.com/meigyoku/nut65-open/blob/v1.2.1/docs/AI-GUIDE.md), an offline host diagnostic and an optional DFU interface check. Only you should start and confirm the write.
 
 ## 1. Identify the board and back up
 

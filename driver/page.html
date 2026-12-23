@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>NUT65 Open Studio · Nocturne v1.2</title>
+<title>NUT65 Open Studio · Nocturne v1.2.1</title>
 <style>{{studio.css}}
 {{mapping.css}}
 {{macros.css}}</style>
@@ -32,7 +32,7 @@
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
 </svg>
 <header><div class="wrap row">
-  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="32" aria-hidden="true"><path fill="currentColor" d="M0 33 11 3h10L10 33zm14 0L25 3h4l6 15L41 3h7L37 33h-6l-6-14-5 14z"/></svg><b>NUT65</b><span>OPEN STUDIO</span><small title="适用于 NUT65 Open">v1.2</small></div>
+  <div class="brand"><svg viewBox="0 0 48 36" width="40" height="32" aria-hidden="true"><path fill="currentColor" d="M0 33 11 3h10L10 33zm14 0L25 3h4l6 15L41 3h7L37 33h-6l-6-14-5 14z"/></svg><b>NUT65</b><span>OPEN STUDIO</span><small title="适用于 NUT65 Open">v1.2.1</small></div>
   <div class="tools"><button id="language" class="ghost" type="button" translate="no"></button><button class="ghost" id="downloads"><svg class="ico"><use href="#i-download"/></svg>下载中心</button>
   <i class="sep"></i><span id="status" role="status">未连接</span>
   <button id="connect" class="accent" disabled><svg class="ico"><use href="#i-usb"/></svg><span id="action">连接键盘</span></button></div>
@@ -54,9 +54,12 @@
       <button id="apply" class="accent" disabled><svg class="ico"><use href="#i-send"/></svg>应用到键盘</button>
     </div>
   </div>
+</div>
+<div class="notice"><div class="wrap">
   <p id="sleepProblem" class="error" role="alert" hidden></p>
   <p id="message" aria-live="polite"></p>
-</div>
+  <p id="hint">通过 USB 有线连接，在桌面 Chrome 或 Edge 中授权键盘。</p>
+</div></div>
 <section class="stage" id="stage" aria-label="实时灯效预览">
   <div class="wrap">
     <div class="row stage-top">
@@ -245,7 +248,7 @@
       </div>
     </div>
   </fieldset>
-  <footer class="row"><span id="hint" aria-live="polite">通过 USB 有线连接，在桌面 Chrome 或 Edge 中授权键盘。</span><div class="tools">
+  <footer class="row"><div class="tools">
     <button id="import" class="ghost">导入配置</button><button id="export" class="ghost">导出参数</button><button id="quickBackup" class="ghost">完整备份</button><button id="help" class="ghost">说明书 PDF<svg class="ico"><use href="#i-download"/></svg></button>
   </div></footer>
 </section>
@@ -256,10 +259,10 @@
     <h2>我的配置<span id="fileModel"></span></h2>
     <p class="note">完整备份包含键图、宏、灯光和输入休眠参数。VIA 布局仅含键图和宏。导入后先预览，再应用到键盘。</p>
     <div class="file-actions"><button id="fullExport" class="accent">完整备份</button><button id="layoutExport">导出 VIA 布局</button><button id="importDraft">导入配置</button></div>
-    <div id="backupSource"><span>导出内容</span><label><input name="snapshot" value="current" type="radio" checked>当前草稿</label><label><input id="useSnapshot" name="snapshot" value="saved" type="radio" disabled>键盘已读值</label></div>
+    <div id="backupSource"><span>导出内容</span><label><input id="useSnapshot" name="snapshot" value="saved" type="radio" disabled>键盘已读值</label><label><input name="snapshot" value="current" type="radio" checked>当前草稿</label></div>
     <p class="note" id="filePrivacy">宏可能包含私人文本，请妥善保管。完整备份不含录色图案和配对数据。</p>
     <details><summary>单独保存 15 项参数</summary>
-    <div class="file-actions"><button id="saveDraft" class="accent">下载当前配置</button><button id="saveDevice" disabled>下载已读配置</button></div>
+    <div class="file-actions"><button id="saveDevice" class="accent" disabled>下载键盘参数</button><button id="saveDraft">下载草稿参数</button></div>
     <p id="source" class="note"></p></details>
     <p id="fileMsg" role="status"></p>
   </section>

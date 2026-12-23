@@ -1,21 +1,25 @@
 ![Nocturne · NUT65 Open v1.2 for Standard and CU](docs/nocturne.png)
 
 <p align="center">
-  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.2">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
+  <b>English</b>　·　<a href="README.zh-CN.md">简体中文</a>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.2.1">Release notes</a>　·　<a href="docs/COMPARISON.md">Test results</a>　·　<a href="docs/BUILD.md">Build from source</a>
 </p>
 
-# NUT65 Open · Nocturne v1.2
+# NUT65 Open · Nocturne v1.2.1
 
 **Nocturne** is open-source QMK firmware for the **Weikav NUT65 Standard and NUT65 CU**. Tune how your switches register, set separate wireless sleep timers and remap all five layers in your browser or one offline HTML file.
 
 **[Launch Studio](https://meigyoku.github.io/nut65-open/#en)**　·　[AI-assisted setup](docs/AI-GUIDE.md)　·　[USB installation](flash/FLASH.md)
 
-**[Download v1.2 package](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-v1.2.zip)**　·　[Offline Studio](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-zh.pdf)
+**[Download v1.2.1 package](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-v1.2.1.zip)**　·　[Offline Studio](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65.html)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-en.pdf)　·　[中文手册 (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-zh.pdf)
 
 > [!IMPORTANT]
 > **Before flashing** · Check the physical PCB, back up your settings and prepare a recovery image. Both models have passed host simulations. Physical flashing, recovery, radio and power checks are still pending. [USB installation guide](flash/FLASH.md)
 
-## New in v1.2
+## New in v1.2.1
+
+**Only Studio changed. The firmware is identical to v1.2, so there is no need to flash again.** Full backups now save what is on the keyboard instead of the draft. Messages stay in view, the page no longer shifts under the pointer, and lost replies are requested again. Studio asks before closing with unapplied edits. Checked with simulated keyboards only. [Full list](https://github.com/meigyoku/nut65-open/releases/tag/v1.2.1)
+
+## New in v1.2 firmware
 
 - **Settings survive a power cut.** v1.1 could lock its settings storage for good if power failed while it was tidying saved settings. v1.2 checks a backup copy first and finishes the job at the next start.
 - **First keys after a long break.** If the computer went to sleep before the keyboard, v1.1 dropped the keys that woke the link. v1.2 holds them for up to 8 seconds while it reconnects.
@@ -61,7 +65,7 @@ Unzip the release or download the repository and open the folder containing [AGE
 **Never cross-flash.** Both bootloaders identify as `342D:DFA0`. Check the physical board before entering DFU. The updater writes only the keyboard’s main controller.
 
 1. Save your existing keymap, macros and settings using the matching configurator **before entering DFU**. First installation can initialize storage. Keep backups private.
-2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-v1.2.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
+2. Extract the entire [release package](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-v1.2.1.zip). Follow the [macOS or Windows x64 guide](flash/FLASH.md) to check the image offline and flash over wired USB. A matching recovery image and a way back into DFU are essential.
 3. Reconnect by cable. In Studio’s **Test** tab, check the firmware ID against the table. Verify key assignments and settings. Unsupported firmware may allow only limited key inspection.
 
 ## Receiver support
@@ -90,4 +94,4 @@ Light and deep sleep count from the last input. Defaults are 30 seconds and 10 m
 
 These checks measure debounce behavior and packet counts. End-to-end latency and battery life need physical measurements.
 
-[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-v1.2-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.2/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)
+[Build and tests](docs/BUILD.md) · [Matching source archive](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-v1.2.1-source.zip) · [Checksums](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/SHA256SUMS) · [Licenses and credits](NOTICE.md) · [Report a problem](https://github.com/meigyoku/nut65-open/issues)

@@ -4,7 +4,7 @@
 
 **刷写前请先准备恢复方案。** 刷写工具已通过模拟 USB 测试，两种型号在 macOS 和 Windows 上的实机刷写和恢复仍待验证。请使用恢复方式明确的键盘，备好同型号恢复镜像和备用输入设备。
 
-发布包提供 [AI 辅助指南](https://github.com/meigyoku/nut65-open/blob/v1.2/docs/AI-GUIDE.zh-CN.md)、电脑环境诊断和可选的 DFU 接口检查。由你本人启动并确认写入。
+发布包提供 [AI 辅助指南](https://github.com/meigyoku/nut65-open/blob/v1.2.1/docs/AI-GUIDE.zh-CN.md)、电脑环境诊断和可选的 DFU 接口检查。由你本人启动并确认写入。
 
 ## 1. 确认型号并备份
 

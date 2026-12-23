@@ -1,21 +1,25 @@
 ![夜曲 · NUT65 Open v1.2，适用于普通版与 CU 版](docs/nocturne.png)
 
 <p align="center">
-  <a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.2">发布说明</a>　·　<a href="docs/COMPARISON.md">测试结果</a>　·　<a href="docs/BUILD.md">源码构建</a>
+  <a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="https://github.com/meigyoku/nut65-open/releases/tag/v1.2.1">发布说明</a>　·　<a href="docs/COMPARISON.md">测试结果</a>　·　<a href="docs/BUILD.md">源码构建</a>
 </p>
 
-# NUT65 Open · 夜曲 v1.2
+# NUT65 Open · 夜曲 v1.2.1
 
 **Nocturne（夜曲）** 是为**维咖 NUT65 普通版与 CU 版**制作的第三方 QMK 开源固件。打开在线驱动或离线 HTML，就能分别调节按下与松开的去抖时间、设置两种无线连接的休眠时间，或编辑五层键图。
 
 **[打开在线驱动](https://meigyoku.github.io/nut65-open/#zh-CN)**　·　[AI 辅助使用与刷机](docs/AI-GUIDE.zh-CN.md)　·　[有线刷写指南](flash/FLASH.zh-CN.md)
 
-**[下载 v1.2 完整包](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-v1.2.zip)**　·　[离线驱动](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65.html)　·　[中文手册（PDF）](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-zh.pdf)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-en.pdf)
+**[下载 v1.2.1 完整包](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-v1.2.1.zip)**　·　[离线驱动](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65.html)　·　[中文手册（PDF）](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-zh.pdf)　·　[English guide (PDF)](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-en.pdf)
 
 > [!IMPORTANT]
 > **刷写前**，请先核对实际 PCB，备份配置并准备同型号恢复镜像。两款键盘已通过主机模拟，实机刷写、恢复、无线体验与功耗仍待验证。[USB 刷写指南](flash/FLASH.zh-CN.md)
 
-## v1.2 更新
+## v1.2.1 更新
+
+**这次只更新网页驱动，固件与 v1.2 完全相同，不需要重新刷写。** 完整备份改为保存键盘里的实际设置，不再是页面草稿。提示始终看得见，页面不再移动导致误点，没收到回应时会自动重新请求。有改动没应用时，关闭网页前会先询问。目前只用模拟键盘测试过。[完整说明](https://github.com/meigyoku/nut65-open/releases/tag/v1.2.1)
+
+## v1.2 固件更新
 
 - **断电不再锁死设置。** v1.1 整理已存设置时若突然断电，存储可能永久锁死。v1.2 先写好并校验一份备份，下次开机自动完成恢复。
 - **久置后的首键。** 电脑先休眠、键盘后休眠时，v1.1 会丢掉唤醒连接的那几个键。v1.2 在重连期间最多保留 8 秒。
@@ -61,7 +65,7 @@
 **两版严禁混刷。** 两款键盘的 DFU 标识均为 `342D:DFA0`，请在进入 DFU 前确认实际 PCB。刷写工具仅更新键盘主控。
 
 1. **进入 DFU 前**，用当前固件对应的驱动备份键图、宏和设置。首次迁移可能初始化存储，请妥善保管备份。
-2. 完整解压[发布包](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-v1.2.zip)，按 [macOS 或 Windows x64 刷写指南](flash/FLASH.zh-CN.md)离线核对镜像。确认已备好恢复文件，并且可以重新进入 DFU，再通过 USB 刷写。
+2. 完整解压[发布包](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-v1.2.1.zip)，按 [macOS 或 Windows x64 刷写指南](flash/FLASH.zh-CN.md)离线核对镜像。确认已备好恢复文件，并且可以重新进入 DFU，再通过 USB 刷写。
 3. 刷写完成后用数据线重连，在 Studio 的「测试」中对照上表核对固件标识，再检查键图和参数。未适配的固件可能仅支持查询单键。
 
 ## 接收器支持范围
@@ -90,4 +94,4 @@ Windows 和 Mac 的 **Fn + N** 默认留空，可自行改键。原有自定义�
 
 以上数据衡量去抖表现和写入指令数量，整机延迟与续航仍需实测。
 
-[构建与测试](docs/BUILD.md) · [配套源码包](https://github.com/meigyoku/nut65-open/releases/download/v1.2/NUT65-Open-v1.2-source.zip) · [校验清单](https://github.com/meigyoku/nut65-open/releases/download/v1.2/SHA256SUMS) · [许可和致谢](NOTICE.md) · [反馈问题](https://github.com/meigyoku/nut65-open/issues)
+[构建与测试](docs/BUILD.md) · [配套源码包](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/NUT65-Open-v1.2.1-source.zip) · [校验清单](https://github.com/meigyoku/nut65-open/releases/download/v1.2.1/SHA256SUMS) · [许可和致谢](NOTICE.md) · [反馈问题](https://github.com/meigyoku/nut65-open/issues)

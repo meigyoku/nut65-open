@@ -20,5 +20,6 @@ node tests/v5-studio.cjs
 node tests/via-studio.cjs
 node tests/studio.cjs
 node tests/open-studio.cjs
+node tests/page-studio.cjs
 python3 -B tools/package.py
 node tests/pages.cjs

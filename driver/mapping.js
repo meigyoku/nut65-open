@@ -78,6 +78,24 @@ function setupLayers(count=5,which=1) {
   layer.hidden=count<=5;
   $("layers").hidden=count>5;
 }
+const ruler=document.createElement("canvas").getContext("2d");
+ruler.font='600 100px "Helvetica Neue",Arial,sans-serif';
+const labelWidths=new Map();
+function labelWidth(text) {
+  if (!labelWidths.has(text)) labelWidths.set(text,ruler.measureText(text).width/100);
+  return labelWidths.get(text);
+}
+// The style sheet sizes a label from --em. Break it in two only where one line would be too small to read.
+function setFace(face,label,units) {
+  let em=labelWidth(label), lines=[label];
+  if ((6.04*units-1.35)/em<1.15)
+    for (const {index} of label.matchAll(/(?<=[ _/+,(])(?=.)/g)) {
+      const pair=[label.slice(0,index),label.slice(index)], width=Math.max(...pair.map(labelWidth));
+      if (width<em) {em=width;lines=pair;}
+    }
+  face.replaceChildren(lines[0],...lines.slice(1).flatMap(line=>[document.createElement("br"),line]));
+  face.style.setProperty("--em",Math.max(em,.5).toFixed(3));
+}
 function renderBoard() {
   const mapping=viewingMap() || !$("macroPane").hidden, testing=!$("testPane").hidden;
   const legacy=linked && !mapDevice;
@@ -85,6 +103,7 @@ function renderBoard() {
   $("board").classList.toggle("inspect",mapping);
   $("board").classList.toggle("testing",testing);
   $("stage").classList.toggle("map-view",mapping);
+  $("stage").classList.toggle("compact",["inputPane","sleepPane","testPane"].some(id=>!$(id).hidden));
   $("layerBox").hidden=!mapping;
   stripLEDs.forEach((led,i)=>led.classList.toggle("active-bank",mapping && Math.floor(i/16)===l));
   $("mapCaption").hidden=!mapping;
@@ -106,8 +125,7 @@ function renderBoard() {
     const info=readable ? KC.info(code):null;
     const label=readable ? code===1 ? inherited(i,l) : code===0 ? "×" : faceLabel(code,l) :
       name==="Space" ? "" : name;
-    face.textContent=label;
-    face.classList.toggle("tiny",label.length>4);
+    setFace(face,label,Number(key.style.getPropertyValue("--w")));
     alt.textContent=readable && code!==1 && code!==stock().map[i] && label!==name ? name : "";
     key.dataset.tone=readable ? slotGroup(code) : "plain";
     key.classList.toggle("remapped",readable && code!==baseline.map[l*90+i]);
@@ -587,8 +605,10 @@ function updateViaAccess(ready) {
   $("allOff").hidden=!work.masterOff;
   $("useSnapshot").disabled=!ready || busy || !!baseline.fault;
   if ($("useSnapshot").disabled) document.querySelector('[name="snapshot"][value="current"]').checked=true;
+  $("quickBackup").textContent=liveExport() ? tr("完整备份"):tr("导出草稿");
+  $("fullExport").textContent=$("useSnapshot").checked ? tr("完整备份"):tr("导出完整草稿");
   for(const id of ["fullExport","layoutExport","quickBackup"]) {
-    const live=id!=="quickBackup" && $("useSnapshot").checked;
+    const live=id==="quickBackup" ? liveExport() : $("useSnapshot").checked;
     $(id).disabled=busy || legacy || (!live && (!!macroError || !!macroFault ||
       (id!=="layoutExport" && !!sleepError(draft))));
   }
